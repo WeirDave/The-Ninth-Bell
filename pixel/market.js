@@ -5,6 +5,7 @@ import { isA, isPair, leaderOf } from './classes.js';
 import { checkMod } from './party.js';
 import { LATE_FROM, CORES, CORE_COST, SECOND_COST, coresOf } from './late.js';
 import { ruled } from './extra-rules.js';
+import { BREWS } from './brews.js';
 import { asked, feeFrom, heardOf } from './standing.js';
 import {
   dice,
@@ -16,6 +17,7 @@ import {
   wear,
   letGo,
   packOf,
+  stow,
   treasure,
   putDown,
   mayImprove,
@@ -356,6 +358,8 @@ const thingsOf = (S, ids) =>
   copy({
     stock: S.stock || [],
     parts: partsOf(S),
+    // Left out where there are none, so that steps from before version 4.126.0 can still be taken back.
+    ...(S.brews && { brews: S.brews }),
     party: (ids ? ids.map(id => member(S, id)).filter(Boolean) : S.party).map(m => ({
       id: m.id,
       ...Object.fromEntries(KEPT.map(k => [k, k === 'pack' ? packOf(m) : m[k]])),
@@ -403,6 +407,7 @@ export function undo(S) {
   });
   const was = copy(q.was);
   S.stock = was.stock;
+  stow(S, was.brews);
   if (was.parts.length) S.parts = was.parts;
   else delete S.parts;
   for (const { id, ...o } of was.party) {
@@ -434,6 +439,17 @@ export function buyPotion(S) {
   return deal(S, 'a healing potion', () => {
     pay(S, c);
     S.potions++;
+  });
+}
+
+/** The other potions that Pell has. An added rule keeps them out of the shop together with the first. */
+export const brewsFor = S => Object.keys(BREWS).filter(k => (S.deepest || 0) >= (BREWS[k].from || 0));
+export const brewCost = (S, k) => asked(S, BREWS[k].price);
+export function buyBrew(S, k) {
+  if (!brewsFor(S).includes(k) || !sells(S, 'potion') || S.gold < brewCost(S, k)) return false;
+  return deal(S, BREWS[k].n, () => {
+    pay(S, brewCost(S, k));
+    stow(S, { ...S.brews, [k]: (S.brews?.[k] || 0) + 1 });
   });
 }
 

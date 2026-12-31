@@ -60,6 +60,7 @@ import {
 } from './draw.js';
 import { wish } from './tales.js';
 import { SFX } from './sound.js';
+import { BREWS } from './brews.js';
 import * as Shop from './market.js';
 import { figure, folk, stand, bust, blend, drawParty, raceName, className, briefly } from './talk.js';
 import { knownOf, aboutKnown, drawKnown } from './known.js';
@@ -1822,7 +1823,7 @@ function store(G, shop) {
     forge = shop === 'forge',
     m = Shop.member(S, held.who) || S.party[0],
     finds = Shop.findsAt(S, forge),
-    goods = [...(forge ? Shop.armsFor(S) : ['potion', 'camp']), ...finds],
+    goods = [...(forge ? Shop.armsFor(S) : ['potion', ...Shop.brewsFor(S), 'camp']), ...finds],
     tip = ui.tip;
   held.who = m.id;
   // What was marked can be sold out, or handed on.
@@ -1845,16 +1846,16 @@ function store(G, shop) {
   );
   if (forge) keeper(G, 'bastien', 'Bastien', 'Pays half for what is sold.');
   else keeper(G, 'pell', 'Pell', 'Pays half for what is sold.');
-  // The forge has many weapons and shows them small. Pell has a few things, and room for their prices.
-  const n = forge ? 21 : 42,
-    cols = forge ? 10 : 5;
+  // The forge has many weapons and shows them close together. Pell has fewer things, and room for their prices.
+  const n = forge ? 21 : 24,
+    cols = forge ? 10 : 6;
   goods.forEach((k, i) => {
-    const x = LEFT.x + 4 + (i % cols) * (forge ? 22.6 : 45.5),
+    const x = LEFT.x + 4 + (i % cols) * (forge ? 22.6 : 37.6) + (forge ? 0 : 5),
       X = Math.round(x),
-      y = (forge ? 75 : 77) + Math.floor(i / cols) * 23,
-      plain = k === 'potion' || k === 'camp',
+      y = 75 + Math.floor(i / cols) * (forge ? 23 : 35),
+      plain = k === 'potion' || k === 'camp' || !!BREWS[k],
       it = plain || finds.includes(k) ? k : Shop.newArm(k),
-      cost = k === 'potion' ? Shop.potionCost(S) : k === 'camp' ? Shop.campCost(S) : Shop.askedFor(S, it);
+      cost = k === 'potion' ? Shop.potionCost(S) : k === 'camp' ? Shop.campCost(S) : BREWS[k] ? Shop.brewCost(S, k) : Shop.askedFor(S, it);
     cell(X, y, n, plain ? k : picFor(it, m), {
       plus: plain ? 0 : it.k ? it.plus : numberOf(it),
       tone: plain ? [] : it.k ? shadeOf(it.plus) : shadeOf(numberOf(it), true),
@@ -1862,7 +1863,8 @@ function store(G, shop) {
       hot: tip?.good === k,
       no: !plain && !!Shop.whyWear(it, m),
     });
-    if (!forge) mid(X + n / 2, y + n + 6, plain && !Shop.sells(S, k) ? 'None' : `${cost} gold`, cost > S.gold ? '#c07868' : OR);
+    if (!forge)
+      mid(X + n / 2, y + n + 2, plain && !Shop.sells(S, k === 'camp' ? k : 'potion') ? 'None' : cost, cost > S.gold ? '#c07868' : OR);
     button(
       X,
       y,

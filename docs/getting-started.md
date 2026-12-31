@@ -292,7 +292,7 @@ So after a rough trip, go to both. Then:
 
 | Place | Go there to… |
 |---|---|
-| **Pell's** | Buy healing potions, and sell what you don't need |
+| **Pell's** | Buy potions, and sell what you don't need |
 | **Forge** | Buy weapons and armour, make them better, or swap a weapon |
 | **School** | Ask about the old stories |
 

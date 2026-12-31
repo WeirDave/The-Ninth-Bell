@@ -36,6 +36,7 @@ import { indoors } from './town.js';
 import { stone, dither, glow } from './street.js';
 import { SFX } from './sound.js';
 import { ring } from './focus.js';
+import { BREWS } from './brews.js';
 import * as Shop from './market.js';
 
 export const LEFT = { x: 6, w: 230 };
@@ -320,7 +321,7 @@ const bronzeOf = m => {
   const C = coresOf(m).map(k => CORES[k]);
   return C.length ? ` It carries ${C.map(c => c.n).join(' and ')}.` : '';
 };
-const goodOf = k => (k === 'potion' || k === 'camp' ? k : WEAPONS[k] ? Shop.newArm(k) : k);
+const goodOf = k => (k === 'potion' || k === 'camp' || BREWS[k] ? k : WEAPONS[k] ? Shop.newArm(k) : k);
 /** The armour of the class stays with somebody who puts on a find in its place, with the smith's work on it. */
 const own = m => called({ ...m, finds: m.finds.filter(k => placeOf(k) !== 'armour') }, 'a');
 const instead = (it, m) => (!it.k && placeOf(it) === 'armour' ? `${m.name} keeps ${own(m)} as well.` : '');
@@ -340,6 +341,7 @@ function explain(S, m, q) {
       d: 'Heals 8 to 14 hit points, and gets the fallen up. It also works on a neighbour.',
       note: `The party has ${S.potions}.`,
     };
+  if (BREWS[q.good]) return { n: BREWS[q.good].n, d: BREWS[q.good].says, note: `The party has ${S.brews?.[q.good] || 0}.` };
   if (q.good === 'camp')
     return {
       n: 'Camping gear',
@@ -425,13 +427,13 @@ function acts(G, m, q, e, shop) {
     none = () => mark(null);
   if (q.good !== undefined) {
     const k = q.good;
-    if (k === 'potion' || k === 'camp') {
-      const c = k === 'camp' ? Shop.campCost(S) : Shop.potionCost(S);
-      if (!Shop.sells(S, k)) L.push(['Not for sale: an extra rule', null, false]);
+    if (k === 'potion' || k === 'camp' || BREWS[k]) {
+      const c = k === 'camp' ? Shop.campCost(S) : k === 'potion' ? Shop.potionCost(S) : Shop.brewCost(S, k);
+      if (!Shop.sells(S, k === 'camp' ? k : 'potion')) L.push(['Not for sale: an extra rule', null, false]);
       else
         L.push([
           S.gold < c ? `Needs ${c} gold` : `Buy: ${c} gold`,
-          do_(k === 'camp' ? Shop.buyCamp : Shop.buyPotion, SFX.coins),
+          do_(k === 'camp' ? Shop.buyCamp : k === 'potion' ? Shop.buyPotion : s => Shop.buyBrew(s, k), SFX.coins),
           S.gold >= c,
         ]);
       return L;

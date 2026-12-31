@@ -808,7 +808,7 @@ export const PERSONS = {
 export const PLACES = {
   forge: { n: "Bastien's forge", d: 'Buy weapons and armour, or improve them.' },
   inn: { n: 'The inn', d: 'Hire companions, or sleep for a little gold to have spells and arrows again.' },
-  shop: { n: "Pell's shop", d: 'Healing potions, camping gear, and now and then a ring. Pell also buys.' },
+  shop: { n: "Pell's shop", d: 'Potions of every kind, camping gear, and now and then a ring. Pell also buys.' },
   school: { n: 'The schoolhouse', d: 'Miss CJ knows the old stories, and teaches magic.' },
   chapel: { n: 'The chapel', d: 'Brother Anselm heals the wounded, and gives a blessing for the next fight.' },
   gate: { n: 'The abbey gate', d: 'The way up to the abbey, and down into the halls beneath it.' },

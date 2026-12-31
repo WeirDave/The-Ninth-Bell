@@ -1,7 +1,7 @@
 // One party in both versions of the game. The people travel, and every version keeps the world that it has made. What travels is a record: plain data in
 // the words of the pixel version, so that this file has nothing to translate. src/journey.js does that for the 3D version.
 //
-//   { v, from, journey, when, tough, party, gold, potions, story, kept }
+//   { v, from, journey, when, tough, party, gold, potions, brews, story, kept }
 //
 // `journey` is the same in both games of one party. Everybody has a `tid`, which never changes, and `own3d`: whatever only the 3D version knows about
 // them. `kept` holds the rest of what one version cannot use, by the name of the version, until the party is back there.
@@ -14,7 +14,8 @@ import { EVENTS, BOSS } from './story.js';
 import { STRENGTHS, ORDINARY } from './danger.js';
 import { coresOf } from './late.js';
 import { check } from './check.js';
-import { newGame, levelAt, maxOf, restock, settled, DEEPEST } from './saga.js';
+import { brewsIn } from './brews.js';
+import { newGame, levelAt, maxOf, restock, settled, stow, DEEPEST } from './saga.js';
 
 /** What a file with a party in it is called for `pack` in keep.js. */
 export const PARTY = 'party';
@@ -173,6 +174,7 @@ export function read(value) {
       party,
       gold: within(q.gold, 0, 1e9),
       potions: within(q.potions, 0, 1e6),
+      brews: brewsIn(q.brews),
       story: tell(q.story),
       kept,
     };
@@ -236,6 +238,7 @@ export function depart(S) {
       party: S.party,
       gold: S.gold,
       potions: S.potions,
+      brews: S.brews,
       story: {
         flags,
         used: usedIn(S),
@@ -329,6 +332,7 @@ function enter(R, S, seed) {
       S.friends.push(Object.assign(m, { finds: [], fee: 0 }));
     }
   Object.assign(S, { gold: R.gold, potions: R.potions, journey: R.journey, next: R.story.next });
+  stow(S, R.brews);
   if (R.story.fame || S.fame) S.fame = R.story.fame;
   for (const k in S.flags) if (!lasting(k)) delete S.flags[k];
   Object.assign(S.flags, R.story.flags);

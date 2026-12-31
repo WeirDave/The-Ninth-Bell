@@ -535,6 +535,23 @@ function healed(C, h, n) {
   return [[v, () => `${h.name} has only ${h.hp} of ${points(h.max)} left`]];
 }
 const mean = ([n, s, p = 0]) => (n * (s + 1)) / 2 + p;
+/** The best that somebody can do with a weapon in their hands. */
+const bestOf = (h, close) =>
+  max(0, ...h.bar.filter(k => (armed(k) || k === 'dagger') && (!close || ABIL[k].melee)).map(k => mean(diceOf(h, k))));
+/** What one of the other potions would do for `h`, with `near` the closest enemy, `on` what they do to `h` in a round, and `long` how many rounds are left. */
+function brewed(C, ab, h, near, on, long) {
+  const { F } = C;
+  if (ab === 'xheal') return healed(C, h, mean(ABIL[ab].heals))?.[0];
+  if (ab === 'giant')
+    return near < 5 && bestOf(h, true) ? [4.5 * long, () => `Every blow of ${h.name} does 5 more, and there is still much to fight`] : null;
+  if (ab === 'speed')
+    return near < 7 ? [bestOf(h) * min(2, long / 1.5), () => `${h.name} can move and act twice, in this round and the next two`] : null;
+  if (ab === 'invis')
+    return h.hp < h.max * 0.45 && on ? [on * 1.3 + 3, () => `Enemies cannot see ${h.name}, who has only ${points(h.hp)} left`] : null;
+  if (ab === 'fireward') return C.foes.some(f => f.ignites) ? [on * 0.3 * long, () => `Fire does ${h.name} only half its damage`] : null;
+  if (h.held) return [bestOf(h) + 4, () => `${h.name} cannot move, and could then act at once`];
+  return h.race !== 'elf' && C.foes.some(f => f.para && far(f, h) < 5) ? [3, () => `A touch can no longer paralyse ${h.name}`] : null;
+}
 /** Whatever helps the party without touching an enemy, on `h` or on oneself. */
 function helped(C, ab, h, s) {
   const { F, u, E } = C,
@@ -546,6 +563,11 @@ function helped(C, ab, h, s) {
   if (ab === 'potion') {
     const T = healed(C, h, mean(POTION_HEALS));
     return T && [...T, [F.potions > 2 ? -1 : -2.5]];
+  }
+  if (ABIL[ab].brew) {
+    const T = brewed(C, ab, h, near, on, long);
+    // They cost gold, and the party has few of them.
+    return T && [T, [ab === 'antidote' ? -2 : -5]];
   }
   if (['cure', 'serious', 'lay'].includes(ab)) return healed(C, h, mean(cureOf(ab, u.plus, u.pray, u.tal)));
   if (ab === 'miracle')
@@ -569,8 +591,7 @@ function helped(C, ab, h, s) {
       : null;
   }
   if (ab === 'haste') {
-    const best = max(0, ...h.bar.filter(k => armed(k) || k === 'dagger').map(k => mean(diceOf(h, k))));
-    return near < 7 ? [[best * 1.1, () => `${h.name} can move and act a second time, in this round and in the next`]] : null;
+    return near < 7 ? [[bestOf(h) * 1.1, () => `${h.name} can move and act a second time, in this round and in the next`]] : null;
   }
   const T = {
     mirror: [on * 2.2, () => `The next three hits on ${u.name} only strike an image`],
@@ -629,7 +650,7 @@ function plansOf(C, only = false) {
     };
   let top = -1e9;
   const live = F.foes.filter(f => !f.charmed || !foes.length);
-  for (const ab of new Set([...u.bar, ...(only ? [] : ['seal', 'wick', 'kick'])])) {
+  for (const ab of new Set([...u.bar, ...(u.bar.includes('potion') ? F.carried : []), ...(only ? [] : ['seal', 'wick', 'kick'])])) {
     if (SAME[ab] || (only && !armed(ab) && ab !== 'dagger') || F.blocked(me, ab)) continue;
     const A = ABIL[ab];
     if (A.t === 'enemy' || (A.t === 'burn' && !only)) {
@@ -873,8 +894,9 @@ function deed({ F, u }, { ab, at, s, D }, to) {
   if (ab === 'step') return `use ${n} to come closer`;
   if (A.t === 'kick') return `kick ${to ? 'it' : 'the barrel'}${D?.struck ? ` at ${the(F.unit(D.struck))}` : ''}`;
   if (['ally', 'other', 'friend'].includes(A.t)) {
-    if (at[0] === s.x && at[1] === s.y) return ab === 'potion' ? 'drink a Healing Potion' : `use ${n} on themselves`;
-    return ab === 'potion' ? `give ${to ? 'them' : t.name} a Healing Potion` : `use ${n}${to ? '' : ` on ${t.name}`}`;
+    const p = ab === 'potion' ? 'a Healing Potion' : A.brew && `${/^[AEIOU]/.test(n) ? 'an' : 'a'} ${n}`;
+    if (at[0] === s.x && at[1] === s.y) return p ? `drink ${p}` : `use ${n} on themselves`;
+    return p ? `give ${to ? 'them' : t.name} ${p}` : `use ${n}${to ? '' : ` on ${t.name}`}`;
   }
   if (A.t === 'burn' && t?.side !== 'foe') {
     const p = F.props[at];
@@ -1014,7 +1036,7 @@ export function suggest(F, u) {
   // Whether a spell would have been chosen if its uses did not run out.
   const kept = q.cost ? null : best(P.filter(p => p.cost && p.v + p.cost > q.v)),
     more =
-      kept && !['potion', 'seal', 'wick'].includes(q.ab)
+      kept && !['potion', 'seal', 'wick'].includes(q.ab) && !ABIL[q.ab]?.brew
         ? [
             [
               kept.cost,

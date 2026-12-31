@@ -23,6 +23,7 @@ import { Renown } from './renown.js';
 import { FINDS } from './finds.js';
 import { DONE } from './saga.js';
 import { itemOf, armOf, keyOf } from './pixfinds.js';
+import { BREWS } from '../pixel/brews.js';
 
 /**
  * How much gold of this version one gold piece of the pixel version is worth. No single number fits every price: Bastien asks 600 for his first
@@ -360,6 +361,37 @@ function bring(ch, p, as) {
 
 // ---------- things
 const HEAL = i => i.base === 'potion' && i.sub === 'heal';
+/** The name that the pixel version has for any other potion, or undefined. */
+const brewOf = i => (i?.base === 'potion' ? Object.keys(BREWS).find(k => BREWS[k].there === i.sub) : undefined);
+/** How many of each other potion there are, in the words of the pixel version. */
+const brewsOf = L => {
+  const n = {};
+  for (const i of L) if (brewOf(i)) n[brewOf(i)] = (n[brewOf(i)] || 0) + (i.qty || 1);
+  return n;
+};
+/** The list of what waits here, with as many potions as the party still has. They lie where they lay, and bought ones join their own kind. */
+function refill(T, brews, counted) {
+  const left = { ...brews },
+    out = [];
+  for (const e of T) {
+    const k = counted && e.item && brewOf(e.item);
+    if (!k) {
+      out.push(e);
+      continue;
+    }
+    const n = Math.min(left[k] || 0, e.item.qty || 1);
+    if (!n) continue;
+    left[k] -= n;
+    out.push({ ...e, item: n === (e.item.qty || 1) ? e.item : { ...e.item, qty: n } });
+  }
+  for (const k in left) {
+    if (!left[k]) continue;
+    const i = out.findIndex(e => e.item && brewOf(e.item) === k);
+    if (i >= 0) out[i] = { ...out[i], item: { ...out[i].item, qty: (out[i].item.qty || 1) + left[k] } };
+    else out.push({ item: potion(BREWS[k].there, left[k]), tid: null, in: 'pack', slot: 1e6, as: null });
+  }
+  return out;
+}
 /** Whether something out of a record can be used as an item at all. */
 const sound = i =>
   is(i) &&
@@ -839,6 +871,7 @@ export function depart(g) {
     party: people,
     gold: Math.floor(g.goldN / RATE),
     potions: heal.reduce((n, i) => n + (i.qty || 1), 0),
+    brews: brewsOf(s.pack),
     story: { flags, used: usedOf(s), tales: s.flags.tales || [], reach, fame: fameOf(s), next: s.flags.next || {} },
     kept: {},
   });
@@ -853,7 +886,16 @@ export function depart(g) {
   const world = {};
   for (const k of WORLD) world[k] = s[k];
   R.kept = {
-    '3d': { world, things, heal: heal[0] || null, rest: g.goldN % RATE, reach: R.story.reach, deep, flags: Object.keys(R.story.flags) },
+    '3d': {
+      world,
+      things,
+      brewed: 1,
+      heal: heal[0] || null,
+      rest: g.goldN % RATE,
+      reach: R.story.reach,
+      deep,
+      flags: Object.keys(R.story.flags),
+    },
     ...(kept.pixel && { pixel: copy(kept.pixel) }),
   };
   return read(R);
@@ -971,7 +1013,8 @@ function arrive(R, save) {
     had[p.tid] = a.ch;
     Object.assign(ch, { equip: copy(a.ch.equip) || {}, alt: copy(a.ch.alt) || {} });
   }
-  s.pack = handIn(R, stay, C, isNew, had);
+  // Before version 4.126.0 the pixel version knew nothing of the other potions, so none of them can have been drunk there.
+  s.pack = handIn(R, refill(stay, R.brews, K.brewed), C, isNew, had);
   const heal = R.potions > 0 && Object.assign(sound(K.heal) && HEAL(K.heal) ? tidy(K.heal) : potion('heal'), { qty: R.potions });
   if (heal) s.pack.unshift(heal);
   if (!old && !usable(K.world)) s.pack.push(scroll('recall', SPELLS));
