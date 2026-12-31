@@ -28,7 +28,7 @@ test('every status and number on the character sheet is explained', () => {
   for (const L of [T.EFFECT, T.PLIGHT]) for (const k in L) ok(L[k][1], k);
   for (const k of [...Object.values(R.ABIL_NAME), ...R.SAVE_NAME, 'Armour class', 'Hit number', 'Hit points', 'Spells by level'])
     ok(T.STAT[k], k);
-  for (const k in R.SPECS) ok(T.SPEC[k], k);
+  for (const px of [false, true]) for (const k in T.STAT) ok(T.statOf(k, px), k);
 });
 test('dice are explained once each', () => {
   assert.equal(T.dice('It does 2d4+2 damage, and 2d4+2 again.'), 'It does 2d4+2 (4 to 10) damage, and 2d4+2 again.');

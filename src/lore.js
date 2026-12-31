@@ -1,6 +1,7 @@
 // What the party can tell about a creature by looking at it, and what it learns by fighting it.
 // `see` is the name used until somebody recognises the creature. Creatures without one are known to everybody.
 import { MONSTERS } from './data.js';
+import { countAs } from './measure.js';
 
 export const LORE = {
   rat: { d: 'A rat as long as your arm. It is easy to kill, but it never comes alone.' },
@@ -61,8 +62,11 @@ export const TRAITS = {
   coldSlow: 'Cold can slow it down.',
   rank: 'It is undead. Clerics and paladins can turn it, and sleep spells do nothing.',
 };
-export const traitsOf = mk => {
-  const M = MONSTERS[mk];
+/** What these mean by the rules of the pixel version, where they differ. */
+const TRAITS_PX = { bony: 'Maces, slings and other heavy weapons break its bones, and do more damage.', drain: 'Its touch heals it.' };
+export const traitText = (k, px) => (px && TRAITS_PX[k]) || TRAITS[k];
+export const traitsOf = (mk, px) => {
+  const M = px ? countAs(mk, MONSTERS[mk]) : MONSTERS[mk];
   return Object.keys(TRAITS).filter(k => M[k] || (k === 'coldImm' && M.rank && !M.warm));
 };
 

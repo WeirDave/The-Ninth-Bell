@@ -142,7 +142,6 @@ There's a second version, in 3D and seen from above. It's the older one. It bega
 | **Classes** | 6, and 8 pairs of classes | 6, and 8 pairs of classes |
 | **Weapons** | 33 | 34 |
 | **Talents** | 44 | 44 |
-| **Hit points and experience** | Higher hit points, quicker levels | As in the older tabletop rules |
 
 You can take your party from one version to the other and back, with their levels, talents, things, gold and story. See [Changing between the versions](docs/user-manual.md#changing-between-the-versions).
 

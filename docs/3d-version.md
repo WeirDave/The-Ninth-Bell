@@ -49,9 +49,9 @@ The first time you see the title, the game measures how fast your computer draws
 
 1. **Click "New game".** Read the story, or click "Skip". Then you make your character.
 2. **A human fighter is already filled in, and that's a good one to start with.** Everything marked "Recommended" suits a first game. "Choose for me" gives you somebody else.
-3. **Under difficulty, pick "Merciful".** Enemies do less damage, and nobody in your party can die: whoever falls gets up again after the fight. You can't change this later, so choose it now. [Here's what the others do](#what-you-can-lose).
+3. **Under "Enemies", pick "Gentle".** "Ordinary" is the one marked "Recommended", but "Gentle" gives you room to make mistakes while you learn. You can't change this later, so choose it now. [Here's what each one means](#what-you-can-lose).
 4. **Leave the fights on "Turn-based".** The game then waits while you think.
-5. **Click "Next", and then "Begin".** The last page is about how you fight, and "Recommended" is fine there too. It also lists everything you can lose for good.
+5. **Click "Next", and then "Begin".** The last page is about your weapons, and "Recommended" is fine there too. It also lists everything you can lose for good.
 6. **Click "Enter Vessen".** You see the whole town first, and any key or click skips that. **What to do now is written under the gold, at the left.** Look there whenever you're lost.
 7. **Talk to Odile Marrick**, by the well. She runs the town, and she sent for you.
 8. **Click the inn and hire some help.** Under "A suggested party" you see people for the jobs that nobody in your party does yet. "Hire these three" takes them all. You can't go down with fewer than two people.
@@ -63,15 +63,19 @@ The first time you see the title, the game measures how fast your computer draws
 
 ### What you can lose
 
-This version can be harder on you than the pixel version, and some of it is for good. It depends on what you choose when you make your character:
+**Nobody in your party can die for good.** Whoever falls gets up again after a fight you win. If everybody falls, you're carried back to Vessen, and that costs half of your gold.
+
+How often that happens depends on "Enemies", where you make your character. The choices are the same as in the pixel version:
 
 | Choice | What it means |
 |---|---|
-| **Merciful** | Enemies do less damage, and you get full hit points at every level. Nobody in your party can die. If everybody falls, you're carried back to Vessen, and that costs half of your gold. |
-| **By the Book** | Somebody who falls keeps bleeding while the fight goes on, and dies at −10 hit points. Brother Anselm can raise a companion for gold, but it costs that person 1 point of Constitution for good each time. If your own character dies or everybody falls, you're carried back to Vessen for half of your gold. The first two times, your own character loses 1 point of Constitution for good as well. |
-| **Grim** | Like "By the Book", with more enemies who hit harder, and fewer safe places to rest. |
+| **Gentle** | Three or four people seldom lose. Start here if you're new. |
+| **Ordinary** | Dangerous from the third level on |
+| **Stronger** | Dangerous from the first level on |
 
-You can't change the difficulty once you've begun, or your race, class, ability scores, alignment, fighting style, sworn enemy and talents. And what you say and do in the abbey stands: some people can only be helped once.
+You can't change this once you've begun, or your race, class, ability scores, alignment, sworn enemy and talents. And what you say and do in the abbey stands: some people can only be helped once.
+
+**Did you begin your game before v4.124.0?** Then it keeps the older rules and its difficulty until it ends, with levels up to 10, specialised fighters and fighting styles. On "By the Book" and "Grim", people can die for good in it.
 
 ---
 
@@ -172,6 +176,8 @@ He asks until you first go down to the abbey. "We know how to fight. Bastien can
 ## The party
 
 Your party is your own character and up to three others. You need them: **at least two of you have to be alive** to go through the abbey door, down any stairs, or into a fight with Prior Aldous, Old Marrow, Abbot Corvane or Halvard Morrow. You can always go back up.
+
+**The numbers are the same as in the pixel version.** Hit points, armour class, damage, experience and the strength of enemies all follow the [User Manual](user-manual.md), up to level 8.
 
 **Hiring**
 

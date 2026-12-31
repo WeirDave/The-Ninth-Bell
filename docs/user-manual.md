@@ -161,7 +161,7 @@ Here's what makes the trip:
 | **Gold** | One gold piece of the pixel version is five in the 3D version, where most prices are higher |
 | **Story** | What has been done stays done: bosses, quests, encounters and what was said. Nothing is paid for twice. |
 | **Levels** | Each version has its own, and the party can go down as far as it has come. The old cistern is a different place in each. |
-| **Strength of enemies** | A party that is new to the 3D version meets enemies there as strong as before. A game that was begun there keeps its own rules. |
+| **Strength of enemies** | A party that is new to the 3D version meets enemies there as strong as before. A game that was begun there before v4.124.0 keeps its older rules. |
 
 If you let somebody go in one version, they're waiting at the inn in the other.
 
