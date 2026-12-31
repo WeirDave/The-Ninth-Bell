@@ -134,8 +134,6 @@ test('the row speaks of spells and prayers only when all of them are used up', a
   S.next.casts = 1;
   assert.equal(Saga.goneOf(S), 'prayers');
   S.next.casts = 0;
-  m.hp = c.hp = 0;
-  assert.equal(Saga.goneOf(S), '', 'the dead are not asked');
 });
 test('in a fight whoever has the turn is shown larger, and the arrows lead to the others', async () => {
   const S = game(1, FOUR, 100);

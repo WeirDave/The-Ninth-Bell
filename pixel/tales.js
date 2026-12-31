@@ -1023,7 +1023,7 @@ const known = S => [...(S?.party || []), ...(S?.friends || []), ...(S?.recruits 
 /** Whose story it is, wherever that person is now. */
 export const ownerOf = (S, tale) => tale && known(S).find(m => m.tale?.id === tale);
 /** Whether that person is here, and can do something about it. */
-export const isHere = (S, tale) => !!S.party.find(m => m.tale?.id === tale && m.hp > 0);
+export const isHere = (S, tale) => S.party.some(m => m.tale?.id === tale);
 /** Puts the name of the one whose story it is into a text. */
 export const named = (t, m) => t.replaceAll('{own}', m?.name || 'Somebody');
 
@@ -1049,7 +1049,7 @@ export function begin(S, m) {
 /** The conversation that somebody of the party would like to have now, as { m, id }, or undefined. Whoever has news from the halls comes first. */
 export function wish(S) {
   const F = S.tally.fights,
-    ready = m => m.hp > 0 && m.tale && (m.tale.at === 2 ? !S.depth || F >= m.tale.due : m.tale.at === 0 && F >= m.tale.due);
+    ready = m => m.tale && (m.tale.at === 2 ? !S.depth || F >= m.tale.due : m.tale.at === 0 && F >= m.tale.due);
   const m = S.party.filter(ready).sort((a, b) => b.tale.at - a.tale.at)[0];
   return m && { m, id: `${m.tale.id}:${m.tale.at ? 'last' : 'tell'}` };
 }
@@ -1062,9 +1062,9 @@ export const talesOf = S =>
         here = S.party.includes(m),
         t =
           m.tale.at === 1
-            ? `${T.seek} ${T.where} should be on level ${m.tale.d}.${m.hp <= 0 ? ' But {own} is dead.' : here ? '' : ' But {own} is not with us now.'}`
+            ? `${T.seek} ${T.where} should be on level ${m.tale.d}.${here ? '' : ' But {own} is not with us now.'}`
             : T.late[m.tale.end] + (m.tale.at === 2 ? ' {own} would like to talk about it.' : '');
       return { id: 'tale:' + m.tale.id, n: T.n, t: named(t, m), done: m.tale.at === 3 };
     });
 /** What became of those who are still with the party at the end. */
-export const talesAfter = S => S.party.filter(m => m.hp > 0 && m.tale?.end).map(m => named(TALES[m.tale.id].after[m.tale.end], m));
+export const talesAfter = S => S.party.filter(m => m.tale?.end).map(m => named(TALES[m.tale.id].after[m.tale.end], m));

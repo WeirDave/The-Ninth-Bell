@@ -52,7 +52,7 @@ import { scenery, hasScene, behindBars, strongroom } from './scenes.js';
 import { OMENS } from './omens.js';
 import { taleIn, ownerOf, named, wish } from './tales.js';
 import { drawRoll, drawResult, resultOf, haveSeen, TUMBLE, KNOCKS } from './die.js';
-import { openTalk, answer, goOn, sumUp, maxOf, isDead, mayMove, move } from './market.js';
+import { openTalk, answer, goOn, sumUp, maxOf, mayMove, move } from './market.js';
 import { goneOf, shortOf, stockOf, pointsOf, hasBetter } from './saga.js';
 
 // ---------- small people
@@ -157,15 +157,12 @@ export function drawParty(G, o = {}) {
       nobody(i, o.empty);
       continue;
     }
-    const out = isDead(m);
     face(i, figure(m), m.name, hpOf(m), maxOf(m), {
       on: m === who,
       live: 1,
-      dim: out,
-      word: out && 'Dead',
       points: pointsOf(m),
       // Something in the bag would be better than what is worn.
-      better: !out && hasBetter(m),
+      better: hasBetter(m),
     });
     const f = () => {
       SFX.tick();

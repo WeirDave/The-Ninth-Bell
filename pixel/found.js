@@ -275,7 +275,7 @@ export function drawFound(G) {
 function atDoor(S, how) {
   drawDoor(areaOf(S.depth), how);
   const m = finder(S),
-    others = S.party.filter(q => q !== m && q.hp > 0);
+    others = S.party.filter(q => q !== m);
   others.forEach((q, i) => stand(figure(q), 196 - i * 58, 125 + (i % 2) * 5, 2));
   stand(figure(m), 274, 128, 2);
 }

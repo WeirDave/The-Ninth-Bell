@@ -137,8 +137,8 @@ test('Odile sees whether somebody has come alone, and tells nobody who has compa
   const O = TALK.odile.nodes,
     one = { id: 'm1', name: 'Ash', cls: 'fighter', hp: 9 },
     ALONE = /hoped there would be more of you|hire help|short of help|go down alone/;
-  const at = (n, deepest, o = {}) => {
-    const S = { ...state(''), deepest, party: Array.from({ length: n }, (_, i) => ({ ...one, id: 'm' + i })), ...o };
+  const at = (n, deepest) => {
+    const S = { ...state(''), deepest, party: Array.from({ length: n }, (_, i) => ({ ...one, id: 'm' + i })) };
     return [textOf(O.a, S), textOf(O.go, S)];
   };
   for (const n of [2, 3, 4])
@@ -146,7 +146,6 @@ test('Odile sees whether somebody has come alone, and tells nobody who has compa
   assert.match(at(1, 0)[0], /I had hoped there would be more of you/);
   assert.match(at(1, 0)[1], /hire help at the inn\. Do not go down alone/);
   assert.match(at(1, 2)[1], /Do not go down alone/);
-  assert.match(at(2, 0, { party: [one, { ...one, id: 'm2', hp: 0 }] })[1], /hire help/, 'the dead are no company');
   // Somebody who has met her alone, and comes back with company, is not greeted a second time as if they were new.
   const S = { ...state(''), deepest: 0, stage: 'town' };
   openTalk(S, TALK.odile);

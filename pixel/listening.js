@@ -46,7 +46,7 @@ export function drawListening(S, m) {
   panel(LEFT, TOP, WIDE, HIGH, edge);
   drawDoorway(areaOf(S.depth), LEFT + 2, TOP + 2, WIDE - 4, HIGH - 4, DOOR);
   S.party
-    .filter(q => q !== m && q.hp > 0)
+    .filter(q => q !== m)
     .slice(0, 3)
     .forEach((q, i) => stand(figure(q), LEFT + 82 - i * 30, FEET - 3 + (i % 2) * 5, 2, 0.35));
   leaning(m, LEFT + 129, FEET);

@@ -172,15 +172,13 @@ test('the story is the same whether or not it is told: it takes no dice from the
   assert.equal(S.s, T.s);
 });
 
-test('nobody asks for a word before the party has fought together, and the dead do not ask', () => {
+test('nobody asks for a word before the party has fought together', () => {
   const S = game(SEED, ['fighter', 'cleric']),
     m = S.party[1];
   Saga.descend(S, 1);
   assert.equal(wish(S), undefined);
   S.tally.fights = WAIT;
   assert.equal(wish(S).m, m);
-  m.hp = 0;
-  assert.equal(wish(S), undefined);
 });
 
 test('"Not now" costs nothing, and the same person asks again', () => {
@@ -236,7 +234,7 @@ for (const id of Object.keys(TALES))
         assert.ok(questsOf(S).find(q => q.id === 'tale:' + id).done);
         S.flags.end_home = 1;
         assert.ok(endingPages(S).some(p => p === talesAfter(S)[0] && p.includes(m.name)));
-        m.hp = 0;
+        S.party.length = 1;
         assert.deepEqual(talesAfter(S), []);
       }
   });
@@ -275,17 +273,20 @@ test('without the one whose story it is, the place waits; when that person is go
   const { S, m } = told('fenn');
   Saga.descend(S, 2);
   const t = thingOf(S, m);
-  m.hp = 0;
+  S.party.pop();
+  (S.friends ||= []).push(m);
   assert.ok(!isHere(S, 'fenn'));
   S.stage = 'walk';
   Saga.meet(S, t.id);
   assert.equal(S.stage, 'walk');
   assert.ok(!t.used);
   assert.match(S.says, new RegExp(m.name + ', who is not here'));
-  assert.match(talesOf(S)[0].t, /is dead/);
+  assert.match(talesOf(S)[0].t, /not with us/);
+  S.friends.pop();
+  S.party.push(m);
+  assert.ok(isHere(S, 'fenn'));
   Saga.toTown(S);
   Market.settle(S);
-  m.hp = 5;
   Market.dismiss(S, m.id);
   assert.match(talesOf(S)[0].t, /not with us/);
   assert.ok(thingOf(S, m));
@@ -299,9 +300,8 @@ test('without the one whose story it is, the place waits; when that person is go
   Market.settle(S);
   assert.ok(S.recruits.includes(m), 'and stays there');
   assert.ok(thingOf(S, m));
-  assert.ok(Market.hire(S, m.id));
-  m.hp = 0;
-  Market.dismiss(S, m.id);
+  S.recruits = S.recruits.filter(q => q !== m);
+  S.friends = S.friends.filter(q => q.id !== m.id);
   Saga.descend(S, 1);
   Saga.toTown(S);
   Market.settle(S);
