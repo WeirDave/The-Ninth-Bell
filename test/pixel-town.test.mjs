@@ -1887,8 +1887,8 @@ test('"Quit" on the title closes the game at one click, and names another way if
       about = 'The story deals with the death of children, with grief, and with undead violence.';
     assert.equal(
       was,
-      S ? 0 : tw(about) + 1,
-      'below the buttons stands what the story is about before a first game, and nothing after that',
+      tw(S ? `${S.party[0].name}, level ${S.party[0].level}, in ${S.levels[S.depth]?.name || 'Vessen'}` : about) + 1,
+      'below the buttons stands what the story is about before a first game, and after that with whom it goes on',
     );
     const b = ui.hot.filter(q => q.s === 'Quit');
     assert.equal(b.length, 1);
@@ -1953,6 +1953,7 @@ test('a downloaded copy has "3D version" beside "Quit", and room for every butto
           'New game',
           'Load game',
           ...(book.length ? ['Earlier games'] : []),
+          'How to play',
           'Settings',
           'Help',
           '3D version',
