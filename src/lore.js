@@ -10,6 +10,12 @@ export const LORE = {
   skelguard: { d: "One of the abbey's soldiers, still in mail and still at its post." },
   zombie: { d: 'A walking corpse. It is slow and stupid, and it takes a great deal of killing.' },
   monk: { see: 'Robed Corpse', d: 'A brother of Saint Orrin who was buried in his habit and has climbed out in it.' },
+  pall: {
+    see: 'Cloth on Two Poles',
+    pl: 'Cloths on Poles',
+    d: 'One of those who carried the dead to their graves. The great black cloth hides whoever stands beside it.',
+  },
+  doorward: { see: 'Huge Hooded Corpse', d: 'A porter of the abbey with the bar of a door for a club. He was told to let nobody through.' },
   ghoul: { see: 'Clawed Corpse', d: 'A thing that was once a person and now eats them. It moves far faster than the other dead.' },
   shadow: {
     see: 'Living Darkness',
@@ -60,6 +66,10 @@ export const TRAITS = {
   coldImm: 'Cold does not harm it.',
   shockImm: 'Lightning does not harm it.',
   coldSlow: 'Cold can slow it down.',
+  swarm: 'It hits more often for each other enemy beside the same person.',
+  pall: 'Enemies beside it are hit 15% less often.',
+  shove: 'Its blows push people back.',
+  slow: 'It clings to whoever it hits, and slows them down.',
   rank: 'It is undead. Clerics and paladins can turn it, and sleep spells do nothing.',
 };
 /** What these mean by the rules of the pixel version, where they differ. */

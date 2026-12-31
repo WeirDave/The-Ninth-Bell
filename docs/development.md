@@ -77,7 +77,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | File | What it holds |
 |---|---|
 | `rules.js` | A fight, the actions and the finds |
-| `foes.js` | The enemies, and who waits together |
+| `foes.js` | The enemies, and who waits together. The 3D version takes the groups of its first two levels from here |
 | `danger.js` | The setting "Enemies", and what it adds to them on each level |
 | `goals.js` | What has to be done in the rooms with enemies, and the words for it |
 | `weapons.js` | The ordinary and the rarer weapons, who can use them, and what each class does with them |

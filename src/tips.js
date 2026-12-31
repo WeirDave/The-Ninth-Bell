@@ -370,6 +370,7 @@ export const EFFECT = {
   wall: ['Behind a shield', "A friend's shield makes this person harder to hit."],
   stun: ['Stunned', 'Cannot do anything for a moment.'],
   prone: ['Knocked down', 'Must get up before doing anything, and is easy to hit.'],
+  lame: ['Held back', 'Walks at half speed for a round.'],
   chill: ['Chill Touch', 'Reaches out to touch an enemy beside them once a round.'],
 };
 /** Lasting effects on enemies. */
@@ -383,6 +384,7 @@ export const PLIGHT = {
   dazzle: ['Dazzled', 'It cannot see well, so it misses more often.'],
   slow: ['Slowed', 'It moves and attacks at about half speed.'],
   scald: ['Scalded', 'Holy water burns it for a few rounds.'],
+  lame: ['Held back', 'It walks at half speed for a round.'],
   pinned: ['Cannot walk', 'It can still attack whoever is within its reach.'],
   chilled: ['Chilled', 'The cold has made it worse at hitting.'],
   acid: ['Burning with acid', 'It goes on losing hit points.'],

@@ -10,7 +10,7 @@ import { ROUND, The } from './combat.js';
 const SOFT = new Set(['ghoul', 'shadow', 'hound', 'spider']),
   CLEVER = new Set(['gnoll', 'gnollbow', 'gnollchief', 'cultist', 'ringer', 'corvane', 'skelarcher', 'prior']),
   GUARDS = new Set(['skelguard', 'cultist', 'gnoll', 'revenant']),
-  DULL = new Set(['zombie', 'monk', 'cube', 'mimic', 'rat']);
+  DULL = new Set(['zombie', 'monk', 'doorward', 'cube', 'mimic', 'rat']);
 const LEADERS = new Set(['gnollchief', 'ringer']),
   RING = { x: 26.5, z: 21.5 };
 const VOICE = {

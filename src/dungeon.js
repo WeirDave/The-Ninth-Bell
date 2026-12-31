@@ -8,6 +8,7 @@ import { mine, scatterMine, lines } from './mine.js';
 import { foundry } from './forge.js';
 import { rooms as lived } from './rooms.js';
 import { FINDS, PAGES } from './finds.js';
+import { FOES, themesFor } from '../pixel/foes.js';
 export const ROCK = 0,
   FLOOR = 1,
   WATER = 2,
@@ -128,8 +129,20 @@ const nearFree = (m, x, z, R = 8) => {
   return b;
 };
 
-/** `v` 1 is the layout used by saves from before the hand-made encounters, 2 from before the Undercroft was furnished, 3 from before the Ossuary was, 4 from before the mines and the Foundry were, 5 from before there was lamp oil, 6 from before the smaller encounters in finds.js, and 7 from before the rooms of rooms.js. `drained` empties the cistern. */
-export function generate(id, seed, diff = {}, v = 8, drained = false) {
+/** The names here of those who wait together in the pixel version. */
+const HERE = { skel: 'skeleton', archer: 'skelarcher', guard: 'skelguard', sworn: 'cultist' };
+/** How many of a group come at once. There are about twice as many fights on a level as in the pixel version, and they are smaller. */
+const COME = [0, 3, 4];
+/** Who goes about together on this level: some of a group of the pixel version, with the first of it always among them. */
+export function band(r, depth) {
+  const T = r.pick(themesFor(depth)),
+    [first, ...rest] = T,
+    n = T.every(k => k === first || FOES[k].range) && FOES[first].swarm ? T.length : COME[depth];
+  return [first, ...r.shuffle(rest).slice(0, n - 1)].map(k => HERE[k] || k);
+}
+
+/** `v` 1 is the layout used by saves from before the hand-made encounters, 2 from before the Undercroft was furnished, 3 from before the Ossuary was, 4 from before the mines and the Foundry were, 5 from before there was lamp oil, 6 from before the smaller encounters in finds.js, 7 from before the rooms of rooms.js, and 8 from before the groups of the pixel version. `drained` empties the cistern. */
+export function generate(id, seed, diff = {}, v = 9, drained = false) {
   const L = LEVELS[id];
   if (id === 'town') return layout(Map2, RNG, { ROCK, FLOOR, WATER });
   // Try seeds until the level validates: stairs, set pieces and spawns all reachable.
@@ -977,6 +990,22 @@ function finish(m, L, r, diff, v) {
       );
     }
   }
+  // The porter who still keeps the stairs, as in the pixel version, and a chest that he guards.
+  if (v > 8 && diff.tough !== undefined && L.depth === 1) {
+    const o = m.end;
+    for (const [k, a, b] of [
+      ['doorward', 0, 0],
+      ['skeleton', -2, 1],
+      ['skeleton', 2, 1],
+      ['skelarcher', 0, 2],
+    ]) {
+      const f = nearFree(m, o.cx + a, o.cz + b, 4);
+      if (!f) return false;
+      m.spawns.push({ m: k, x: f[0], z: f[1] });
+      m.take(...f);
+    }
+    chest(o, 1, { locked: 0, trap: 0 });
+  }
   if (v > 1 && !encounters(m, L, r, pop, deco, own)) return false;
   // The girl's belongings, one each on the first, third and fifth levels, and books everywhere.
   const letter = { 1: 'letter1', 3: 'letter2', 5: 'letter3' }[L.depth];
@@ -1197,10 +1226,10 @@ function finish(m, L, r, diff, v) {
     if (rm >= 0 && ['cell', 'graves', 'end'].includes(m.rooms[rm].type)) continue;
     if (isCave && Math.hypot(x - m.end.cx, z - m.end.cz) < 10) continue;
     centres.push([x, z]);
-    const k = r.weighted(L.table)[0],
-      [a, b] = L.packs[k],
-      q = r.i(a, b);
-    for (let j = 0; j < q; j++) {
+    const mixed = v > 8 && diff.tough !== undefined && COME[L.depth];
+    const k = mixed ? null : r.weighted(L.table)[0],
+      group = mixed ? band(r, L.depth) : Array(r.i(...L.packs[k])).fill(k);
+    for (const k of group) {
       const f = nearFree(m, x + r.i(-2, 2), z + r.i(-2, 2), 3);
       if (f && D[m.i(...f)] > 0) {
         m.spawns.push({ m: k, x: f[0], z: f[1], pack: centres.length });
