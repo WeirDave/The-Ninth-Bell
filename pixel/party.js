@@ -423,6 +423,8 @@ export const qualifies = (cls, race, ab) => RACES[race].classes.includes(cls) &&
 
 /** How well scores suit a class. Only for comparing. */
 const suit = (cls, ab) => CLASSES[cls].prime.reduce((n, k) => n + ab[k], 0) / CLASSES[cls].prime.length + ab.con * 0.3 + ab.dex * 0.15;
+/** Whether every class that somebody has gets a main score of at least `n`. */
+const good = (cls, ab, n = 14) => partsOf(cls).every(c => CLASSES[c].prime.some(k => ab[k] >= n));
 /** Rolls until somebody could be this class and would be good at it. Gives the same as rollAbilities. */
 export function rollFor(cls, race, r) {
   let best = null,
@@ -430,8 +432,7 @@ export function rollFor(cls, race, r) {
   for (let i = 0; i < 6000 && found < 3; i++) {
     const q = rollAbilities(r),
       A = adjusted(race, q.ab);
-    if (lacks(cls, race, q.ab).length || ABILITIES.reduce((n, k) => n + q.ab[k], 0) < 70 || !CLASSES[cls].prime.some(k => A[k] >= 14))
-      continue;
+    if (lacks(cls, race, q.ab).length || ABILITIES.reduce((n, k) => n + q.ab[k], 0) < 70 || !good(cls, A)) continue;
     found++;
     if (!best || suit(cls, A) > suit(cls, adjusted(race, best.ab))) best = q;
   }
@@ -843,13 +844,37 @@ export function guessLeaning(m) {
       (m.talents.includes(L[k].tal) ? 100 : 0) + (L[k].wep.includes(weaponOf(m)) ? 1 : 0) + 2 * m.ab[L[k].best[0]] + m.ab[L[k].best[1]];
   return Object.keys(L).reduce((a, b) => (worth(b) > worth(a) ? b : a));
 }
-/** Moves the best of what was rolled to the scores that matter most, as far as somebody can still have their class. */
+/** Three rolls, of which the one with the highest total counts. */
+function bestOfThree(r) {
+  const sum = q => ABILITIES.reduce((n, k) => n + q[k], 0);
+  return [0, 1, 2].map(() => rollAbilities(r).ab).reduce((a, b) => (sum(b) > sum(a) ? b : a));
+}
+/** How much scores lean towards a class: its main scores, and a little Constitution, against the average of all six. */
+function leans(cls, ab) {
+  const p = CLASSES[cls].prime,
+    mean = ABILITIES.reduce((n, k) => n + ab[k], 0) / 6;
+  return p.reduce((n, k) => n + ab[k], 0) / p.length - mean + (ab.con - mean) * 0.15;
+}
+/** What somebody with these scores, before their people change them, could be and would be good at. */
+const callings = (race, ab) => {
+  const A = adjusted(race, ab);
+  return Object.keys(CLASSES).filter(c => qualifies(c, race, ab) && good(c, A));
+};
+/** How somebody goes about their work: what suits their scores best among the `free` ways, unless they have no gift for any of those. */
+function leaningFor(cls, ab, free) {
+  const L = LEANINGS[cls],
+    worth = k => 2 * ab[L[k].best[0]] + ab[L[k].best[1]],
+    most = K => K.reduce((a, b) => (worth(b) > worth(a) ? b : a)),
+    gifted = free.filter(k => ab[L[k].best[0]] >= 13);
+  return most(gifted.length ? gifted : Object.keys(L));
+}
+/** Moves the best of what was rolled to the scores that matter most, as far as somebody can still have their class and is good at it. */
 function arrange(cls, race, ab, best) {
   let q = { ...ab };
   best.forEach((k, i) => {
     for (const j of ABILITIES.filter(a => !best.slice(0, i + 1).includes(a) && q[a] > q[k]).sort((a, b) => q[b] - q[a])) {
       const t = { ...q, [k]: q[j], [j]: q[k] };
-      if (qualifies(cls, race, t)) {
+      if (qualifies(cls, race, t) && good(cls, adjusted(race, t))) {
         q = t;
         break;
       }
@@ -857,7 +882,72 @@ function arrange(cls, race, ab, best) {
   });
   return q;
 }
-
+/**
+ * The people who look for work, as { cls, race, lean, ab }: both versions of the game ask here. Their dice are thrown first, and decide what they are.
+ * The first four are a fighter, a cleric, a thief and a mage, because a party needs all of them: each is the person whom it suits best. The others are
+ * what their scores make of them: somebody of two classes if both main scores are high, a paladin or ranger if they are good enough for it, or else
+ * what suits them best. Then their best scores go where their work needs them, because a party of people with a high score in the wrong place loses
+ * noticeably more fights.
+ * People of one class lean different ways for as long as there are ways left that suit them.
+ */
+export function crowd(r, n = 8) {
+  const folk = [];
+  for (let i = 0; i < n * 60 && folk.length < n; i++) {
+    const race = r() < 0.45 ? 'human' : pick(r, Object.keys(RACES)),
+      ab = bestOfThree(r),
+      may = callings(race, ab);
+    if (may.length) folk.push({ race, ab, may, A: adjusted(race, ab) });
+  }
+  let best = null;
+  const seat = (i, had, sum) => {
+    if (i === CORE.length) {
+      if (!best || sum > best.sum) best = { sum, had };
+      return;
+    }
+    folk.forEach((p, j) => {
+      if (!had.includes(j) && p.may.includes(CORE[i])) seat(i + 1, [...had, j], sum + leans(CORE[i], p.A));
+    });
+  };
+  if (folk.length === n) seat(0, [], 0);
+  if (!best) {
+    // Nobody for one of the four, which is rare. Dice that never give it at all, which only a broken `r` throws, are not asked for ever.
+    if (folk.length === n) return crowd(r, n);
+    return Array.from({ length: n }, (_, i) => {
+      const cls = CORE[i % CORE.length],
+        race = raceFor(cls, r);
+      return { cls, race, lean: Object.keys(LEANINGS[cls])[0], ab: rollFor(cls, race, r).ab };
+    });
+  }
+  const four = best.had.map((j, i) => ({ ...folk[j], cls: CORE[i] })),
+    rest = folk
+      .filter((_, j) => !best.had.includes(j))
+      .map(p => {
+        const L = [
+          p.may.filter(c => PAIRS.includes(c) && good(c, p.A, 15)),
+          p.may.filter(c => c === 'paladin' || c === 'ranger'),
+          p.may.filter(c => CORE.includes(c)),
+          p.may,
+        ].find(q => q.length);
+        return { ...p, cls: L.reduce((a, b) => (leans(b, p.A) > leans(a, p.A) ? b : a)) };
+      });
+  const out = [];
+  for (const { cls, race, ab, A } of [
+    ...four
+      .map(p => [r(), p])
+      .sort((a, b) => a[0] - b[0])
+      .map(q => q[1]),
+    ...rest,
+  ]) {
+    const taken = out.filter(m => m.cls === cls).map(m => m.lean),
+      lean = leaningFor(
+        cls,
+        A,
+        Object.keys(LEANINGS[cls]).filter(k => !taken.includes(k)),
+      );
+    out.push({ cls, race, lean, ab: arrange(cls, race, ab, [...new Set([...LEANINGS[cls][lean].best, ...CLASSES[cls].prime])]) });
+  }
+  return out;
+}
 /** What a stranger asks for. A leader with a good Charisma pays less. */
 export function feeOf(m, leader = null) {
   const worth = CLASSES[m.cls].prime.reduce((n, k) => n + mod(m.ab[k]), 0) / CLASSES[m.cls].prime.length + mod(m.ab.con) / 2;
@@ -865,51 +955,26 @@ export function feeOf(m, leader = null) {
   return Math.max(10, 5 * Math.round((base * (1 - 0.07 * mod(leader?.ab.cha ?? 10))) / 5));
 }
 /**
- * Strangers at the inn. There is somebody of each ordinary class, then two more of the leader's own, so that four thieves can go down together.
- * People of one class lean different ways for as long as there are ways left. Nobody shares a name or a line, and people of one class look different for as long as there are looks left.
+ * Strangers at the inn: a crowd() with names, trades and fees.
+ * Nobody shares a name or a line, and people of one class look different for as long as there are looks left.
  */
 export function recruits(r, { party = [], depth = 0, n = 6 } = {}) {
   const lead = leaderOf(party) || null,
-    out = [],
-    order = CORE.map(c => [r(), c])
-      .sort((a, b) => a[0] - b[0])
-      .map(q => q[1]);
-  if (lead) order.push(lead.cls, lead.cls);
-  // One of the two rarer classes comes as well, whenever there is room for a seventh.
-  if (order.length < n)
-    order.push(
-      pick(
-        r,
-        ['paladin', 'ranger'].filter(c => c !== lead?.cls),
-      ),
-    );
-  // And if there is room for an eighth, somebody of two classes.
-  if (order.length < n)
-    order.push(
-      pick(
-        r,
-        PAIRS.filter(c => c !== lead?.cls),
-      ),
-    );
-  while (order.length < n) order.push(r() < 0.4 ? pick(r, ['paladin', 'ranger']) : pick(r, CORE));
+    out = [];
   // Counted in experience, so that somebody of two classes, who is a level or two behind on the same road, does not make it look shorter.
   const level = party.length
     ? Math.round(party.reduce((s, m) => s + Math.max(m.level, XP.filter(x => x <= m.xp).length), 0) / party.length)
     : Math.max(1, depth);
-  for (const cls of order.slice(0, n)) {
+  for (const { cls, race, lean, ab } of crowd(r, n)) {
     const all = [...party, ...out],
-      same = all.filter(m => m.cls === cls),
-      race = raceFor(cls, r);
+      same = all.filter(m => m.cls === cls);
     const looks = LOOKS[cls].map((_, i) => i).filter(i => !same.some(m => m.look === i));
     const says = partsOf(cls).flatMap(c => SAYS[c]),
       lines = says.filter(l => !out.some(m => m.line === l)),
       old = all.map(m => m.id);
     let id = 'r' + Math.floor(r() * 1e9).toString(36);
     while (old.includes(id)) id += 'x';
-    const ways = Object.keys(LEANINGS[cls]),
-      other = ways.filter(k => !same.some(m => m.lean === k)),
-      lean = pick(r, other.length ? other : ways),
-      way = LEANINGS[cls][lean];
+    const way = LEANINGS[cls][lean];
     const m = makeMember({
       id,
       cls,
@@ -920,7 +985,7 @@ export function recruits(r, { party = [], depth = 0, n = 6 } = {}) {
         all.map(q => q.name),
       ),
       look: looks.length ? pick(r, looks) : Math.floor(r() * LOOKS[cls].length),
-      ab: arrange(cls, race, rollFor(cls, race, r).ab, way.best),
+      ab,
       wep: pick(r, way.wep),
     });
     m.lean = lean;

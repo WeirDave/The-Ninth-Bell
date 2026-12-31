@@ -105,6 +105,12 @@ export const jobOf = m => JOBS.find(([, L]) => isA(m, ...L))[0];
  * of people or of gold. Before the first trip down Joss pays what is missing, as `helps`, because the gold of a new game does not always reach for three.
  */
 export function balanced(S) {
+  const well = fill(S, () => 0),
+    cheap = well.lacks.length ? fill(S, (a, b) => feeFrom(S, a) - feeFrom(S, b)) : well;
+  return cheap.lacks.length < well.lacks.length ? cheap : well;
+}
+/** One person for every job that nobody does. Of those who can do it, the first who waits there suits it best, and `cheap` can put others before them. */
+function fill(S, cheap) {
   const hire = [],
     lacks = [],
     most = S.gold + (S.deepest ? 0 : JOSS),
@@ -115,7 +121,7 @@ export function balanced(S) {
     const [m] = S.recruits
         .filter(q => does(q, L) && !hire.some(h => h.m === q))
         // Somebody of one class is easier to play than somebody of two, and an ordinary class than a rare one.
-        .sort((a, b) => isPair(a.cls) - isPair(b.cls) || L.indexOf(a.cls) - L.indexOf(b.cls) || feeFrom(S, a) - feeFrom(S, b)),
+        .sort((a, b) => isPair(a.cls) - isPair(b.cls) || L.indexOf(a.cls) - L.indexOf(b.cls) || cheap(a, b)),
       fee = m ? feeFrom(S, m) : 0;
     if (!m || S.party.length + hire.length >= MOST || cost + fee > most) lacks.push(job);
     else {

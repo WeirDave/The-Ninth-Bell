@@ -92,7 +92,8 @@ function until(ok, k, classes, how = {}) {
   for (let i = 0; i < 400; i++) {
     const q = atDoor(classes, { ...how, seed: SEED * 1000 + i });
     assert.ok(Skills.attempt(q.S, k), k);
-    if (q.r.tries[0].ok === ok) return q;
+    // Where a prayer or a word cannot work for anybody, it says nothing about the second attempt.
+    if (q.r.tries[0].ok === ok && !q.r.tries[0].vain) return q;
   }
   assert.fail(`${k} never ${ok ? 'works' : 'fails'}`);
 }

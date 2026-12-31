@@ -141,7 +141,7 @@ Nothing can be lost in it. Hit points, spells and potions are afterwards what th
 ## The party
 
 - **Four people.** The party is the main character and up to three others, hired or companions.
-- **Hiring.** The game begins with 160 gold. Joss Tully stands outside the inn, the Eighth Bell: choose "Who is looking for work?", or click the inn. Seven people wait there, one of them with two classes, and others take their place after each trip into the abbey. "Hire" shows the fee.
+- **Hiring.** The game begins with 160 gold. Joss Tully stands outside the inn, the Eighth Bell: choose "Who is looking for work?", or click the inn. Eight people wait there, and others take their place after each trip into the abbey. Their dice decide what they are, as in the [pixel version](user-manual.md#the-inn). "Hire" shows the fee.
 - **A suggested party.** The inn marks the people who do what nobody in the party does yet: somebody in front, a healer, a mage and a thief. "Hire these three" hires them all.
 - **Nobody goes down alone.** At least two people have to be alive to go through the abbey door, down any stairs, or into a fight with Prior Aldous, Old Marrow, Abbot Corvane or Halvard Morrow. If the gold does not reach for anybody at the inn, the cheapest comes along for no fee. The way up is always open.
 - **Spells come first.** The party cannot leave the town while the main character has a new spell to choose, or while there is room for more spells to memorise. The game opens the page where that is done.

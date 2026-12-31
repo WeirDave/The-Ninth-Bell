@@ -312,10 +312,11 @@ The gold arrow stands over the place that the line at the top speaks of, and `F`
 
 ### The inn
 
-- **Hire** up to three others, of any class and in any mix. Eight people wait there after every trip, and at least one of them has two classes. New people come each time the party returns.
+- **Hire** up to three others, of any class and in any mix. Eight people wait there, and new ones come each time the party returns.
+- **The dice decide what they are.** Each of them has the best of three rolls. A fighter, a cleric, a thief and a mage are always there. The other four are what their scores make of them, so a paladin, a ranger or somebody of two classes is a lucky find. The same dice bring the same people to the inn of the [3D version](3d-version.md).
 - **The pictures under a name** show every spell, prayer and cantrip of that person, also before they are hired. The number says how often each can be used before a rest. Pointing at one says what it does.
 - **"New to this? See a suggested party"** is at the top of the inn before the first trip down, as long as somebody is missing for one of four jobs: standing in front, healing, casting spells and sneaking. It shows the party with everybody who would fill the rest, and one button hires them. Nobody who is in the party already is replaced. Joss pays up to 40 gold if the party cannot afford all of them. Somebody who fights in front goes to the head of the line.
-- **"Compare everybody"** puts all of them in one list. Everybody leans one way, such as a cleric who heals or one who fights. It shows in their scores, their weapon and, past the first level, a talent.
+- **"Compare everybody"** puts all of them in one list. Everybody leans one way, such as a cleric who heals or one who fights. It follows from their scores, and shows in their weapon and, past the first level, a talent.
 - **"Change party order"** appears beside the portraits at the bottom while somebody who is in the party is chosen. "<" and ">" move that person in line. See [The order of the party](#the-order-of-the-party).
 - **"Let go"** sends somebody away, and asks first. Click their portrait at the bottom to see it. It is also on [the page about a person](#the-page-about-a-person). Until the party has gone down, the whole fee comes back.
 - **Old companions** wait at the inn from then on, with everything they have learned. They gain no experience while they wait, and come back for no fee. The finds that they wore and everything in their bag stay with the party.

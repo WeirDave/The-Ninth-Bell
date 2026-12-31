@@ -1,11 +1,11 @@
-// Hiring people at the Eighth Bell, the inn of Vessen. The fees, the refund and what people say about themselves are the pixel version's.
-import { feeOf } from '../pixel/party.js';
-import { PAIRS, isA, isPair, partsOf } from '../pixel/classes.js';
+// Hiring people at the Eighth Bell, the inn of Vessen. Who comes, their dice, the fees, the refund and what people say about themselves are the pixel version's.
+import { crowd, feeOf } from '../pixel/party.js';
+import { isA, isPair, partsOf } from '../pixel/classes.js';
 import { MOST } from '../pixel/market.js';
 import { LINES } from '../pixel/story.js';
 import { rnd } from './util.js';
 import { START_SPELLS } from './data.js';
-import { makeCharacter, rollFor, canUse, specsFor, xpAt, CLASSES, RACES } from './rules.js';
+import { makeCharacter, canUse, specsFor, xpAt, CLASSES, RACES } from './rules.js';
 import { lookOf } from './looks.js';
 import { outfit, suggest, suitOf } from './classes.js';
 import { mk } from './items.js';
@@ -32,16 +32,14 @@ const TINT = ['#3a3f4a', '#4a3a30', '#34423a', '#52343a', '#3c3a52', '#5a4a30'],
   TOP = ['#6b6762', '#5a2f1c', '#2e2119', '#8a5a34', '#b8863a', '#7a3a1c'];
 
 /** Somebody who would like to be paid for this. They are made at the first level, and join() raises them to `lv`. */
-function stranger(cls, level, taken, lines, maxHP) {
-  const L = Object.keys(RACES).filter(r => RACES[r].classes.includes(cls)),
-    race = L.includes('human') && rnd.chance(0.45) ? 'human' : rnd.pick(L),
-    sex = rnd.pick(['f', 'm']);
+function stranger({ cls, race, ab }, level, taken, lines, maxHP) {
+  const sex = rnd.pick(['f', 'm']);
   const name = nameFor(race, sex, taken);
   const align =
       cls === 'paladin' ? 'Lawful Good' : rnd.pick(['Neutral Good', ...(isA({ cls }, 'thief') ? ['Chaotic Good'] : ['Lawful Good'])]),
     spec = isA({ cls }, 'fighter') ? rnd.pick(specsFor(cls, race).filter(k => k !== 'bow')) : null;
   const look = lookOf(cls, race, sex, { hair: rnd.pick(TOP), cloth: rnd.pick(TINT) }),
-    ch = makeCharacter({ name, race, cls, sex, align, spec, look, maxHP, ab: rollFor(cls, race) }),
+    ch = makeCharacter({ name, race, cls, sex, align, spec, look, maxHP, ab }),
     k = suggest(ch),
     o = outfit(ch, k);
   ch.equip = { ...o.one };
@@ -88,38 +86,19 @@ export const Inn = {
     const trip = this.flags.trips || 0;
     if (this.flags.inn?.trip === trip) return this.flags.inn.list;
     const list = [],
-      taken = [...this.party.map(p => p.name), ...Object.values(this.companions).map(c => c.ch.name)],
-      own = this.hero.ch.cls,
-      classes = rnd.shuffle(['fighter', 'cleric', 'thief', 'mage']);
-    classes.push(rnd.pick(['paladin', 'ranger'].filter(c => c !== own)), rnd.pick(['fighter', 'cleric', 'thief', 'mage']));
-    for (const cls of classes) {
-      const q = stranger(
-        cls,
-        this.hero.ch.level,
-        taken,
-        list.map(e => e.line),
-        this.diff.maxHP,
-      );
-      taken.push(q.ch.name);
-      q.fee = feeOf({ cls, ab: q.ch.ab, level: q.lv }, { ab: this.hero.ch.ab });
-      list.push(q);
-    }
-    // Somebody of two classes comes as well. They have dice of their own, so that nothing else in a game changes because of them.
-    const dice = rnd.s;
-    rnd.s = Math.imul(this.seed ^ (trip + 1), 0x9e3779b1) >>> 0;
-    try {
-      const cls = rnd.pick(PAIRS.filter(c => c !== own)),
+      taken = [...this.party.map(p => p.name), ...Object.values(this.companions).map(c => c.ch.name)];
+    for (const who of crowd(() => rnd.next())) {
+      const { cls } = who,
         q = stranger(
-          cls,
-          levelOn(cls, this.hero.ch),
+          who,
+          isPair(cls) ? levelOn(cls, this.hero.ch) : this.hero.ch.level,
           taken,
           list.map(e => e.line),
           this.diff.maxHP,
         );
+      taken.push(q.ch.name);
       q.fee = feeOf({ cls, ab: q.ch.ab, level: q.lv }, { ab: this.hero.ch.ab });
       list.push(q);
-    } finally {
-      rnd.s = dice;
     }
     this.flags.inn = { trip, list };
     return list;
@@ -157,6 +136,12 @@ export const Inn = {
   },
   /** Whom to hire so that every job in the party is done by somebody, as far as places and gold reach: { hire, cost }. Nobody in the party is replaced. */
   balanced() {
+    const well = this.staff(() => 0),
+      cheap = this.staff((a, b) => this.asking(a) - this.asking(b));
+    return cheap.hire.length > well.hire.length ? cheap : well;
+  },
+  /** One person for every job that nobody does. Of those who can do it, the first who waits there suits it best, and `cheap` can put others before them. */
+  staff(cheap) {
     const all = [...this.waiting(), ...this.atInn()],
       has = this.party.filter(p => !p.dead).map(p => p.ch),
       hire = [];
@@ -165,7 +150,7 @@ export const Inn = {
       if ([...has, ...hire.map(q => q.ch)].some(c => fits(L, c) >= 0)) continue;
       const [q] = all
         .filter(e => fits(L, e.ch) >= 0)
-        .sort((a, b) => isPair(a.ch.cls) - isPair(b.ch.cls) || fits(L, a.ch) - fits(L, b.ch) || this.asking(a) - this.asking(b));
+        .sort((a, b) => isPair(a.ch.cls) - isPair(b.ch.cls) || fits(L, a.ch) - fits(L, b.ch) || cheap(a, b));
       if (!q || this.party.length + hire.length >= MOST || cost + this.asking(q) > this.goldN) continue;
       hire.push(q);
       cost += this.asking(q);
