@@ -45,6 +45,7 @@ import { isA, partsOf, leaderOf } from './classes.js';
 import { standingOf } from './standing.js';
 import { TALES, taleIn, ownerOf, named, talesAfter } from './tales.js';
 import { PAST, waiting, named as withPast } from './past.js';
+import { LESSON, calls } from './lesson.js';
 
 export const INTRO = [
   `For three hundred years, the eight bells of the Abbey of Saint Orrin told the town of Vessen when to get up, when to pray and when to go to bed. Nobody ever asked why there were so many of them, or why they were so loud.`,
@@ -4577,7 +4578,7 @@ const heardAs = (node, S) => {
 };
 /** Whether somebody in town has something to say that has not been heard: a new greeting, or an answer that only what the party has done has opened. */
 export const hasNews = (S, id) => {
-  if (id === 'innkeeper' && waiting(S)) return true;
+  if ((id === 'innkeeper' && waiting(S)) || (id === 'pell' && calls(S))) return true;
   const H = S.heard || {};
   return newIn(S, id).some(k => !H[k] && !H[SHOWN + k]);
 };
@@ -4671,7 +4672,13 @@ for (const T of [...Object.values(TALK), ...Object.values(EVENTS), ...Object.val
 /** Finds a conversation by its id: a person, an event, a boss as 'prior:before' and 'prior:after', or part of somebody's own story as 'reed:tell'. */
 export function talkOf(id) {
   const [a, b] = id.split(':');
-  return b ? (a === 'past' ? PAST[b] || null : BOSS[a]?.[b] || TALES[a]?.[b] || null) : TALK[a] || EVENTS[a] || null;
+  return b
+    ? a === 'past'
+      ? PAST[b] || null
+      : a === 'lesson'
+        ? LESSON[b] || null
+        : BOSS[a]?.[b] || TALES[a]?.[b] || null
+    : TALK[a] || EVENTS[a] || null;
 }
 
 export const bossAt = depth => Object.keys(BOSS).find(k => BOSS[k].depth === depth) || null;

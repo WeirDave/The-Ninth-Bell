@@ -4,6 +4,8 @@ Up to version 1.5.0, The Ninth Bell was a single-player campaign with an isometr
 
 It tells the same story as the pixel game, with one main character and companions instead of a party that is made at the start. The two games keep separate characters and saves. Its guides are [Getting Started](getting-started.md) and the [User Manual](user-manual.md).
 
+New to such games? [Words worth knowing](getting-started.md#words-worth-knowing) explains the usual words, such as "class", "level", "hit points" and "undead". Some of them work differently here: see [Words that differ here](#words-that-differ-here).
+
 ---
 
 ## Contents
@@ -16,6 +18,7 @@ It tells the same story as the pixel game, with one main character and companion
 - [Vessen](#vessen)
 - [Settings](#settings)
 - [Saved games](#saved-games)
+- [Words that differ here](#words-that-differ-here)
 
 ---
 
@@ -124,7 +127,7 @@ The choice is made with "Fights" when a new game begins. It can be changed under
 - **Letting somebody go.** "Let go" is in the same window, under "Your party". It is also at the top of the inventory (`I`), for the person whose picture is chosen there, and asks first. The whole fee comes back until the party leaves the town. Somebody who has served waits at the inn afterwards and comes along again for nothing. They keep what they wear, and the pack stays with the party. In the abbey, "Let go" is only in the inventory, and not during a fight or for the last living companion.
 - **Companions** ask for no fee. Two of them are in Vessen from the start, and others are found on the way.
 - **Skills and spells** of whoever is being commanded are in the bar at the bottom. Anything taken off the bar can be put back in "Spells and skills".
-- **Mages** have two cantrips that never run out.
+- **Mages** have two cantrips, and **clerics** two orisons. These are small spells that never run out.
 - **Thieves** have "Hide in Shadows", "Move Silently", "Open Locks" and "Find and Remove Traps". **Rangers** have "Track".
 - **Talents** are those of the [pixel version](user-manual.md#talents), with the same trees and costs. Everybody has one point for each level up to the eighth, and the player spends them for the whole party. "Talent" beside a portrait, "Talents" at the lower right or `U` opens the page. A talent can be taken back until the next fight is won. Some of them [work differently](#talents-that-work-differently) here.
 - **Talents of earlier versions** stay with whoever has learned them. Each has cost one point, and they cannot be chosen any more.
@@ -245,3 +248,20 @@ A file of the 3D version cannot be loaded in the pixel game, or the other way ro
 If the game goes on in a second window or tab, the first one stops and shows "Open in another window", so that it cannot save over it. "Go on here" returns to the title screen, where "Continue" loads the latest autosave. A fight that was under way in the first window is not in it.
 
 Encounters, named enemies and barrels of lamp oil appear only on levels that a saved game had not visited before they were added. Levels visited earlier keep the layout they had.
+
+---
+
+## Words that differ here
+
+Everything else is under [Words worth knowing](getting-started.md#words-worth-knowing).
+
+| Word | In the 3D version |
+|---|---|
+| **Cantrip** | A small spell of a mage that never runs out. A mage has two ready, and not one. In a turn-based fight it uses the action. |
+| **Companion** | Somebody with a story who joins for no fee. People from the inn are called hired. |
+| **Initiative** | Who acts first. Everybody rolls a ten-sided die in every round, and the lowest total goes first. Quick weapons help. |
+| **Memorise** | To choose the spells that can be cast until the next rest. Each one is used up when it is cast. |
+| **Orison** | The cantrip of a cleric. A cleric has two ready. |
+| **Prayer** | A spell of a cleric. It is memorised like the spells of a mage, and used up when it is cast. |
+| **Rest** | `R` makes camp. It heals wounds and brings back spells. Arrows never run out. |
+| **Saving throw** | A number to reach with a twenty-sided die, so lower is better. In the pixel version it is a percentage, and higher is better. |

@@ -106,7 +106,7 @@ export function write(log, F, e) {
       add(log, e, { s: 'The bell tolls.' });
       break;
     case 'rise':
-      add(log, e, { s: `${name(e.t)} rises.`, side: 'foe' });
+      add(log, e, { s: e.late ? `Another ${name(e.t)} comes in.` : `${name(e.t)} rises.`, side: 'foe' });
       break;
     case 'gone':
       add(log, e, { s: `${name(e.t)} runs away.`, side: 'foe' });

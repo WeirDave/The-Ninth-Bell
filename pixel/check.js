@@ -245,7 +245,7 @@ export function check(S) {
     need(S, 'n', 'made', 100);
     if (!string(S.stage)) lost('stage');
     may(S, 'n', 'camps tough visit smith gain paid aims');
-    may(S, 'o', 'next flags heard enc talk fight haul past tally');
+    may(S, 'o', 'next flags heard enc talk fight haul past tally drill');
     may(S, 'a', 'offers told bag parts deals recruits friends rises rose stock extra seen');
     may(S, 's', 'says');
     if (!S.tally) put(S, 'tally', {});
@@ -289,7 +289,9 @@ export function check(S) {
         S.talk = null;
       },
       L = S.levels[S.depth];
-    if (!(S.depth ? BELOW : HOME).includes(S.stage)) home();
+    // The only fight in town is the lesson in Pell's back room, see practice.js.
+    if (S.drill && (S.depth || S.stage !== 'fight')) put(S, 'drill');
+    if (!(S.depth ? BELOW : HOME).includes(S.stage) && !S.drill) home();
     if (!(S.deepest >= S.depth && S.deepest <= 6)) put(S, 'deepest', Math.max(S.depth, ...Object.keys(S.levels).map(Number)));
     if (L) {
       const p = S.pos;
@@ -304,7 +306,7 @@ export function check(S) {
       need(S.pos, 'n', 'a', 0);
     }
     if (S.enc && !L?.rooms.some(r => r.id === S.enc.room)) put(S, 'enc', null);
-    if (S.fight && !(S.stage === 'fight' && S.enc && sound(() => battle(S.fight, S.party)))) put(S, 'fight', null);
+    if (S.fight && !(S.stage === 'fight' && (S.enc || S.drill) && sound(() => battle(S.fight, S.party)))) put(S, 'fight', null);
     if (S.talk) {
       may(S.talk, 's', 'said brief who thing id node note found lock');
       if (S.stage === 'talk') need(S.talk, 'a', 'gains', []);

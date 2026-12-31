@@ -644,6 +644,8 @@ function leave(G, fn) {
   if (G.S.talk) return;
   unheard();
   G.go(G.S.depth ? 'walk' : 'town');
+  // The party has said yes to the lesson in Pell's back room.
+  if (G.S.drill) G.fight();
 }
 /** The number keys choose an answer, and F or Enter goes on. Returns true if the key was used. */
 export function talkKey(G, talk, e) {

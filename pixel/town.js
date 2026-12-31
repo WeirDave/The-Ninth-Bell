@@ -25,6 +25,7 @@ import { WEAPONS, weaponOf } from './weapons.js';
 import { noticesFor, remark } from './notices.js';
 import { whyPrice } from './standing.js';
 import { LEVELS, GOALS, hasNews as tells } from './story.js';
+import { calls, CALLED } from './lesson.js';
 import {
   g,
   W,
@@ -55,6 +56,7 @@ import {
   keyed,
   menuButton,
   cursorAt,
+  withKey,
 } from './draw.js';
 import { wish } from './tales.js';
 import { SFX } from './sound.js';
@@ -889,7 +891,9 @@ let pouring = null;
 /** Who would be let go, while the page at the inn asks whether that is meant. */
 let leaving = null;
 /** At the inn: whether the list for comparing people is open. */
-let comparing = false;
+let comparing = false,
+  /** And whether the page with a suggested party is. */
+  suggesting = false;
 /** Which place is open: 'inn', 'forge', 'chapel', 'shop', 'gate', or null for the street. */
 export const inPlace = () => place;
 export function openPlace(k = null) {
@@ -899,6 +903,7 @@ export function openPlace(k = null) {
   pouring = null;
   leaving = null;
   comparing = false;
+  suggesting = false;
 }
 
 /** Whoever is at the door of a house. Miss CJ can be seen in hers, so that nobody has to guess where to find her. */
@@ -1067,6 +1072,8 @@ function enter(G, k) {
   openPlace(k);
   if (k === 'forge') G.act(Shop.sawForge);
   if (k === 'inn' && !G.S.flags.spoke_innkeeper) speak(G, 'innkeeper');
+  // Pell calls whoever comes in, once. After that the sign beside him shows that he still needs help.
+  if (k === 'shop' && calls(G.S) && !G.S.heard?.[CALLED]) speak(G, 'pell');
 }
 function speak(G, k) {
   SFX.tick();
@@ -1710,7 +1717,17 @@ const drawRoom = k => {
 };
 
 /** The room that somebody is spoken to in, and for the people in the street, the part of it where they stand, twice as large: its left and its top. */
-const AT_HOME = { innkeeper: 'inn', 'past:gift': 'inn', bastien: 'forge', anselm: 'chapel', perpetua: 'school', pell: 'shop' },
+const AT_HOME = {
+    innkeeper: 'inn',
+    'past:gift': 'inn',
+    bastien: 'forge',
+    anselm: 'chapel',
+    perpetua: 'school',
+    pell: 'shop',
+    'lesson:call': 'shop',
+    'lesson:won': 'shop',
+    'lesson:lost': 'shop',
+  },
   OUTSIDE = { odile: [195, 12], edda: [240, 62] };
 /** What is behind a conversation in Vessen. False if that person has no place there. */
 export function drawBehind(S, id) {
@@ -1934,6 +1951,13 @@ const INSIDE = {
       compare(G);
       return;
     }
+    // Only before the first trip down: later, whoever plays knows whom they want.
+    const missing = !S.deepest && Shop.balanced(S).hire.length > 0;
+    if (suggesting && missing) {
+      suggested(G);
+      return;
+    }
+    suggesting = false;
     drawRoom('inn');
     const all = [...L, ...S.party];
     if (!all.some(m => m.id === picked)) picked = (L.find(m => !Shop.whyHire(S, m.id)) || L[0] || S.party[0]).id;
@@ -1990,7 +2014,21 @@ const INSIDE = {
     });
     if (!n) mid(middle, 80, 'Nobody else is here tonight. New people come after every trip to the abbey.');
     // The words about a spell that is pointed at take the place of this.
-    if (m.line && !ui.tip?.known) {
+    if (missing) {
+      if (!ui.tip?.known)
+        wideButton(
+          138,
+          30,
+          300,
+          'New to this? See a suggested party',
+          () => {
+            SFX.tick();
+            suggesting = true;
+          },
+          true,
+          16,
+        );
+    } else if (m.line && !ui.tip?.known) {
       const said = wrap(`"${m.line}"`, 350),
         w = Math.max(...said.map(tw));
       rect(288 - w / 2 - 5, 31, w + 10, said.length * 10 + 3, '#0a080e', 0.72);
@@ -2480,6 +2518,75 @@ function sheet(G, m, mine, y) {
     17,
   );
 }
+/** What each job in a party is, for somebody who has never played: its name, and what it is good for. */
+const JOB = {
+  front: ['Stands in front', 'Hard to kill. Takes the blows, so that the others are safe.'],
+  heal: ['Heals', 'Closes wounds and gets the fallen up. Can make the undead run.'],
+  sneak: ['Sneaks', 'Finds traps, picks locks, and stabs from behind for double damage.'],
+  cast: ['Casts spells', 'Hits many enemies at once from far away, but is easy to hurt.'],
+};
+function hireSuggested(G) {
+  if (!G.act(Shop.hireBalanced)) return;
+  SFX.heal();
+  hiredAt = ui.now;
+  suggesting = false;
+}
+/** The party as it would be with everybody whom Shop.balanced() names, side by side, and one button that hires them. */
+function suggested(G) {
+  const S = G.S,
+    Q = Shop.balanced(S),
+    order = Object.keys(JOB),
+    all = [...S.party.map(m => ({ m, job: Shop.jobOf(m), mine: true })), ...Q.hire].sort(
+      (a, b) => order.indexOf(a.job) - order.indexOf(b.job),
+    ),
+    w = 113,
+    x0 = Math.round((W - all.length * (w + 4) + 4) / 2),
+    close = () => {
+      SFX.tick();
+      suggesting = false;
+    };
+  drawRoom('inn');
+  rect(0, 28, W, 200, '#0a080e', 0.55);
+  top(
+    G,
+    'A suggested party',
+    Q.lacks.length
+      ? 'There is not enough gold for everybody. These come first.'
+      : Q.helps
+        ? `Joss pays ${Q.helps} gold of it himself, because it is your first party.`
+        : 'Every job is done by somebody. That is a good way to begin.',
+    'To the inn',
+    close,
+  );
+  all.forEach(({ m, job, fee, mine }, i) => {
+    const x = x0 + i * (w + 4),
+      c = x + (w >> 1),
+      [n, d] = JOB[job];
+    panel(x, 33, w, 160, mine ? GOLD : '#a88654', '#17121f');
+    glow(c, 71, 30, '#ffb050', 0.35);
+    shadow(c, 92, 26);
+    stand(figure(m), c, 92, 2);
+    mid(c, 96, short(m.name, w - 10), GOLD);
+    mid(c, 106, briefly(`${raceName(m)} ${className(m)}`, w - 8), CR);
+    rect(x + 8, 117, w - 16, 1, '#5c4a46');
+    text(x + 7, 121, n, OR);
+    wrap(d, w - 13).forEach((l, j) => text(x + 7, 131 + j * 10, l));
+    mid(c, 180, mine ? (m === leaderOf(S.party) ? 'You' : 'In the party') : fee ? `${fee} gold` : 'No fee', mine ? GOLD : DIM);
+  });
+  const own = Q.cost - Q.helps;
+  wideButton(
+    8,
+    199,
+    230,
+    withKey('F', `Hire ${['', 'this one', 'these two', 'these three'][Q.hire.length]}: ${own ? `${own} gold` : 'no fee'}`),
+    () => hireSuggested(G),
+  );
+  cursorAt();
+  wideButton(242, 199, 230, 'Choose for myself', close);
+  drawParty(G);
+  // The arrows go from button to button here.
+  keys = null;
+}
 /** Everybody at the inn and in the party in one list. A click shows that person. */
 function compare(G) {
   const S = G.S,
@@ -2649,10 +2756,11 @@ export function townKey(G, e) {
       SFX.tick();
       if (held.giving) held.giving = false;
       else mark(null);
-    } else if (wall || comparing) {
+    } else if (wall || comparing || suggesting) {
       SFX.tick();
       pouring = null;
       comparing = false;
+      suggesting = false;
     } else back();
     return true;
   }
@@ -2667,6 +2775,10 @@ export function townKey(G, e) {
   if (comparing) {
     SFX.tick();
     comparing = false;
+    return true;
+  }
+  if (suggesting) {
+    hireSuggested(G);
     return true;
   }
   if (place === 'inn' && G.S.recruits.some(m => m.id === picked && !Shop.whyHire(G.S, m.id))) {

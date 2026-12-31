@@ -34,6 +34,7 @@ import { prepare, surprised, warned, angry, laidToRest, triesOf } from './approa
 import { NOTES, LEVELS, ENDINGS, deal, TALES_NOW, bossAt, talkOf, arrive, endingOf } from './story.js';
 import { TALES, taleIn, ownerOf, isHere, named, begin } from './tales.js';
 import { waiting, promised } from './past.js';
+import { calls } from './lesson.js';
 import { check, mended } from './check.js';
 import { search, smallIn } from './loot.js';
 import * as Cistern from './cistern.js';
@@ -423,6 +424,7 @@ export function meet(S, id, byHand = false) {
 /** Opens a conversation: somebody in town, something in the halls (`thing`), or a boss as 'prior:before'. */
 export function speak(S, id, thing = null) {
   if (id === 'innkeeper' && waiting(S)) id = 'past:gift';
+  if (id === 'pell' && calls(S)) id = 'lesson:call';
   const T = talkOf(id);
   if (!T) return false;
   S.talk = { id };
@@ -465,6 +467,7 @@ export function apply(S, fx, who = leaderOf(S.party)) {
   if (fx.hp) mend(who, fx.hp);
   if (fx.fame && !S.flags[fx.flag]) S.fame = (S.fame || 0) + fx.fame;
   if (fx.flag) S.flags[fx.flag] = 1;
+  if (fx.drill) S.drill = {};
   if (fx.mark) S.flags[fx.mark] = 1;
   if (fx.pool) pool(S, fx.pool);
   if (fx.tale) out.push(...follow(S, fx.tale));
@@ -655,11 +658,9 @@ export const kindWord = k => {
 export const skillXp = S => 5 + 5 * Math.max(1, S.depth);
 /** What a room full of enemies is worth, which decides gold and experience. */
 export const packWorth = r => r.worth || r.pack.reduce((n, k) => n + (COST[k] || 12), 0);
-/** The fight in the open room. With `begin` off it is only laid out, and nobody has rolled for who moves first. */
-export function battle(S, begin = true) {
-  const r = roomOf(S),
-    door = r.doors[S.enc.door] || r.doors[0];
-  const party = S.party.map(m => {
+/** Everybody as they go into a fight, with what they have left. */
+export const fightersOf = S =>
+  S.party.map(m => {
     const F = full(m);
     return {
       kind: m.id,
@@ -691,6 +692,11 @@ export function battle(S, begin = true) {
       ...(stockOf(m) ? { shots: stockOf(m).left, quiver: stockOf(m).left } : {}),
     };
   });
+/** The fight in the open room. With `begin` off it is only laid out, and nobody has rolled for who moves first. */
+export function battle(S, begin = true) {
+  const r = roomOf(S),
+    door = r.doors[S.enc.door] || r.doors[0],
+    party = fightersOf(S);
   const F = new Fight({
     seed: S.enc.seed,
     depth: hardness(S),
@@ -1232,6 +1238,7 @@ export function load(text) {
     }
     if (S.stage === 'fight' && !S.fight) S.stage = 'prep';
     if (['prep', 'skills', 'reward', 'lost'].includes(S.stage) && !S.enc) S.stage = S.depth ? 'walk' : 'town';
+    if (S.stage !== 'fight') delete S.drill;
     if (['found', 'lock'].includes(S.stage) && !S.levels[S.depth]?.things.some(t => t.id === (S.talk?.found ?? S.talk?.lock))) {
       S.stage = S.depth ? 'walk' : 'town';
       S.talk = null;

@@ -32,6 +32,7 @@ import {
 } from './saga.js';
 export { alone };
 import { say, GOALS, arrive, talkOf, noNews } from './story.js';
+import { calls } from './lesson.js';
 
 export { maxOf, member, called, fits, topOf, packOf };
 /** The most people who can go down together. */
@@ -86,6 +87,66 @@ export function hire(S, id) {
   delete m.fee;
   S.friends = (S.friends || []).filter(q => q.id !== id);
   S.party.push(m);
+  return true;
+}
+/** The most that Joss pays towards a first party. It covers the dearest one that a new game can meet, but not one for whom the gold has been spent on something else. */
+const JOSS = 40;
+/** What a balanced party needs, in the order in which it is missed most, and which classes do it. Rangers and paladins stand in front as well as a fighter. */
+const JOBS = [
+  ['front', ['fighter', 'paladin', 'ranger']],
+  ['heal', ['cleric']],
+  ['cast', ['mage']],
+  ['sneak', ['thief']],
+];
+/** The job that somebody does in a party. Of two classes, the one that is named first above. */
+export const jobOf = m => JOBS.find(([, L]) => isA(m, ...L))[0];
+/**
+ * Whom to hire for a balanced party, as { hire: [{ job, m, fee }], cost, helps, lacks }. Nobody in the party is replaced. `lacks` are the jobs that stay open, for want of a place,
+ * of people or of gold. Before the first trip down Joss pays what is missing, as `helps`, because the gold of a new game does not always reach for three.
+ */
+export function balanced(S) {
+  const hire = [],
+    lacks = [],
+    most = S.gold + (S.deepest ? 0 : JOSS),
+    does = (m, L) => isA(m, ...L);
+  let cost = 0;
+  for (const [job, L] of JOBS) {
+    if ([...S.party, ...hire.map(q => q.m)].some(m => does(m, L))) continue;
+    const [m] = S.recruits
+        .filter(q => does(q, L) && !hire.some(h => h.m === q))
+        // Somebody of one class is easier to play than somebody of two, and an ordinary class than a rare one.
+        .sort((a, b) => isPair(a.cls) - isPair(b.cls) || L.indexOf(a.cls) - L.indexOf(b.cls) || feeFrom(S, a) - feeFrom(S, b)),
+      fee = m ? feeFrom(S, m) : 0;
+    if (!m || S.party.length + hire.length >= MOST || cost + fee > most) lacks.push(job);
+    else {
+      hire.push({ job, m, fee });
+      cost += fee;
+    }
+  }
+  return { hire, cost, helps: Math.max(0, cost - S.gold), lacks };
+}
+/** Hires all of them, and puts whoever fights in front at the head of the line if nobody else is made for that place. */
+export function hireBalanced(S) {
+  const { hire: L, helps } = balanced(S);
+  if (!L.length) return false;
+  S.gold += helps;
+  let gift = helps;
+  for (const { m, fee } of L) {
+    const own = Math.max(0, fee - gift);
+    gift -= fee - own;
+    S.recruits.splice(S.recruits.indexOf(m), 1);
+    pay(S, fee);
+    // Only what the party paid comes back, or letting somebody go again would earn gold.
+    Object.assign(m, { paid: own, asks: m.fee, since: S.visit });
+    delete m.fee;
+    S.friends = (S.friends || []).filter(q => q.id !== m.id);
+    S.party.push(m);
+  }
+  const front = m => isA(m, ...JOBS[0][1]);
+  if (!front(S.party[0])) {
+    const i = S.party.findIndex(front);
+    if (i > 0) S.party.unshift(...S.party.splice(i, 1));
+  }
   return true;
 }
 /** Whether somebody can change places with the one before them in line (`d` is -1) or the one after (1). A fight has its own order from its beginning. */
@@ -509,6 +570,7 @@ export function advice(S) {
   if (room > 0 && cheap) {
     return { place: 'inn', t: `There is room for ${FOUR[room - 1]} more. Hire at the inn, or go to the abbey gate.` };
   }
+  if (calls(S)) return { place: 'shop', t: 'Pell needs help: a skeleton is in his shop. It is a good fight to learn on.' };
   const p = S.party.find(mayLearn);
   if (p) return { place: 'talents', t: `${p.name} can learn a talent. Choose "Talents" below, then go to the abbey gate.` };
   const r = S.party.find(canRaise);
@@ -621,7 +683,11 @@ export function answer(S, q, r = () => dice(S)) {
 export function goOn(S) {
   if (!S.talk) return false;
   if (S.talk.to) {
-    Object.assign(S.talk, arrive(S, talkOf(S.talk.id), S.talk.to));
+    const T = talkOf(S.talk.id),
+      other = !T?.nodes[S.talk.to] && talkOf(S.talk.to);
+    // An answer can also lead to another conversation.
+    if (other) return openTalk(S, other);
+    Object.assign(S.talk, arrive(S, T, S.talk.to));
     return true;
   }
   S.left = { thing: S.talk.thing ?? null, later: S.talk.later || 0 };

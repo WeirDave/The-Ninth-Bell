@@ -2,7 +2,7 @@
 
 Everything the game can do, by subject. It gives away nothing of the story beyond its first minutes.
 
-New to the game? Begin with [Getting Started](getting-started.md). For the older 3D version, see [The 3D Version](3d-version.md).
+New to the game? Begin with [Getting Started](getting-started.md). It also explains the words of such games, such as "cantrip", "saving throw" or "armour class", under [Words worth knowing](getting-started.md#words-worth-knowing). For the older 3D version, see [The 3D Version](3d-version.md).
 
 ---
 
@@ -37,6 +37,7 @@ New to the game? Begin with [Getting Started](getting-started.md). For the older
 22. [Talents](#talents)
 23. [Weapons](#weapons)
 24. [Problems and Solutions](#problems-and-solutions)
+25. [Words worth knowing](getting-started.md#words-worth-knowing), in Getting Started
 
 ---
 
@@ -158,6 +159,7 @@ Everything can be done with the mouse alone, and everything can be done with the
 | `Enter` or `F` | Do what is shown there |
 | `V`, or the mouse wheel | Attack the chosen enemy from another side |
 | `Z` | Take back the last step |
+| `N` | Suggest a move, or put the suggestion away |
 | `Space` | End the turn, or the round. Held: the enemies move faster |
 | `Tab`, `Shift`+`Tab` | Choose somebody else who still has something to do |
 | `L` | What has happened in this fight |
@@ -289,6 +291,7 @@ The gold arrow stands over the place that the line at the top speaks of, and `F`
 
 - **Hire** up to three others, of any class and in any mix. Eight people wait there after every trip, and at least one of them has two classes. New people come each time the party returns.
 - **The pictures under a name** show every spell, prayer and cantrip of that person, also before they are hired. The number says how often each can be used before a rest. Pointing at one says what it does.
+- **"New to this? See a suggested party"** is at the top of the inn before the first trip down, as long as somebody is missing for one of four jobs: standing in front, healing, casting spells and sneaking. It shows the party with everybody who would fill the rest, and one button hires them. Nobody who is in the party already is replaced. Joss pays up to 40 gold if the party cannot afford all of them. Somebody who fights in front goes to the head of the line.
 - **"Compare everybody"** puts all of them in one list. Everybody leans one way, such as a cleric who heals or one who fights. It shows in their scores, their weapon and, past the first level, a talent.
 - **"Change party order"** appears beside the portraits at the bottom while somebody who is in the party is chosen. "<" and ">" move that person in line. See [The order of the party](#the-order-of-the-party).
 - **"Let go"** sends somebody away, and asks first. Click their portrait at the bottom to see it. It is also on [the page about a person](#the-page-about-a-person). Until the party has gone down, the whole fee comes back.
@@ -617,6 +620,12 @@ After Abbot Corvane has fallen, most of the dead are easier to talk to: the chan
 
 A drum and a bugle call sound when the party goes into an occupied room. The screen shows what the party found out at the door, and which spells and prayers are ready. Who is inside is known if somebody has listened, and the room and its goal are known if a mage has read the marks on the door. Anything that nobody found out stays unknown until the fight begins. The rooms of bosses, and rooms where the party has lost a fight, are known without that. "Begin the fight" starts it, and "Step back" returns to the hall.
 
+### The practice fight
+
+As soon as the party has two members, and until it first goes down to the abbey, Pell asks for help in his shop: a skeleton has walked into his back room. "We will fight it. Tell us what to do." begins a fight in which a line at the top explains one thing at a time: walking, attacking, the chance to hit, healing, what each class is good at, and how a round ends. A second skeleton comes in later.
+
+Nothing can be lost in it. Hit points, spells, arrows and potions are afterwards what they were before, and a party that loses may try again. It gives no experience. Pell thanks a party that wins with one healing potion. "We know how to fight. Bastien can deal with this one." turns it down for good.
+
 ### Help in the first fight
 
 Until a first fight has been won, a line at the top says what can be done at the moment, and goes on once it has been done. Clicks and taps go through it. "Hide help" beside it turns it off. "Menu", then "How to fight", then "Help during a fight" turns it on again.
@@ -652,6 +661,12 @@ Everybody can **move and take one action** each turn, in either order.
 - The two lights on each portrait say what is left of that turn: blue for walking, and gold for the action. Somebody with only the blue light can still walk.
 - **What takes no action**, such as "Hide" and "Hunter's Mark", can be used before or after the action of that turn. "Hide" still needs cover beside the thief, unless the thief has "Hide in Shadows", and it can be used every third round.
 - **"End turn"** ends the turn of one character. When nobody is left, it becomes **"End round"**, and only then do the enemies move. Until then, everybody can be chosen again and use what they have left. Two falling notes sound whenever the turn of a character is over, after an action as well as after "End turn".
+
+### A suggested move
+
+**"Suggest"**, beside whoever has the turn, or `N`, opens the panel "Suggested move". It says what that person could do now, and why: how many hit points an enemy has left, who is in danger, or what a flank adds to the chance to hit. The room shows the walk and the target as if they had been pointed at. **"Do it"**, or `F`, carries it out. **"Close"**, `N` or `Esc` puts it away. The panel stands on the left, or on the right if it would cover what it speaks of.
+
+It is there for a party of two or more. It knows only what can be seen in the room, and does not know what the dice will show. What takes no action, such as "Hide", is suggested by itself, so "Suggest" can be used again in the same turn.
 
 ### What blows sound like
 
@@ -730,7 +745,7 @@ While the portrait is pointed at, an arrow and a green square show where that pe
 
 ### The room
 
-- **Pillars, furniture and barrels** give cover from arrows. Statues, bookcases and other high things count as pillars. Tombs, tables, pews and other low things count as furniture.
+- **Pillars, furniture and barrels** give cover from arrows to whoever stands right behind them. Behind a pillar shots hit 35% less often, and behind the others 20%. Statues, bookcases and other high things count as pillars. Tombs, tables, pews and other low things count as furniture.
 - **Striking from the far side** of an enemy, with a friend opposite, hits more often.
 - **Fire** spreads, and burns friends as well as enemies. Grease, webs and oil all burn.
 - **Barrels** hold oil. A kicked barrel hurts the first person it meets, bursts, and leaves oil that people slip on. Fire makes it explode. Pointing at one shows where it would go.
@@ -748,7 +763,7 @@ Whoever is caught in a spell, an explosion or a paralysing claw rolls to escape 
 | **Paralysis** | The touch of a ghoul |
 | **Wands** | Rays of frost |
 | **Turning to stone** | A cold grip that stiffens |
-| **Blasts** | Explosions, traps underfoot and slippery floors |
+| **Blasts** | Exploding barrels and slippery floors |
 | **Spells** | Fireball, Lightning Bolt and other magic |
 
 ### Nerve
@@ -788,7 +803,7 @@ Mages and clerics choose after every rest, and before their first step into the 
 - A **mage** has four spells ready and one cantrip. A mage with a second class has two spells.
 - A **cleric** has three prayers, and Turn Undead besides.
 - A click takes a spell or prayer. **Another click takes it again**, which adds its normal number of casts. "-" puts one back.
-- "Done" ends the rest, also with fewer than there is room for.
+- "Done" ends the rest once every place is taken. Before that, it shows who can still choose something.
 
 ---
 
@@ -1110,6 +1125,12 @@ Somebody of two classes has the skills of both, the mean of their hit points, th
 ---
 
 ## Spells, Cantrips and Prayers
+
+| | Who | How often |
+| --- | --- | --- |
+| **Cantrip** | Mage | It never runs out |
+| **Spell** | Mage | As often as its casts say, and then not until a [rest](#resting) |
+| **Prayer** | Cleric | As often as its casts say, and then not until a [rest](#resting) |
 
 "Casts" is how often one choice can be used before a rest. Pointing at a spell in the game explains it in full.
 

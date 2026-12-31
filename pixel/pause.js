@@ -118,13 +118,15 @@ function drawMenu(G) {
 /** "Give up": the way out of a fight that is lost already. */
 function drawYield(G) {
   const S = G.S,
-    grim = S.grim;
+    grim = S.grim && !S.drill;
   rect(0, 0, W, H, '#07050c', 0.7);
   panel(70, 62, 340, 104, '#a88654');
   big(W / 2, 70, 'Give up the fight?', '#ffd860', 2);
-  const t = grim
-    ? 'The setting "When everybody falls" is "The game is over", so this ends the game for good.'
-    : 'It counts as a fight that is lost. After that it can be tried again, or the party can be carried home for half of its gold.';
+  const t = S.drill
+    ? 'Bastien then drives the skeleton out of the room. Nothing is lost by it, and Pell asks whether the party wants to try again.'
+    : grim
+      ? 'The setting "When everybody falls" is "The game is over", so this ends the game for good.'
+      : 'It counts as a fight that is lost. After that it can be tried again, or the party can be carried home for half of its gold.';
   wrap(t, 316).forEach((l, i) => mid(W / 2, 94 + i * 11, l, grim ? '#ff9a7a' : CR));
   // Not where the button that led here was, so that a double click gives nothing up.
   wideButton(84, 134, 150, withKey('Esc', 'No, fight on'), goOn);

@@ -25,6 +25,13 @@ const LOOK = {
   },
   ossuary: { stone: ['7e786a', '746e62', '867f70', '6c665a'], wall: '8c8472', trim: 'b0a68c', torch: [0.62, 0.74, 0.5], moss: '7c8648' },
   foundry: { stone: ['605658', '585054', '685c5e', '524a50'], wall: '704c44', trim: '8a7670', torch: [1.1, 0.5, 0.18], moss: '7c4630' },
+  /* the back room in lesson.js: warm brown stone and lamplight */ shop: {
+    stone: ['86694c', '7c6046', '8e7052', '745a42'],
+    wall: '9a8468',
+    trim: '7a5638',
+    torch: [1.05, 0.72, 0.4],
+    moss: '7a6848',
+  },
 };
 let jogs = null,
   lamps = [],
