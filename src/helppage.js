@@ -32,8 +32,12 @@ const parts = ui => [
       'M12 3 2.500 20h19zM12 9v5.500M12 17.300v.2',
       '#e8876a',
       'Report a problem',
-      'Saves a log to your downloads and opens the form for it. Needs a free GitHub account.',
-      () => report(DEEP, () => Game.toFile()),
+      'Opens a form and saves a log file. Drag the file into the form. Needs a free GitHub account.',
+      () => {
+        const says = document.querySelector('.aid .note');
+        says.textContent = report(DEEP, () => Game.toFile());
+        says.scrollIntoView?.({ block: 'nearest' }); // A low window does not show it otherwise.
+      },
     ],
     [
       'M8.700 9.200a3.300 3.300 0 1 1 4.900 2.900c-1.100.6-1.600 1.300-1.600 2.700M12 17.600v.2M12 2.500a9.500 9.500 0 1 1 0 19 9.500 9.500 0 0 1 0-19z',
@@ -74,8 +78,11 @@ export function drawHelpPage(ui, m) {
       );
     p.append(make('h3', '', head), row);
   }
+  const note = make('p', 'note', '"User manual", "Report a problem" and "Get help" open on the web, in a new tab.');
+  // It also says what became of a report.
+  note.setAttribute('role', 'status');
   p.append(
-    make('p', 'note', '"User manual", "Report a problem" and "Get help" open on the web, in a new tab.'),
+    note,
     ui.btn('Back', () => ui.open(ui.g.playing ? 'menu' : 'title'), 'sm'),
   );
 }

@@ -149,14 +149,14 @@ Use the start file with "3D" in its name, or choose "3D version" [in the browser
 
 ## Privacy
 
-**No account, no telemetry, no server.** Your saved games stay on your own device, and in a [folder](docs/user-manual.md#the-save-folder) of your own if you choose one. The dev tools have a "Log" for testing. It's off until you switch it on, and it stays on your device too. "Report a problem" saves a log and your saved games to a file in your downloads, and opens a form with your version, your browser and the last error in it. Nothing is published until you submit the form.
+**No account, no telemetry, no server.** Your saved games stay on your own device, and in a [folder](docs/user-manual.md#the-save-folder) of your own if you choose one. The dev tools have a "Log" for testing. It's off until you switch it on, and it stays on your device too. "Report a problem" saves a log and your saved games to a file in your downloads, and opens a form with your version, your browser, the last error and the last few things that happened in it. Nothing is published until you submit the form.
 
 **The game uses the internet for one thing: to look for a newer version.** The web page asks its own address. The downloaded game asks GitHub when it starts, at most once an hour. Nothing about you or your game is sent with it. To turn it off, use "Look for new versions" under "Settings", in each version. The downloaded game works without the internet.
 
 ## Help and Support
 
 - **If you're stuck,** the [User Manual](docs/user-manual.md) has a section on [problems and solutions](docs/user-manual.md#problems-and-solutions).
-- **If something is broken,** [tell me about it](https://github.com/WeirDave/The-Ninth-Bell/issues), and include the version number. It's at the lower right of the "Settings" screen. "Report a problem" under "Help" in the game opens the form and saves a log to your downloads. Drag that file into the box "Log file".
+- **If something is broken,** [tell me about it](https://github.com/WeirDave/The-Ninth-Bell/issues), and include the version number. It's at the lower right of the "Settings" screen. "Report a problem" under "Help" in the game opens the form and saves a log to your downloads. Please drag that file into the box "Log file".
 - **For a security problem,** see the [Security Policy](SECURITY.md).
 
 ## License

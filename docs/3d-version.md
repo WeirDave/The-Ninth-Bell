@@ -129,7 +129,7 @@ The speaker at the upper right turns all sound off and on.
 |---|---|
 | **How to play** | The same page as "How to play" on the title screen and in the pause menu |
 | **User manual** | This guide |
-| **Report a problem** | Saves a log to your downloads and opens the form for telling me about a bug. Drag the file into the box "Log file" there, because the game can't attach it for you. It's called something like `The Ninth Bell - Report - 2026-12-31 14.05.txt`. It has the last things you did, any errors, your settings, your browser and your saved games. Everybody can read what you put on the form. You need a free GitHub account. |
+| **Report a problem** | Saves a log to your downloads and opens the form for telling me about a bug. The form already has your version, your browser and the last few things that happened. **Please also drag the file into the box "Log file" there,** because the game can't attach it for you. It's called something like `The Ninth Bell - Report - 2026-12-31 14.05.txt`. It has the last 1000 things that happened, any errors, your settings, your browser and your saved games. Everybody can read what you put on the form. You need a free GitHub account. |
 | **Get help** | Answers to common problems, and where to ask |
 | **About** | Who made the game, its license, and what it sends. "Licenses" there opens the licenses on GitHub. |
 
@@ -222,6 +222,8 @@ You can do what both can and have the talents of both, but you need half as much
 
 Resting in the abbey makes a camp, and that's where companions tell their stories. Listen to them: what's said there changes the ending. The people you hire start to talk after a few fights, and their stories lead to a place on one of the levels.
 
+A night's rest has a tune of its own, at the inn and in a camp. It plays once, and stops when enemies come near.
+
 ### Talents that work differently
 
 The two versions don't fight the same way, so I've adapted these. The page "Talents" in the game describes each one as it works here.
@@ -272,7 +274,7 @@ Click a locked chest or door. **It's a guessing game:** each dial hides a number
 - **Encounters.** Every level from the Undercroft to the Foundry has several, with choices to make. 20 of them are the same as in the pixel version. If a choice needs an ability check, you see the number you need on a twenty-sided die. What came of it is in the journal, under "What you have done".
 - **Notes.** Books and papers on lecterns tell you what happened in the abbey. Read them: some open new answers in conversations, and one of the four endings.
 - **Named enemies.** One to three on each of those levels. Each has one or two marks that change how it fights, and its card lists them. It leaves a magical item and a splinter of bell iron.
-- **Groups.** On the first two levels, enemies go about in the mixed groups of the pixel version, such as bowmen behind a Pallbearer. A Doorward guards the stairs of the first level, and a chest. If you'd already been to a level before version 4.129.0, it keeps the enemies it had.
+- **Groups.** On the first two levels, enemies go about in the mixed groups of the pixel version, such as bowmen behind a Pallbearer. A Doorward guards the stairs of the first level, and a chest. If you'd already been to a level before version 4.130.0, it keeps the enemies it had.
 - **Small bells.** In the Ossuary and the Foundry, a small bell hangs beside some of the enemies. **Shut it up first.** While you fight near it, it tolls every other round, and each time one more of the dead gets up. They leave nothing behind, so you don't gain anything by letting it ring. Click the bell to strike it, which uses your action in a turn-based fight. The third strike silences it for good, and everybody it called falls down.
 - **Lamp oil.** Click a barrel with red hoops to set it alight. Stand somewhere else.
 - **Traps.** Once a trap is marked, it's safe to step on. Everybody walks round it anyway, unless that's a much longer way.

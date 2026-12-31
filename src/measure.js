@@ -253,5 +253,5 @@ export const EASE = 0.25;
 export const RESPITE = 0.2;
 /** How much of the older experience counts on each level, so that a party has the level that it has at the same point of the pixel version. */
 const SHARE = [0.04, 0.042, 0.05, 0.017, 0.0161, 0.0506];
-/** The same for a first level from before v4.129.0, which has fewer enemies. */
+/** The same for a first level from before v4.130.0, which has fewer enemies. */
 const FORMER = 0.072;

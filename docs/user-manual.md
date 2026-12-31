@@ -123,7 +123,7 @@ Click "(Home) Menu" at the upper left, or press `Home`. That works anywhere in a
 |---|---|
 | **Getting started** | [Your first hour](getting-started.md), if you've never played this kind of game |
 | **User manual** | This manual |
-| **Report a problem** | Saves a log to your downloads and opens the form for telling me about a bug. Drag the file into the box "Log file" there, because the game can't attach it for you. It's called something like `The Ninth Bell - Report - 2026-12-31 14.05.txt`. It has the last things you did, any errors, your settings, your browser and your saved games. Everybody can read what you put on the form. You need a free GitHub account. |
+| **Report a problem** | Saves a log to your downloads and opens the form for telling me about a bug. The form already has your version, your browser and the last few things that happened. **Please also drag the file into the box "Log file" there,** because the game can't attach it for you. It's called something like `The Ninth Bell - Report - 2026-12-31 14.05.txt`. It has the last 1000 things that happened, any errors, your settings, your browser and your saved games. Everybody can read what you put on the form. You need a free GitHub account. |
 | **Get help** | Answers to common problems, and where to ask |
 | **About** | Who made the game, its license, and what it sends. "Licenses" there opens the licenses on GitHub. "Dev tools" is for [testing the game](development.md#dev-tools) and asks for a password. |
 
@@ -524,7 +524,7 @@ You walk in soft leather boots on stone. The iron grates in the floor of the Fou
 
 There's no tune in the town or the halls, only slow, low notes that swell and fade, and now and then a few plucked strings. The game makes them up as it goes, so they never repeat. The town, the Undercroft, the Ossuary and the Foundry each have their own.
 
-You do get a tune on the title, in a camp, at a lock, in a fight, and at a closed door with enemies behind it. So if you hear music at a door, there are enemies behind it. "Music" under [Settings](#settings) makes it all louder, or turns it off.
+You do get a tune on the title, in a camp, at a lock, in a fight, and at a closed door with enemies behind it. So if you hear music at a door, there are enemies behind it. A night's rest has one too, at the inn or in a camp: a lullaby that turns into a tune for waking up. It plays once, and you can go on while it does. "Music" under [Settings](#settings) makes it all louder, or turns it off.
 
 ### The map
 
@@ -916,6 +916,8 @@ There are two ways to rest, and one difference that catches everybody out:
 | **How** | "Sleep" at the inn | The campfire at the bottom, or `R` |
 
 **A night at the inn doesn't heal wounds.** For that, go to [the chapel](#the-chapel).
+
+The picture goes dark for a moment while everybody sleeps. If you don't want to wait, click or press any key. With "Shaking and flashing" turned off, it doesn't go dark.
 
 ### Choosing spells and prayers
 
