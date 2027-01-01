@@ -255,3 +255,10 @@ test('somebody of two classes is told about what each half can do', async () => 
     g.turns = null;
   }
 });
+test('the first line of a free-flowing lesson says how to let the time go on', async () => {
+  const U = await fresh('fighter', 'free'),
+    { g } = U;
+  g.startDrill();
+  assert.ok(await until(U, () => g.fight && g.paused, 20));
+  assert.match(U.$('#hold').textContent, /time stands still now.*Click the skeleton, and then press Space/);
+});

@@ -1626,7 +1626,7 @@ export class UI {
             ? `Reaches ${feet(s.range)} from the caster.`
             : '',
       desc = dice(s.desc);
-    return `<b style="color:${s.col}">${s.n}</b><p class="sub">${s.lvl ? `Level ${s.lvl} ${s.cls} spell` : 'Cantrip. You can cast it as often as you like'}${x ? '. ' + x : ''}</p><p class="wh">${what}</p>${n ? `<p class="nw">At level ${lv}: ${n}.</p>` : ''}<p><i>How:</i> ${how(s.target, key)} ${far}</p><p><i>When:</i> ${best}</p><p class="ru">${desc}</p>${
+    return `<b style="color:${s.col}">${s.n}</b><p class="sub">${s.lvl ? `Level ${s.lvl} ${s.cls} spell` : `Cantrip${x === SILENT ? '' : '. You can cast it as often as you like'}`}${x ? '. ' + x : ''}${x === SILENT ? '.' : ''}</p><p class="wh">${what}</p>${n ? `<p class="nw">At level ${lv}: ${n}.</p>` : ''}<p><i>How:</i> ${how(s.target, key)} ${far}</p><p><i>When:</i> ${best}</p><p class="ru">${desc}</p>${
       n || !s.lvl
         ? (a?.ch?.talents || [])
             .filter(t => TALENTS[t].for?.includes(k))

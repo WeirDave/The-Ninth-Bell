@@ -55,3 +55,18 @@ test('every dialogue link resolves', () => {
         (assert.ok(o[1] === null || n.d[o[1]] || o[1] === 'shop', `${id}.${k} -> ${o[1]}`),
           assert.ok(!o[2]?.chk || n.d[o[2].fail], `${id}.${k} check has nowhere to go on failure`));
 });
+
+test('nobody who stands and waits shuts off a part of a level', () => {
+  for (const id of ['l1', 'l2', 'l3', 'l4', 'l5'])
+    // Each of these seeds had somebody in the way once; the others are there for good measure.
+    for (const seed of [...{ l1: [15873, 31729, 37675], l2: [1008], l3: [32720], l4: [24792], l5: [17855, 64432] }[id], 1013, 2026, 3039]) {
+      const m = generate(id, seed),
+        size = () => bfs(m, ...m.start).filter(d => d >= 0).length,
+        all = size(),
+        cells = new Set(m.npcs.map(n => m.i(Math.floor(n.x), Math.floor(n.z))));
+      for (const i of cells) m.block[i] = 1;
+      const left = size();
+      // A cell or two behind somebody in a corner is no loss.
+      assert.ok(all - left - cells.size < 12, `${id} ${seed}: ${all - left - cells.size} squares are out of reach`);
+    }
+});

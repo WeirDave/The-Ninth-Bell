@@ -268,10 +268,13 @@ export const Drill = {
       a = this.lead,
       h = !done.heal && healing(this, a),
       L = [
-        ['hit', `Click the skeleton, and ${a.name} attacks it until it falls. The others fight by themselves.`],
+        [
+          'hit',
+          `The time stands still now. Click the skeleton, and then press ${key('pause')}: ${a.name} attacks it until it falls. The others fight by themselves.`,
+        ],
         [
           'pause',
-          `The time stands still now. Press ${key('pause')} whenever you want to stop it. You can give orders meanwhile, and ${key('pause')} lets it go on.`,
+          `Press ${key('pause')} whenever you want to stop the time. You can give orders meanwhile, and ${key('pause')} lets it go on.`,
         ],
         foes.length > 1 && ['second', 'A second skeleton is here. Attack the same one together: the sooner it falls, the less it hits.'],
         ['who', `Click a portrait to command somebody else, or press ${key('hero1')} to ${key('hero' + this.party.length)}.`],

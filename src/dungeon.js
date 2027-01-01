@@ -170,10 +170,56 @@ export function generate(id, seed, diff = {}, v = 13, drained = false) {
           m.set(x, z, FLOOR);
           if (!m.props.some(p => p.deep && Math.floor(p.x) === x && Math.floor(p.z) === z)) m.block[m.i(x, z)] = 0;
         }
+      makeWay(m);
       return m;
     }
   }
   throw new Error('Level generation failed: ' + id);
+}
+
+/** Nobody can walk through somebody who stands and waits. Whoever would shut off a part of the level steps aside. No dice are rolled here, so everything else in a saved layout stays as it was. */
+function makeWay(m) {
+  const cell = n => m.i(Math.floor(n.x), Math.floor(n.z)),
+    /** How much floor can be reached if these cells are taken. Somebody at a dead end only shuts off a cell or two, which does no harm. */
+    reach = taken => {
+      const was = taken.map(i => m.block[i]);
+      for (const i of taken) m.block[i] = 1;
+      const n = bfs(m, ...m.start).reduce((k, d) => k + (d >= 0), 0);
+      taken.forEach((i, k) => (m.block[i] = was[k]));
+      return n;
+    },
+    most = reach([]),
+    shut = L => most - reach(L) - new Set(L).size;
+  const stand = [];
+  for (const n of m.npcs) {
+    const X = Math.floor(n.x),
+      Z = Math.floor(n.z),
+      was = shut(stand);
+    if (shut([...stand, cell(n)]) - was > 5) {
+      const D = bfs(m, ...m.start),
+        busy = new Set([...m.npcs, ...m.spawns].map(cell)),
+        L = [];
+      for (let a = -4; a <= 4; a++)
+        for (let b = -4; b <= 4; b++) {
+          const x = X + a,
+            z = Z + b;
+          if (
+            m.free(x, z) &&
+            m.g(x, z) === FLOOR &&
+            !busy.has(m.i(x, z)) &&
+            D[m.i(x, z)] >= 0 &&
+            !RING.some(([c, d]) => m.g(x + c, z + d) === DOOR)
+          )
+            L.push([x, z, Math.hypot(a, b)]);
+        }
+      const to = L.sort((a, b) => a[2] - b[2]).find(([x, z]) => shut([...stand, m.i(x, z)]) <= was);
+      if (to) {
+        m.take(to[0], to[1]);
+        Object.assign(n, { x: to[0] + 0.5, z: to[1] + 0.5 });
+      }
+    }
+    stand.push(cell(n));
+  }
 }
 
 /** Whether something may stand here. The floor around it has to stay in one piece, so that it never cuts anything off. */
