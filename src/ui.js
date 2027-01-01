@@ -24,7 +24,7 @@ import {
   spellChoices,
   nextSpells,
 } from './rules.js';
-import { mk, BASES, displayName, isMagic, VENDORS, buyerOf, gemText } from './items.js';
+import { mk, BASES, HEALS, displayName, isMagic, VENDORS, buyerOf, gemText } from './items.js';
 import { SPELLS, CANTRIPS, CANTS, START_SPELLS, LEVELS, ORDER } from './data.js';
 import { NPCS, QUESTS } from './story.js';
 import { OPENING, ARRIVAL, goalOf } from './saga.js';
@@ -1408,7 +1408,7 @@ export class UI {
     }
     if (o.bare) u = '';
     const sp = B.t === 'scroll' && SPELL[it.sub],
-      ds = B.t === 'gem' ? gemText(it) : it.desc && it.known ? dice(esc(it.desc)) : '';
+      ds = B.t === 'gem' ? gemText(it) : it.desc && it.known ? dice(esc(this.worded(it))) : '';
     return `<b class="${this.ic(it)}">${esc(nm)}</b>${L.length ? `<p>${dice(L.join('<br>'))}</p>` : ''}${sp ? `<p class="wh">${sp[0]}</p>` : ''}${ds ? `<p class="fl">${ds}</p>` : ''}${u}${cmp}${o.bare ? '' : words(L.join(' ') + ' ' + ds, 2)}${o.bare ? '' : o.price !== undefined ? `<p class="gp">${o.price} gp</p>` : it.quest ? '' : `<p class="gp">${VENDORS[buyerOf(it)].n} pays the most: ${this.g.offer(it).toLocaleString()} gp</p>`}${o.foot ? `<p class="ft2">${o.foot}</p>` : ''}`;
   }
   cell(it, o = {}) {
@@ -2108,6 +2108,11 @@ export class UI {
     this.settle(E);
     this.dirty = true;
   }
+  /** What a thing says about itself, with the numbers of this game: how much it heals, and how long it lasts as the chosen kind of fight counts it. */
+  worded(it) {
+    const s = this.g.px && it.base === 'potion' && it.sub === 'heal' ? it.desc.replace('2d4+2', HEALS) : it.desc;
+    return this.g.mode === 'turns' ? inRounds(s) : s;
+  }
   /** One line about an item, for a list. */
   gist(it) {
     const B = BASES[it.base],
@@ -2123,7 +2128,7 @@ export class UI {
     if (B.t === 'helm') return 'Stops critical hits';
     const s = B.t === 'scroll' && SPELLS[it.sub];
     if (s) return `Level ${s.lvl} ${s.cls} spell`;
-    return B.t === 'gem' ? gemText(it) : it.desc || '';
+    return B.t === 'gem' ? gemText(it) : it.desc ? this.worded(it) : '';
   }
   /** What the party already has of the same thing. */
   owned(it) {

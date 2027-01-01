@@ -1,6 +1,7 @@
 // What a new player of the 3D version ran into in the first hour: each of these was wrong once.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { clock } from './sim/load.mjs';
 import { open } from './sim/ui.mjs';
 
 const make = (U, cls = 'fighter', con = 14, rules = 'ordinary', mode = 'turns') => {
@@ -128,4 +129,58 @@ test('the way through an open door is free, and only its leaves close it', () =>
   const L = [-1, 1].map(s => (o.d.horiz ? { x: o.x + (s * 1.05 * o.d.cells.length) / 2 } : { x: o.x + (0.47 * o.d.cells.length) / 2 }));
   const z = o.d.horiz ? o.z + (0.47 * o.d.cells.length) / 2 : o.z - (1.05 * o.d.cells.length) / 2;
   assert.equal(at(L[1].x, z, 1), u, 'a click on a leaf closes it');
+});
+
+test('a party that is carried back wakes by the infirmary, led by the hero, and hears that its spells are still gone', () => {
+  const { g, M, ui } = make(open()),
+    L = [],
+    log = ui.log.bind(ui);
+  ui.log = (s, ...a) => (L.push(s), log(s, ...a));
+  g.set('drill', 1);
+  g.hireBalanced();
+  g.goldN = 0;
+  assert.ok(!g.tired());
+  g.enter('l1');
+  const c = g.party.find(p => Object.values(p.ch.ready).some(n => n > 0));
+  assert.ok(c);
+  g.select(c);
+  for (const p of g.party) p.hp = -3;
+  const k = Object.keys(c.ch.ready).find(k => c.ch.ready[k] > 0);
+  c.ch.ready[k]--;
+  g.carried();
+  assert.ok(g.lead === g.hero);
+  const a = g.npcs.find(n => n.npc === 'anselm');
+  assert.ok(Math.hypot(a.x - g.hero.x, a.z - g.hero.z) < 4);
+  assert.ok(g.world.walkable(g.hero.x, g.hero.z));
+  assert.ok(g.tired());
+  assert.match(L.join(), /spells that were used are still gone/);
+  assert.match(M.SG.goalOf(g), /^Spells or prayers are used up\. Rest at the inn/);
+  g.night();
+  clock.run(5);
+  assert.ok(!g.tired());
+  assert.match(M.SG.goalOf(g), /abbey door/);
+});
+
+test('what to do now does not ask for anything that is already done on the way to the abbot', () => {
+  const { g, M } = make(open());
+  g.join('brannoc');
+  g.flags.priorDead = 1;
+  g.quest('main', 3);
+  g.enter('l3');
+  assert.match(M.SG.goalOf(g), /stairs down to the Deep Cut/);
+  assert.doesNotMatch(M.SG.goalOf(g), /bronze door/);
+  g.enter('l4');
+  assert.match(M.SG.goalOf(g), /Something very large/);
+  g.set('marrowDead', 1);
+  assert.match(M.SG.goalOf(g), /^Take the stairs down to the Foundry/);
+});
+
+test('in turn-based fights the shops count in rounds as well', () => {
+  const { ui, g, M } = make(open()),
+    of = sub => (g.potion(sub, 1), g.pack.find(i => i.sub === sub)),
+    p = of('speed');
+  assert.match(ui.gist(p), /for \d+ rounds/);
+  assert.match(ui.gist(of('heal')), /2d4\+6/, 'and a potion promises what it does in this game');
+  g.mode = 'free';
+  assert.match(ui.gist(p), /thirty seconds/);
 });

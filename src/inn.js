@@ -123,6 +123,10 @@ export const Inn = {
   alone() {
     return this.party.filter(p => !p.dead).length < 2;
   },
+  /** Whether somebody has used spells or prayers that only a night's sleep brings back. */
+  tired() {
+    return this.party.some(p => !p.dead && Object.entries(p.ch.memo || {}).some(([k, n]) => (p.ch.ready?.[k] || 0) < n));
+  },
   /** How many more people the party could take and pay for. Nobody is invented for this: until somebody has been to the inn, it goes by the usual fee. */
   roomFor() {
     const q = this.flags.inn,

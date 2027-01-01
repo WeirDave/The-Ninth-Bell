@@ -216,7 +216,7 @@ export const BattleUI = {
           `Decide for me <kbd>${this.keyOf('auto')}</kbd>`,
           () => g.handOver(),
           'dim',
-          `<b>Decide for me</b><p>${esc(a.name)} chooses what to do with the rest of this turn.</p>`,
+          `<b>Decide for me</b><p>${esc(a.name)} chooses what to do with the rest of this turn, and drinks a healing potion first if badly hurt.</p>`,
         );
         add(
           r,
@@ -473,6 +473,11 @@ export const BattleUI = {
       E.innerHTML = html;
       this.loreH = html;
     }
+  },
+  /** Takes the account of the last fight away, before the party is somewhere else. */
+  before() {
+    this.afterT = 0;
+    $('#after').classList.remove('on');
   },
   /** A short account of the fight once it is over. */
   after(s, xp) {

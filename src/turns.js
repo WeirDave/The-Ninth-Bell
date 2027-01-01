@@ -320,6 +320,9 @@ export const Turns = {
     const a = this.mover;
     if (!a || a.act) return;
     this.turns.auto = 1;
+    // A potion takes no action, and whoever asks for this does not know that it is time for one.
+    if (!this.turns.drank && a.hp < a.maxhp / 3 && this.pack.some(i => i.base === 'potion' && ['heal', 'xheal'].includes(i.sub)))
+      this.quaff(a);
     a.order = a.path = null;
     a.think = 0;
     a.kb = 0;

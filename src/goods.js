@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { rnd, roll, d, dist } from './util.js';
 import { LEVELS, SPELLS } from './data.js';
-import { mk, named, potion, scroll, genItem, enchant, BASES, POTIONS, displayName, isForged, isMagic, sellPrice } from './items.js';
+import { mk, named, potion, scroll, genItem, enchant, BASES, HEALS, POTIONS, displayName, isForged, isMagic, sellPrice } from './items.js';
 import { itemName, an } from './lore.js';
 import { putOn, canUse, learnPct, reaction, slotsOf } from './rules.js';
 import { isA } from '../pixel/classes.js';
@@ -264,7 +264,7 @@ export const Goods = {
     if (this.turns) this.turns.drank = 1;
     if (--it.qty <= 0) this.pack.splice(this.pack.indexOf(it), 1);
     S.drink();
-    if (k === 'heal') this.heal(a, roll(this.px ? '2d4+6' : '2d4+2'));
+    if (k === 'heal') this.heal(a, roll(this.px ? HEALS : '2d4+2'));
     if (k === 'xheal') this.heal(a, roll('6d4+6'));
     if (k === 'giant') a.buff('giant', 120);
     if (k === 'speed') a.buff('haste', 30);

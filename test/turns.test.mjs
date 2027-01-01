@@ -5,7 +5,7 @@ import { load, fakeUI, clock } from './sim/load.mjs';
 const M = await load(),
   { R } = M,
   ROUND = 1.7;
-function setup(mode = 'turns', cls = 'fighter') {
+function setup(mode = 'turns', cls = 'fighter', rules = 'standard') {
   const ui = fakeUI(),
     g = new M.Game(ui);
   ui.said = [];
@@ -24,7 +24,7 @@ function setup(mode = 'turns', cls = 'fighter') {
       exStr: 50,
       look: { hair: '#222', cloth: '#333', cloak: '#444' },
     }),
-    'standard',
+    rules,
     mode,
   );
   g.seed = 7;
@@ -401,4 +401,49 @@ test('a web and a pool of grease are drawn at full size at once, before the roun
       assert.ok(t >= 0.28 && t < 0.8, `the web has not spread: ${t}`);
     }
   }
+});
+test('"Decide for me" drinks a healing potion when somebody is badly hurt, and keeps it otherwise', () => {
+  const heals = g => g.pack.filter(i => i.base === 'potion').reduce((n, i) => n + i.qty, 0);
+  for (const [share, used] of [
+    [0.2, 1],
+    [0.5, 0],
+    [1, 0],
+  ]) {
+    const g = setup(),
+      h = g.hero;
+    put(g, 'zombie');
+    assert.ok(of(g, h));
+    g.pack = [];
+    g.potion('heal', 2);
+    const was = (h.hp = h.maxhp * share);
+    g.handOver();
+    assert.equal(heals(g), 2 - used, `${share}`);
+    assert.equal(h.hp > was, !!used);
+    g.handOver();
+    assert.equal(heals(g), 2 - used, 'never two in a turn');
+  }
+  const g = setup();
+  put(g, 'zombie');
+  assert.ok(of(g, g.hero));
+  g.pack = [];
+  g.hero.hp = 3;
+  g.ui.said.length = 0;
+  g.handOver();
+  assert.equal(g.turns.auto, 1, 'without a potion it works as well');
+  assert.deepEqual(g.ui.said, []);
+});
+test('the account of a fight names the boss whose death ends it, although those he called fall with him', () => {
+  const g = setup('turns', 'fighter', 'ordinary');
+  let said, xp;
+  g.ui.after = (s, n) => ([said, xp] = [s, n]);
+  const [f] = put(g, 'founder');
+  f.boss = 1;
+  const [c] = put(g, 'cinder', 1, 5);
+  c.called = 1;
+  assert.ok(mine(g));
+  g.kill(f, g.hero);
+  assert.ok(c.dead);
+  assert.match(said, /Halvard Morrow/);
+  assert.match(said, /Cinder/);
+  assert.ok(xp > 0);
 });

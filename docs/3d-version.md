@@ -59,11 +59,11 @@ The first time you see the title, the game measures how fast your computer draws
 10. **Go to the abbey.** If somebody still has to choose a spell, the game opens that page first.
 11. **At the first closed door, listen.** It's free. Then choose "Simply open it".
 
-**If you're stuck in a fight, click "Decide for me".** That person plays the rest of the turn without you, and you can watch how it's done.
+**If you're stuck in a fight, click "Decide for me".** That person plays the rest of the turn without you, and you can watch how it's done. Somebody who's badly hurt drinks a healing potion first, if you have one.
 
 ### What you can lose
 
-**Nobody in your party can die for good.** Whoever falls gets up again after a fight you win. If everybody falls, you're carried back to Vessen, and that costs half of your gold.
+**Nobody in your party can die for good.** Whoever falls gets up again after a fight you win. If everybody falls, you're carried back to Vessen, and that costs half of your gold. Everybody is healed, but the spells you used only come back when you rest at the inn.
 
 How often that happens depends on "Enemies", where you make your character. The choices are the same as in the pixel version:
 
@@ -147,7 +147,7 @@ It works like a board game: one person goes, then the next.
 - On your turn, you get **one move and one action**. An action is an attack, a spell and so on. You can also drink one potion.
 - The outline on the floor shows how far you can go.
 - **"Defend"** (`F`) uses your action and ends your turn. You're harder to hit until your next one: it improves your armour class by 4. Move first.
-- **"Decide for me"** (`N`) lets the character play the rest of the turn.
+- **"Decide for me"** (`N`) lets the character play the rest of the turn. With less than a third of their hit points, they drink a healing potion first.
 
 ### Free-flowing
 
