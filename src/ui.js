@@ -32,6 +32,7 @@ import { FINDS } from './finds.js';
 import { MOST, jobOf, nameFor, trade } from './inn.js';
 import { ROUND, SKILLS, skillsOf } from './combat.js';
 import { SCENES } from './scenes.js';
+import { SILENT } from './oddrooms.js';
 import {
   STYLES,
   SWORN,
@@ -851,9 +852,11 @@ export class UI {
               s.id,
               can
                 ? ''
-                : n
-                  ? `You can cast it ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`} before you rest`
-                  : 'You have none left. Choose spells in the spellbook, and then rest',
+                : g.hushed(g.lead)
+                  ? SILENT
+                  : n
+                    ? `You can cast it ${n === 1 ? 'once' : n === 2 ? 'twice' : `${n} times`} before you rest`
+                    : 'You have none left. Choose spells in the spellbook, and then rest',
               g.lead,
               this.keyOf(`slot${i + 1}`),
             ) + rmv;
@@ -1320,8 +1323,10 @@ export class UI {
       // Hitting more often for less, or the other way round, is a matter of taste if it comes to nearly the same.
       even = Math.sign(th(n) - th(c)) * Math.sign(av(n) * n.apr - av(c) * c.apr) > 0 && Math.abs(dP) < pow(c) * 0.05,
       up = dA > 0 || even || dP > 0.01 || sk,
-      dn = dA < 0 || even || dP < -0.01 || sl;
-    return { back, rows, v: up && dn ? 'mixed' : up ? 'better' : dn ? 'worse' : 'same' };
+      dn = dA < 0 || even || dP < -0.01 || sl,
+      // Whoever fights hand to hand does not want darts, however much damage they do, nor an archer a sword.
+      far = !!E.main && !!a.ch.equip.main && !!BASES[E.main.base].range !== !!BASES[a.ch.equip.main.base].range;
+    return { back, rows, v: far || (up && dn) ? 'mixed' : up ? 'better' : dn ? 'worse' : 'same' };
   }
   /** The damage of a weapon in a game with the numbers of the pixel version, and what else there is to know about it there. */
   pixArm(it) {
@@ -2001,7 +2006,7 @@ export class UI {
         s = el(
           'section',
           'wanted',
-          `<h3>A suggested party</h3><p>New to this? These people do what nobody in your party does yet.</p><ul>${Q.hire
+          `<h3>A suggested party</h3><p>New to this? ${n === 1 ? 'This person does' : 'These people do'} what nobody in your party does yet.</p><ul>${Q.hire
             .map(q => `<li><b>${esc(q.ch.name)}</b>, ${CLASSES[q.ch.cls].name.toLowerCase()}. ${jobOf(q.ch.cls)}</li>`)
             .join('')}</ul>`,
         );
@@ -2017,7 +2022,7 @@ export class UI {
       B.append(s);
     }
     // Only somebody who is hurt should take the night's rest for the way on.
-    const hurt = g.party.some(a => !a.dead && a.hp < a.maxhp),
+    const hurt = g.tired() || g.party.some(a => !a.dead && a.hp < a.maxhp),
       f = el('footer');
     f.append(
       this.btn('Talk to Joss Tully', () => {
@@ -2652,7 +2657,17 @@ export class UI {
         if (u < slotsOf(h.st, 'mage')[lv - 1]) {
           c.memo[k] = 1;
           c.ready[k] = 1;
+        } else {
+          const q = Object.keys(g.spare || {}).find(
+            q => g.spare[q] > 0 && c.memo[q] > 0 && SPELLS[q].lvl === lv && SPELLS[q].cls === 'mage',
+          );
+          if (q) {
+            if (!--c.memo[q]) delete c.memo[q];
+            c.ready[q] = Math.max(0, (c.ready[q] || 0) - 1);
+            c.memo[k] = c.ready[k] = 1;
+          }
         }
+        g.spare = null;
         S.magic();
         done();
       };
@@ -2663,7 +2678,7 @@ export class UI {
       el(
         'p',
         'note pickn',
-        'Point at a spell to read what it does. You must memorise a spell and rest before you can cast it, unless you have room for it now.',
+        'Point at a spell to read what it does. If there is a new place for it, it is memorised at once. Otherwise, choose it in "Spells and skills", and then rest.',
       ),
     );
   }

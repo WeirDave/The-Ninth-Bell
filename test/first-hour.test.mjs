@@ -184,3 +184,57 @@ test('in turn-based fights the shops count in rounds as well', () => {
   g.mode = 'free';
   assert.match(ui.gist(p), /thirty seconds/);
 });
+
+test('the shop does not send a fighter off with darts, nor an archer with a sword', () => {
+  for (const rules of ['ordinary', 'standard']) {
+    const { g, ui, M } = make(open(), 'fighter', 14, rules),
+      mk = b => Object.assign(M.I.mk(b), { known: true });
+    g.hero.ch.equip.main = mk('broadsword');
+    g.hero.refresh();
+    assert.equal(ui.change(g.hero, mk('dart')).v, 'mixed');
+    assert.ok(!ui.upgrade(g.hero, mk('longbow')));
+    g.hero.ch.equip.main = mk('shortbow');
+    g.hero.refresh();
+    assert.equal(ui.change(g.hero, mk('broadsword')).v, 'mixed');
+  }
+});
+
+test('a spell that is chosen for a new level takes a new place at once, if there is one for it', () => {
+  const { g, ui, M } = make(open(), 'mage'),
+    c = g.hero.ch,
+    places = m => Object.values(m).reduce((n, k) => n + k, 0);
+  let took = 0;
+  for (let i = 0; i < 5; i++) {
+    const old = { ...c.memo };
+    g.levelHero();
+    const full = places(c.memo),
+      P = { append() {} },
+      new_ = Object.keys(c.memo)
+        .filter(k => c.memo[k] > (old[k] || 0))
+        .map(k => M.D.SPELLS[k].lvl),
+      k = M.R.spellChoices(M.D.SPELLS, c.known, g.hero.st.slots.length).find(k => new_.includes(M.D.SPELLS[k].lvl));
+    if (!k) continue;
+    let b;
+    P.append = (...L) => (b = b || L.flatMap(e => [...(e.children || [])]).find(e => e.onclick));
+    ui.pickSpell(P, [k], () => {});
+    b.onclick();
+    assert.equal(c.ready[k], 1, `${k} can be cast at once`);
+    assert.equal(places(c.memo), full, 'and no more is memorised than there are places');
+    for (const q in old) assert.ok((c.memo[q] || 0) >= old[q], 'what the player had chosen stays');
+    took++;
+  }
+  assert.ok(took >= 3);
+});
+
+test('the names of enemies and abilities read well in a sentence', () => {
+  const U = open(),
+    { g, M } = make(U, 'mage');
+  assert.equal(M.plural('Iron Man', 'iron'), 'Iron Men');
+  assert.equal(M.plural('Hammerman', 'hammerman'), 'Hammermen');
+  let said = '';
+  g.log = t => (said = t);
+  g.check(['int', 0]);
+  assert.match(said, / makes an Intelligence check/);
+  g.check(['str', 0]);
+  assert.match(said, / makes a Strength check/);
+});

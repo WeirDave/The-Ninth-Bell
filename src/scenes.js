@@ -3,6 +3,7 @@
 // Outcomes are kept in flags.sc, one word per encounter. 'fight' means that it has come to blows and is not over.
 import { rnd, d, d20, dist, roll, clamp } from './util.js';
 import { MONSTERS } from './data.js';
+import { an } from './lore.js';
 import { S } from './audio.js';
 import { DEEP, DEEP_REMARKS, extendDeep } from './deep.js';
 import { ABIL_NAME } from './rules.js';
@@ -807,7 +808,7 @@ export const Scenes = {
       r = d20(),
       ok = r <= need;
     S.dice();
-    this.log(`${a.name} makes a ${ABIL_NAME[ab]} check, rolling ${r} and needing ${need} or less`, ok ? 'good' : 'warn');
+    this.log(`${a.name} makes ${an(ABIL_NAME[ab])} check, rolling ${r} and needing ${need} or less`, ok ? 'good' : 'warn');
     this.rolled = { ok, text: `${a.name} rolled ${r} on ${ABIL_NAME[ab]}, needing ${need} or less` };
     return ok;
   },

@@ -19,7 +19,7 @@ const NAMES = {
     m: ['Alaric', 'Bram', 'Colm', 'Garrick', 'Hugh', 'Osric', 'Piers', 'Walt'],
   },
   elf: { f: ['Aelith', 'Ithiel', 'Naeris', 'Sylvane'], m: ['Caelan', 'Erevan', 'Laurel', 'Thaniel'] },
-  halfelf: { f: ['Elspeth', 'Isolde', 'Maren', 'Rhosyn'], m: ['Corin', 'Darrow', 'Ellis', 'Rowan'] },
+  halfelf: { f: ['Elspeth', 'Linnet', 'Maren', 'Rhosyn'], m: ['Corin', 'Darrow', 'Ellis', 'Rowan'] },
   dwarf: { f: ['Brunna', 'Dagna', 'Helga', 'Torva'], m: ['Borin', 'Durrim', 'Hask', 'Orsik'] },
   gnome: { f: ['Bimble', 'Nissa', 'Pip', 'Tansy'], m: ['Fizzwick', 'Nob', 'Quillon', 'Tock'] },
   halfling: { f: ['Clover', 'Marigold', 'Posy', 'Rosie'], m: ['Barley', 'Milo', 'Tobble', 'Wick'] },

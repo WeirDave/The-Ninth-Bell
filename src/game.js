@@ -2268,6 +2268,8 @@ export class Game {
     if (a.st.slots.length) {
       const m = this.fillMemo(c, a.st),
         was = { ...c.ready };
+      // The places that are new are filled already. A spell that is chosen now may take one of them.
+      this.spare = Object.fromEntries(Object.entries(m).map(([k, n]) => [k, n - (c.memo[k] || 0)]));
       c.memo = m;
       for (const k in m) c.ready[k] = Math.max(was[k] || 0, m[k]);
       for (const k in m) if (B.length < 9 && !B.some(b => b.id === k) && !c.off?.includes(k)) B.push({ t: 'spell', id: k });

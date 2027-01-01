@@ -1,5 +1,6 @@
 // The encounters below the Ossuary, in the same form as those in scenes.js.
 import { S } from './audio.js';
+import { cap, count } from './lore.js';
 import { laysOn } from './talents.js';
 import { isA, partsOf } from '../pixel/classes.js';
 
@@ -162,7 +163,7 @@ export const DEEP = {
         do: g => {
           g.settle('parley', 'truce', 1500);
           const n = g.thin(['gnoll', 'gnollbow'], 0.5);
-          if (n) g.log(`${n} gnolls have left the mine with her`, 'good');
+          if (n) g.log(`${cap(count(n))} ${n === 1 ? 'gnoll has' : 'gnolls have'} left the mine with her`, 'good');
         },
         o: [['Good hunting.', null]],
       },
