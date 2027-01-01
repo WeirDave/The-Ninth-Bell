@@ -291,7 +291,7 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 | `crypt.js`, `ossuary.js` | The furnishing of the Undercroft and the Ossuary |
 | `mine.js`, `forge.js` | The furnishing of the mines, the Foundry and the bell |
 | `rooms.js` | The old storeroom, the workshops and the sleeping room of the smiths |
-| `doorway.js`, `doorui.js` | Locks, and what can be tried at a closed door: how it fits the levels and fights here, and the two screens. The rules are in `pixel/approach.js` and, for the locks of this version, `locks.js` |
+| `doorway.js`, `doorui.js` | Locks, and what can be tried at a closed door: how it fits the levels and fights here, and the two screens. The rules are in `pixel/approach.js` and `pixel/locks.js` |
 | `figure.js`, `face.js` | People, armour and clothes |
 | `models.js`, `looks.js` | The figures that are built from them, and how each class and race looks |
 | `sculpt.js` | The tools that bodies, cloth and hair are shaped with |

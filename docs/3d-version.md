@@ -262,10 +262,10 @@ What each choice does for you is the same as in the pixel version: see the table
 Click a locked chest or door. **It's a guessing game:** each dial hides a number from 1 to 6. There are three dials in the Undercroft, four in the Ossuary and the mines, and five in the Foundry.
 
 1. Set the numbers with the mouse, the arrow keys or the number keys.
-2. Click "Try these numbers" (`Enter`). Right ones turn green, and wrong ones red.
-3. Keep the green ones and change the red ones. The lock opens as soon as you know every number, and your party gains experience.
+2. Click "Try these numbers" (`Enter`). The lock tells you how many numbers are **right**, and how many are **misplaced**: those are in the code, but on another dial. It never tells you which ones.
+3. Work out what fits, and guess again. When every number is right, the lock opens and your party gains experience.
 
-**After three wrong tries, the lock jams.** A thief has a light hand, so some wrong tries don't count. The screen shows how many. It depends on the thief's "Open locks" and on the lock. Some locks hold a needle, so expect to get stabbed now and then.
+**After seven wrong guesses, the lock jams.** A thief who is good with locks gets one or two more. That depends on "Open locks" and on the lock. The rules are those of the pixel version: the [User Manual](user-manual.md) has an example. Some locks hold a needle, so expect to get stabbed now and then.
 
 **"Break it open"** always works, and you don't need a thief. With a chest, you lose half of the gold and every potion. With a door, whoever breaks it loses a few hit points, and everybody behind it wakes up.
 

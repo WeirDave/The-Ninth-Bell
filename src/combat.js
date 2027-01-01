@@ -2391,7 +2391,7 @@ export const SKILLS = {
     n: 'Open Locks',
     desc: 'You walk to the nearest locked door or chest that you know of, or to the one you point at, and work on the lock.',
     cd: 0,
-    lim: 'After three wrong tries a lock jams',
+    lim: 'After seven wrong guesses a lock jams',
   },
   traps: {
     n: 'Find and Remove Traps',

@@ -1,8 +1,7 @@
-// Locks that are worked by hand, and what can be tried at a closed door with enemies behind it. The locks have rules
-// of their own in locks.js. The rules and the words at a door are those of the pixel version: pixel/approach.js and pixel/doorstep.js. This file fits them to the
-// levels, the people and the fights here.
+// Locks that are worked by hand, and what can be tried at a closed door with enemies behind it. The rules and the words are those of the pixel version:
+// pixel/locks.js, pixel/approach.js and pixel/doorstep.js. This file fits them to the levels and the fights here.
 // A level keeps its locks in `locks`, by 'd' or 'p' with the number of the door or the chest, and in `tries` what was tried, by the number of the room.
-import { TOP, makeLock, tryLock as turn, feltIn, nextGuess } from './locks.js';
+import { TOP, makeLock, tryLock as turn, nextGuess, bonusOf, score } from '../pixel/locks.js';
 import { SKILLS as WAYS, ajar, angry, restless, surprised, triesOf, warned, worked } from '../pixel/approach.js';
 import { isA } from '../pixel/classes.js';
 import { areDead, tell } from '../pixel/doorstep.js';
@@ -78,32 +77,41 @@ export const Doorway = {
   workLock(key, { door = 0, pen = 0, needle = 0 }, done) {
     const L = this.levels[this.levelId],
       D = LEVELS[this.levelId].depth;
-    if (!L.locks?.[key]) {
+    const old = L.locks?.[key];
+    // Before v4.136.0 a lock showed which numbers were right, and took three wrong tries. One that somebody had begun to work on starts again.
+    if (!old || (old.left > 0 && !old.coded)) {
       const lock = makeLock(Math.random, AREA[this.levelId] || 'undercroft', D);
-      if (needle !== null) lock.trap = needle ? lock.trap || 3 + D : 0;
+      lock.coded = 1;
+      if (old) lock.trap = old.trap;
+      else if (needle !== null) lock.trap = needle ? lock.trap || 3 + D : 0;
       L.locks = { ...L.locks, [key]: lock };
     }
     this.atLock = { lock: L.locks[key], door, pen, done, by: this.thief(), note: '' };
     this.ui.open('lock');
   },
-  /** How often in a hundred a wrong try does not count: what the thief knows about locks, and how good this one is. */
+  /** How good the thief is with this lock, in a hundred: what they know about locks, and how hard this one is. Skill adds guesses. */
   lightness() {
     const Q = this.atLock;
     return Q.by ? clamp(Math.round(Q.by.st.skills.ol - Q.pen * 0.4 + 12), 5, 90) : 0;
   },
-  /** Numbers for the dials to start on, and what is known about each. */
+  /** Numbers for the dials to start on, how many guesses are left, and what every guess so far has told. */
   dials() {
-    return { set: nextGuess(this.atLock.lock), felt: feltIn(this.atLock.lock), top: TOP };
+    const K = this.atLock.lock;
+    return {
+      set: nextGuess(K),
+      top: TOP,
+      left: K.left + (K.log.length ? 0 : bonusOf(this.lightness())),
+      said: K.log.map(q => ({ guess: q.guess, ...score(K.code, q.guess) })),
+    };
   },
   /** One try with these numbers. Returns 'open', 'jam' or 'go on', or null if it cannot be made. */
   tryNumbers(set) {
-    const Q = this.atLock,
-      F = feltIn(Q.lock);
-    if (!Q.by || set.every((n, i) => F[i].right || F[i].wrong.includes(n))) return null;
-    const how = turn(Q.lock, set, this.lightness(), Math.random);
+    const Q = this.atLock;
+    if (!Q.by || Q.lock.log.some(q => String(q.guess) === String(set))) return null;
+    const how = turn(Q.lock, set, this.lightness());
     if (!how) return null;
     S.lock();
-    Q.note = Q.lock.log.at(-1).light ? `${Q.by.name} has a light hand, and the lock did not notice. This try does not count.` : '';
+    Q.note = '';
     if (how === 'jam') Q.note = `The lock has jammed. No pick will open it now.${this.prick(Q.by)}`;
     if (how === 'open') {
       const n = 40 * LEVELS[this.levelId].depth;
