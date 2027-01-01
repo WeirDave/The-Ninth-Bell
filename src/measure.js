@@ -218,7 +218,7 @@ export const NUMBERS = {
   hammerman: from('hammerman'),
   chainman: from('chainman'),
   // Its wounds close all the time as well, and it knocks people down with both fists.
-  grummoch: from('marrow', { mend: 0, fells: 0 }),
+  grummoch: from('marrow', { regen: 0 }),
 };
 /** A creature of the older rules with these numbers. `hd` stays, because Sleep and turning go by it. */
 export const countAs = (k, M) => ({ ...M, ...NUMBERS[k], mv: NUMBERS[k].squares / ROUND });

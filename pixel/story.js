@@ -34,7 +34,7 @@
 //           an effect, never taken by `need` itself.
 //           later: 1 on a way out means that the party can come back, so the thing in the hall is not used up. On `ok` or `bad` it counts for that end only.
 //           fx.fame: what Vessen will think of it, see standing.js. It counts once if the answer sets a flag as well.
-//           fx.mark: a flag that is only set in the pixel version. What asks for it is not shown in the 3D version, which has no fx.fame.
+//           fx.mark: one more flag, for what somebody in town may ask about later. In the 3D version, games by its older rules have neither this nor fx.fame.
 //           fx.pool: only in the cistern, see saga.js.
 //           fx.past, only in past.js: the party gets what an earlier game has left.
 //           own: 1, only in tales.js: the one whose story it is acts, and nobody else.

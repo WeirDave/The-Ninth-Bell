@@ -8,7 +8,7 @@ import { mine, scatterMine, lines } from './mine.js';
 import { foundry } from './forge.js';
 import { rooms as lived } from './rooms.js';
 import './oddrooms.js';
-import { FINDS, PAGES } from './finds.js';
+import { FINDS, LATE_PAGES, PAGES } from './finds.js';
 import { FOES, themesFor, isWild } from '../pixel/foes.js';
 import { HERE } from './measure.js';
 export const ROCK = 0,
@@ -152,8 +152,8 @@ export function band(r, depth) {
   return [first, ...r.shuffle(rest).slice(0, n - 1)].map(k => HERE[k] || k);
 }
 
-/** `v` 1 is the layout used by saves from before the hand-made encounters, 2 from before the Undercroft was furnished, 3 from before the Ossuary was, 4 from before the mines and the Foundry were, 5 from before there was lamp oil, 6 from before the smaller encounters in finds.js, 7 from before the rooms of rooms.js, 8 from before the groups of the pixel version, 9 from before they came to the mines, 10 from before they came to the Foundry, and 11 from before the rooms of oddrooms.js. `drained` empties the cistern. */
-export function generate(id, seed, diff = {}, v = 12, drained = false) {
+/** `v` 1 is the layout used by saves from before the hand-made encounters, 2 from before the Undercroft was furnished, 3 from before the Ossuary was, 4 from before the mines and the Foundry were, 5 from before there was lamp oil, 6 from before the smaller encounters in finds.js, 7 from before the rooms of rooms.js, 8 from before the groups of the pixel version, 9 from before they came to the mines, 10 from before they came to the Foundry, 11 from before the rooms of oddrooms.js, and 12 from before the last encounters of finds.js. `drained` empties the cistern. */
+export function generate(id, seed, diff = {}, v = 13, drained = false) {
   const L = LEVELS[id];
   if (id === 'town') return layout(Map2, RNG, { ROCK, FLOOR, WATER });
   // Try seeds until the level validates: stairs, set pieces and spawns all reachable.
@@ -164,7 +164,7 @@ export function generate(id, seed, diff = {}, v = 12, drained = false) {
       m.id = id;
       if (v > 5) oil(m, new RNG(seed + 40503));
       seat(m);
-      if (v > 6) finds(m, id, new RNG(seed + 61211));
+      if (v > 6) finds(m, id, new RNG(seed + 61211), v);
       if (drained)
         for (const [x, z] of m.pool || []) {
           m.set(x, z, FLOOR);
@@ -235,7 +235,7 @@ function oil(m, r) {
 }
 
 /** The encounters of finds.js, each in open floor of its own, away from the stairs, the big scenes and one another. Like the oil they come last and have their own dice. The dead gravedigger is one of them now, and nobody has to fight him. */
-function finds(m, id, r) {
+function finds(m, id, r, v) {
   const D = bfs(m, ...m.start),
     far = (L, x, z, d) => L.every(q => Math.hypot(q.x - x - 0.5, q.z - z - 0.5) > d),
     put = [];
@@ -246,7 +246,7 @@ function finds(m, id, r) {
       .map(i => [i % m.w, (i / m.w) | 0]),
   );
   for (const [k, F] of Object.entries(FINDS)) {
-    if (F.lv !== id) continue;
+    if (F.lv !== id || F.v > v) continue;
     const clear = (x, z) => RING.every(([a, b]) => m.walk(x + a, z + b)) && m.walk(x, z);
     // Some levels are fuller than others, so it asks for less room each time it finds none.
     for (const [apart, foes, wide] of [
@@ -281,6 +281,9 @@ function finds(m, id, r) {
           [0, 0],
           [1, 0],
           [0, 1],
+          [-1, 0],
+          [1, 1],
+          [0, -1],
         ]
           .slice(0, F.many || 1)
           .filter(([a, b]) => m.walk(x + a, z + b));
@@ -302,7 +305,7 @@ function finds(m, id, r) {
       break;
     }
   }
-  for (let k = 0; k < (PAGES[id] || 0); k++) {
+  for (let k = 0; k < (PAGES[id] || 0) + (v > 12 ? LATE_PAGES[id] || 0 : 0); k++) {
     const c = cells.find(
       ([x, z]) =>
         fits(m, x, z) &&

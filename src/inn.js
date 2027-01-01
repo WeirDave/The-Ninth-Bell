@@ -1,5 +1,6 @@
 // Hiring people at the Eighth Bell, the inn of Vessen. Who comes, their dice, the fees, the refund and what people say about themselves are the pixel version's.
 import { crowd, feeOf } from '../pixel/party.js';
+import { feeFrom } from '../pixel/standing.js';
 import { isA, isPair, partsOf } from '../pixel/classes.js';
 import { MOST } from '../pixel/market.js';
 import { LINES } from '../pixel/story.js';
@@ -133,9 +134,11 @@ export const Inn = {
   },
   /** What somebody asks for now. Joss pays the cheapest of them himself if nobody could go down otherwise. */
   asking(q) {
-    const L = [...this.waiting(), ...this.atInn()];
-    if (!this.alone() || L.some(e => e.fee <= this.goldN)) return q.fee;
-    return q.id === L.reduce((a, b) => (b.fee < a.fee ? b : a)).id ? 0 : q.fee;
+    const S = this.px && { fame: this.fame() },
+      fee = e => (S ? feeFrom(S, { cls: e.ch.cls, fee: e.fee }) : e.fee),
+      L = [...this.waiting(), ...this.atInn()];
+    if (!this.alone() || L.some(e => fee(e) <= this.goldN)) return fee(q);
+    return q.id === L.reduce((a, b) => (fee(b) < fee(a) ? b : a)).id ? 0 : fee(q);
   },
   /** Whom to hire so that every job in the party is done by somebody, as far as places and gold reach: { hire, cost }. Nobody in the party is replaced. */
   balanced() {
@@ -183,6 +186,7 @@ export const Inn = {
     this.flags.inn.list = list.filter(e => e !== q);
     if (!old) {
       q.ch.paid = fee;
+      q.ch.asks = q.fee;
       q.ch.since = this.flags.trips || 0;
       q.ch.says = q.line;
     }
@@ -204,7 +208,7 @@ export const Inn = {
     this.dismiss(a);
     if (!fresh) return;
     delete this.companions[a.cid];
-    this.atInn().push({ id: a.cid, ch: c, lv: c.level, fee: back, line: c.says });
+    this.atInn().push({ id: a.cid, ch: c, lv: c.level, fee: c.asks ?? back, line: c.says });
     this.goldN += back;
     this.ui.dirty = true;
   },

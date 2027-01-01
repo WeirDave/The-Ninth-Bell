@@ -597,14 +597,13 @@ export const VENDORS = {
   temple: { n: 'Brother Anselm', deals: 'potions, and weapons made to fight the undead' },
   sage: { n: 'Miss CJ', deals: 'scrolls, gems, jewellery and enchanted clothing' },
 };
+const ARMS = ['weapon', 'armor', 'shield', 'helm'];
+/** Whether it comes from a forge. */
+export const isForged = i => ARMS.includes(BASES[i.base].t);
 /** The merchant who deals in this kind of thing. Nothing about an unidentified item is given away. */
 export const buyerOf = i => {
   const t = BASES[i.base].t;
-  return t === 'potion' || (i.known && (i.props?.vsUndead || i.props?.turn))
-    ? 'temple'
-    : ['weapon', 'armor', 'shield', 'helm'].includes(t)
-      ? 'smith'
-      : 'sage';
+  return t === 'potion' || (i.known && (i.props?.vsUndead || i.props?.turn)) ? 'temple' : ARMS.includes(t) ? 'smith' : 'sage';
 };
 /** Half its value from the merchant who deals in it, and a quarter from anyone else. `react` is the reaction bonus for Charisma. */
 export const sellPrice = (i, k = buyerOf(i), react = 0) =>

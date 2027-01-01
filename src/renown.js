@@ -3,28 +3,38 @@
 import { LEVELS, MONSTERS } from './data.js';
 import { MARKS } from './champions.js';
 import { an } from './lore.js';
+import { standingOf, heardOf, whyPrice, opinion } from '../pixel/standing.js';
 
 /** Where a stranger begins. The scale runs from 1 to 20. */
 const START = 10,
   MOST_BOUNTIES = 3,
   SHOWN = 3;
-/** Things that the town would hear about: how much each counts, when it is true, and how the journal puts it. */
+/** Things that the town would hear about: how much each counts, when it is true, how the journal puts it, and 1 if the pixel version does not have it. */
 const REPUTE = [
   [1, g => g.flag('kind'), 'I offered to leave half of my reward for the spring planting.'],
   [2, g => g.q('tam') >= 3, 'I laid Tam Harrow to rest and brought his ring home.'],
   [2, g => g.q('isaude') >= 3, 'I found Sister Isaude alive.'],
   [1, g => g.q('ysolde') >= 3, 'I gave a drowned girl her name back.'],
-  [2, g => ['rest', 'later'].includes(g.deed('wick')), 'I saved Jem Wick, and his parents are at peace.'],
-  [1, g => g.deed('wick') === 'slain', 'I saved Jem Wick.'],
-  [1, g => g.flag('eddaTold') === 1, 'I told Edda Harrow the truth about her graves.'],
-  [-2, g => g.flag('eddaTold') === 2, 'I lied to Edda Harrow about her graves, and she knew it.'],
-  [2, g => g.deed('watch') === 'hold', 'The dead no longer come up from the abbey at night.'],
-  [1, g => g.deed('hermit') === 'home', 'I sent Master Ferrin home.'],
-  [2, g => g.deed('apprentice') === 'home', 'I sent Tobin Orr home to his uncle.'],
-  [-3, g => g.flag('tobinTold'), 'I killed Tobin Orr, and his uncle knows it.'],
-  [3, g => g.deed('choirloft') === 'freed', 'I freed nine people who had been taken from Vessen.'],
-  [-8, g => g.flag('ending') === 'rope', 'I kept the rope of the ninth bell.'],
+  [2, g => ['rest', 'later'].includes(g.deed('wick')), 'I saved Jem Wick, and his parents are at peace.', 1],
+  [1, g => g.deed('wick') === 'slain', 'I saved Jem Wick.', 1],
+  [1, g => g.flag('eddaTold') === 1, 'I told Edda Harrow the truth about her graves.', 1],
+  [-2, g => g.flag('eddaTold') === 2, 'I lied to Edda Harrow about her graves, and she knew it.', 1],
+  [2, g => g.deed('watch') === 'hold', 'The dead no longer come up from the abbey at night.', 1],
+  [1, g => g.deed('hermit') === 'home', 'I sent Master Ferrin home.', 1],
+  [2, g => g.deed('apprentice') === 'home', 'I sent Tobin Orr home to his uncle.', 1],
+  [-3, g => g.flag('tobinTold'), 'I killed Tobin Orr, and his uncle knows it.', 1],
+  [3, g => g.deed('choirloft') === 'freed', 'I freed nine people who had been taken from Vessen.', 1],
+  [-8, g => g.flag('ending') === 'rope', 'I kept the rope of the ninth bell.', 1],
 ];
+/**
+ * By the rules of the pixel version, answers count as they do there: see `pay` in saga.js, which adds them to `esteem`. From the list above, only what the pixel version
+ * does not have is counted as well, and these two. `kind` is a flag of this version. Before v4.137.0 nothing was noted down when Tam's ring came home.
+ */
+const THERE = [
+  [2, g => g.flag('kind'), REPUTE[0][2]],
+  [2, g => g.q('tam') >= 3 && !g.flag('tamHeard'), REPUTE[1][2]],
+];
+const ONLY_HERE = REPUTE.filter(r => r[3]);
 const TIERS = [
   [17, 'Beloved'],
   [14, 'Trusted'],
@@ -49,36 +59,68 @@ const list = L => (L.length < 2 ? L.join('') : `${L.slice(0, -1).join(', ')} and
 export const Renown = {
   /** Everything that counts for or against the party, as [amount, sentence]. */
   repute() {
-    const L = REPUTE.filter(r => r[1](this)).map(r => [r[0], r[2]]),
-      n = (this.flags.champs || []).filter(c => c.paid).length;
+    const L = (this.px ? [...THERE, ...ONLY_HERE] : REPUTE).filter(r => r[1](this)).map(r => [r[0], r[2]]),
+      n = this.px ? 0 : (this.flags.champs || []).filter(c => c.paid).length;
     // What the party has done in the pixel version, and nobody has written down here: see journey.js.
-    if (this.flags.esteem) L.push([this.flags.esteem, 'Vessen has heard what else I have done.']);
+    if (this.flags.esteem)
+      L.push([this.flags.esteem, this.px ? 'Vessen has heard how I behaved on the way.' : 'Vessen has heard what else I have done.']);
     if (n) L.push([Math.min(n, MOST_BOUNTIES), `I have collected ${n === 1 ? 'a bounty' : `${n} bounties`} from the reeve.`]);
     return L;
+  },
+  /** What Vessen thinks, counted as in the pixel version: from 4 it trusts the party, and from -3 down it does not. */
+  fame() {
+    return this.repute().reduce((s, r) => s + r[0], 0);
+  },
+  /** 1 if the party is trusted by the rules of the pixel version, -1 if it is not, and 0 in between or by the older rules. */
+  trust() {
+    return this.px ? standingOf({ fame: this.fame() }) : 0;
+  },
+  /** An answer that Vessen hears about. */
+  townHears(n) {
+    const was = this.fame();
+    this.flags.esteem = (this.flags.esteem || 0) + n;
+    this.flags.standing = this.fame();
+    this.log(heardOf({ fame: this.fame() }, was), n > 0 ? 'good' : 'bad');
+  },
+  /** One sentence for the journal. */
+  opinionOf() {
+    return opinion({ fame: this.fame() });
   },
   standing() {
     return Math.max(1, Math.min(20, START + this.repute().reduce((s, r) => s + r[0], 0)));
   },
   regard() {
+    if (this.px) return ['Doubted', 'A stranger', 'Trusted'][this.trust() + 1];
     const n = this.standing();
     return TIERS.find(t => n >= t[0])[1];
   },
   /** The part of a price that the merchants take off, or add if it is below zero. At its best it is 15%, which keeps every price above what the same thing sells for. */
   favour() {
+    if (this.px) return this.trust() * 0.1;
     return (this.standing() - START) * 0.015;
   },
   /** The favour in words, or nothing if the price is the usual one. */
+  /** At the inn: why the fees are not the usual ones. */
+  feeText() {
+    return this.px ? whyPrice({ fame: this.fame() }, true) : '';
+  },
   favourText() {
     const p = Math.round(Math.abs(this.favour()) * 1000) / 10;
-    return p ? `Prices are ${p}% ${this.favour() > 0 ? 'lower' : 'higher'} because of your standing in Vessen.` : '';
+    return p
+      ? `Prices ${this.px ? 'outside the forge ' : ''}are ${p}% ${this.favour() > 0 ? 'lower' : 'higher'} because of ${this.px ? 'what Vessen thinks of you' : 'your standing in Vessen'}.`
+      : '';
   },
   /** Says so when the town has changed its mind. */
   gossip() {
     if (this.levelId !== 'town') return;
-    const now = this.standing(),
+    const now = this.px ? this.fame() : this.standing(),
       was = this.flags.standing;
     this.flags.standing = now;
-    if (was === undefined || was === now) return;
+    // A game from before v4.137.0 has a number from the other scale here.
+    const other = this.px && !this.flags.pxStanding;
+    if (this.px) this.flags.pxStanding = 1;
+    if (was === undefined || was === now || other) return;
+    if (this.px) return this.log(heardOf({ fame: now }, was), now > was ? 'good' : 'bad');
     this.log(
       `Your standing in Vessen has ${now > was ? 'risen' : 'fallen'} to ${now} out of 20: ${this.regard()}`,
       now > was ? 'good' : 'bad',
