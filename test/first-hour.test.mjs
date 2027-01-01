@@ -238,3 +238,17 @@ test('the names of enemies and abilities read well in a sentence', () => {
   g.check(['str', 0]);
   assert.match(said, / makes a Strength check/);
 });
+
+test('in a silent room a cantrip does not say that it can be cast as often as you like', () => {
+  const { g, ui } = make(open(), 'mage'),
+    tip = () => {
+      ui.bars();
+      return document.querySelector('#bar .act')._tip();
+    };
+  assert.match(tip(), /as often as you like/);
+  g.world.map.odd = { x: 0, z: 0, w: 999, h: 999, hush: 1 };
+  assert.ok(g.hushed(g.hero));
+  const t = tip();
+  assert.doesNotMatch(t, /as often as you like|none left/);
+  assert.match(t, /Cantrip\. A spell of silence lies on this room\. Nobody can cast spells or say prayers here\.</);
+});
