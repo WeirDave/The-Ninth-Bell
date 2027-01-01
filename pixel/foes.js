@@ -267,7 +267,7 @@ export const COST = {
   hellhound: 7,
   revenant: 9,
   mimic: 6,
-  marrow: 25,
+  marrow: 30,
   prior: 18,
   corvane: 24,
   halvard: 30,
@@ -404,7 +404,7 @@ const WHERE = {
   hellhound: [5, 6, 2],
   revenant: [5, 6, 2],
   mimic: [5, 6, 1],
-  // Nobody meets him by chance: he only comes with the group that he leads.
+  // Nobody meets him by chance: he has a room of his own, see endrooms.js.
   marrow: [4, 4, 0],
 };
 /** Those from the mines keep to themselves: none of the dead goes about with them. */
@@ -443,7 +443,6 @@ export const THEMES = {
     ['ogre', 'gnoll', 'gnoll'],
     ['troll', 'ogre'], // one needs fire, and the other needs room
     ['troll', 'spider', 'spiderling'],
-    ['marrow', 'gnoll', 'gnoll'], // one great beast, and those who bring him his meat
   ],
   foundry: [
     ['cinder', 'cinder', 'miner', 'miner'], // held fast beside something that bursts

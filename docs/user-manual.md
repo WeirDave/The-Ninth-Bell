@@ -520,6 +520,8 @@ The stairs down are behind the last room of each level, and that room is harder 
 | **3** | The Bonesetters' Workshop | A Bone Giant, with two Bonesetters to mend it |
 | **5** | The Lamp Oil Cellar | A Slag Hulk, among barrels |
 
+**Old Marrow's Lair** is on level 4 as well, but not in front of the stairs, and you don't have to go in. The screen before the fight says whose door it is, so you can step back. He waits there with two gnolls, and guards something you can wear. His wounds close very fast, and only fire or acid stops that, for three rounds. If you have no fire, buy Burning Oil from Pell first. This matters most for a party of two.
+
 If your level was made by a version of the game from before these rooms, it stays the way it is.
 
 ### What steps sound like

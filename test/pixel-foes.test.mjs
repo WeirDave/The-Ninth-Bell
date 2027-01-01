@@ -51,16 +51,9 @@ test('those from the mines keep to themselves', () => {
   }
   assert.ok(n > 20);
 });
-test('there is one Old Marrow, on level four, and he is never there without his gnolls', () => {
-  let n = 0;
-  for (const [d, , P] of packs(200)) {
-    if (!P.includes('marrow')) continue;
-    n++;
-    assert.equal(d, 4);
-    assert.equal(P.filter(k => k === 'marrow').length, 1);
-    assert.ok(P.filter(k => k === 'gnoll').length > 1, `${P}`);
-  }
-  assert.ok(n);
+test('Old Marrow is never met by chance: he has a lair of his own, with his gnolls', () => {
+  for (const [, , P] of packs(200)) assert.ok(!P.includes('marrow'), `${P}`);
+  assert.deepEqual(END_ROOMS[4].pack, ['marrow', 'gnoll', 'gnoll']);
 });
 test('each leader has two groups that are worth the same, and marks of his own for each', () => {
   for (const d of [2, 4, 6]) {

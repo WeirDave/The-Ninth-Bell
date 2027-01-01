@@ -143,7 +143,10 @@ export const POOL = {
       room('The Still Room', 'The monks made medicine here.', 'jars table', 'twist', 'jars', 'tree green'),
     ],
     boss: [room("The Abbot's Choir", '', 'pew', 'skulls', 'bonecross', 'bell black', 'candles')],
-    end: [room("The Bonesetters' Workshop", '', 'giant boneboard limb', 'bones', 'hands', 'bonetools', 'skulls')],
+    end: [
+      room("The Bonesetters' Workshop", '', 'giant boneboard limb', 'bones', 'hands', 'bonetools', 'skulls'),
+      room("Old Marrow's Lair", '', 'bones cart', 'bones', 'ribs', 'tools', 'skulls'),
+    ],
   },
   foundry: {
     crypt: [

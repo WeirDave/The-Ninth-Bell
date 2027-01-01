@@ -1,6 +1,7 @@
 // What can be tried at the door of a room before a fight, and what it does to that fight: talking to whoever is inside, and one skill for each class.
 // Plain data and no drawing. The steps of a game that use it are in skills.js.
 import { COST, FOES } from './foes.js';
+import { END_ROOMS } from './endrooms.js';
 import { isSilent } from './themes.js';
 
 /** Those with nothing left in them that could follow a sentence. */
@@ -146,8 +147,8 @@ export const warned = r => !surprised(r) && triesOf(r).some(t => (t.k === 'door'
 const wasIn = r => r.kind === 'boss' || !!r.met || !!r.worn;
 /** Whether the party knows who is in the room: somebody has listened, or they were in there. */
 export const knowsFoes = r => wasIn(r) || worked(r, 'listen');
-/** Whether the party knows which room it is and what has to be done there: a mage has read it on the door, or they were in there. */
-export const knowsRoom = r => wasIn(r) || worked(r, 'marks');
+/** Whether the party knows which room it is and what has to be done there: a mage has read it on the door, or they were in there. Anybody can see whose lair it is, as a party without a mage needs the warning most. */
+export const knowsRoom = r => wasIn(r) || END_ROOMS[r.end]?.plain || worked(r, 'marks');
 /** Each kind of enemy behind the door, with how many there are, as [kind, number]. */
 export const kindsIn = pack => {
   const n = {};

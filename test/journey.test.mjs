@@ -755,3 +755,32 @@ test('the party waits in the browser, and a browser that refuses is no reason to
   }
 });
 void [placeOf, numberOf];
+
+test('Old Marrow falls only once, in whichever version that was', () => {
+  const lair = S => S.levels[4].rooms.find(r => r.pack[0] === 'marrow');
+  {
+    const g = deepGame('standard', 'fighter', 6, ['brannoc', 'wren', 'isaude']),
+      S = up(g).S;
+    Saga.levelAt(S, 4);
+    assert.ok(!lair(S).cleared);
+    g.onKill({ mk: 'grummoch' });
+    g.enter('town');
+    assert.ok(lair(up(g, S).S).cleared, 'a level that is there already');
+    const T = up(g).S;
+    Saga.levelAt(T, 4);
+    assert.ok(lair(T).cleared, 'and a new one');
+  }
+  for (const gone of [false, true]) {
+    const S = up(deepGame('standard', 'fighter', 6, ['brannoc', 'wren', 'isaude'])).S;
+    S.flags.prior = S.flags.boss2 = 1;
+    S.told.push('prior');
+    if (gone) S.flags.marrow = 1;
+    S.deepest = 4;
+    const { g } = down(S);
+    g.enter('l4');
+    assert.equal(
+      g.foes.some(f => f.mk === 'grummoch'),
+      !gone,
+    );
+  }
+});

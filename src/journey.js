@@ -684,6 +684,7 @@ const quests = (s, k) => {
     prior: () => to('main', 3),
     corvane: () => (to('main', 6), set({ corvaneDead: 1, corvaneFought: 1 })),
     founder: () => (to('main', 7), set({ corvaneDead: 1, corvaneFought: 1, founderDead: 1, founderFought: 1 })),
+    marrow: () => set({ marrowDead: 1 }),
     kind: () => set({ kind: 1 }),
     edda: () => to('tam', 1),
     tam: () => to('tam', 2),
@@ -754,6 +755,7 @@ function catchUp(s, R, K, old) {
       s.levels[id] = freshLevel(s.seed, id);
       if (n < 6) s.flags.lit = { ...s.flags.lit, [id]: 1 };
     }
+  if (fresh.includes('marrow') && s.levels.l4?.foes) s.levels.l4.foes = s.levels.l4.foes.filter(q => q.m !== 'grummoch');
   const fallen = Object.keys(BOSSES).filter(k => fresh.includes(k));
   for (const k of fallen) {
     const [id, m] = BOSSES[k];
@@ -771,7 +773,9 @@ function catchUp(s, R, K, old) {
 /** Who no longer stands in a level that a party enters for the first time after it has been there in the pixel version. Called by `enter` in game.js. */
 export function standing(g, id, spawns) {
   const dead = m =>
-    (m === 'prior' && g.q('main') >= 3) || (m === 'grummoch' && g.flag('corvaneDead')) || (m === 'founder' && g.flag('founderDead'));
+    (m === 'prior' && g.q('main') >= 3) ||
+    (m === 'grummoch' && (g.flag('corvaneDead') || g.flag('marrowDead'))) ||
+    (m === 'founder' && g.flag('founderDead'));
   return id === 'l6' && g.flag('founderDead') ? [] : spawns.filter(s => !dead(s.m) && !(id === 'l5' && s.hold && g.flag('corvaneFought')));
 }
 /** Marks what lies on such a level and has been found in the other version. */

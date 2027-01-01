@@ -70,6 +70,7 @@ export const DONE = {
   prior: g => g.q('main') >= 3,
   corvane: g => g.flag('corvaneDead') || g.q('main') >= 6,
   founder: g => g.flag('founderDead') || g.q('main') >= 7,
+  marrow: g => g.flag('marrowDead'),
   edda: g => g.q('tam') >= 1,
   tam: g => g.q('tam') >= 2,
   ringback: g => g.q('tam') >= 3,

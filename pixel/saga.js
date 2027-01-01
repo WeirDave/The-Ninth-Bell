@@ -126,6 +126,9 @@ export function levelAt(S, d) {
 export function settled(S, L) {
   if (!S.journey) return;
   for (const t of L.things) if (t.event && S.kept?.used?.includes(t.event)) t.used = true;
+  // Nobody is left in the lair of Old Marrow once he has fallen, in whichever version that was.
+  const lair = S.flags.marrow && L.rooms.find(q => q.end && q.pack[0] === 'marrow');
+  if (lair) lair.cleared = true;
   const r = S.flags['boss' + L.depth] && L.rooms.find(q => q.kind === 'boss');
   if (!r) return;
   r.cleared = true;
@@ -770,7 +773,7 @@ const PLACES = {
 function foundAt(S, r, F) {
   const boss = r.pack.find(k => FOES[k].boss);
   if (boss) return `${FOES[boss].name} was guarding this.`;
-  if (r.end) return `The ${FOES[r.pack[0]].name} was guarding this.`;
+  if (r.end) return `${r.pack[0] === 'marrow' ? '' : 'The '}${FOES[r.pack[0]].name} was guarding this.`;
   if (r.kind === 'vault') return 'The guards were carrying something.';
   // Only somebody who lies here can have been carrying it: not those who ran away, or who lay down at the door.
   const killed = F.units.filter(u => u.side === 'foe' && u.dead && !u.fled).map(u => u.kind);
@@ -835,6 +838,8 @@ export function won(S, F) {
   S.rose = learnt(S, xp);
   S.stage = 'reward';
   if (r.kind === 'boss') S.flags['boss' + S.depth] = 1;
+  // There is only one of him, in both versions.
+  if (r.pack.includes('marrow')) S.flags.marrow = 1;
   const o = [];
   // What nobody can use goes to the first in line, who can sell it.
   const find = k => {

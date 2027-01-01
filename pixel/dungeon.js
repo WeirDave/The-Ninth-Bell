@@ -1665,7 +1665,8 @@ export function makeLevel(
   const met = [],
     floors = rooms.map((R, i) => {
       const { id, x, y, kind, doors, home } = R,
-        own = i === last ? finale : null;
+        // Where a boss holds the last room, the room with a name of its own is the vault.
+        own = R === (boss ? vault : rooms[last]) ? finale : null;
       if (home)
         return {
           id,
