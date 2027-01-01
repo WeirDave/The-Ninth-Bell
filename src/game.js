@@ -163,6 +163,8 @@ const LEARN = [
 ];
 // A fight is over once no enemy has been in sight for this many seconds. Any that are still hunting for the party are `lost` until they are seen again.
 const QUIET = 5;
+/** In front of Brother Anselm's infirmary in Vessen. */
+export const BEDSIDE = { x: 57.9, z: 33.8 };
 /** The middle of each leaf of an open door, where it stands beside the way through. */
 export const leavesAt = o =>
   [-1, 1].map(s => {
@@ -1353,6 +1355,7 @@ export class Game {
     this.struck = this.doorBy = this.atDoor = this.atLock = this.ambush = null;
     setDanger(0);
     this.ui.boss(null);
+    this.ui.before();
     this.levelId = id;
     const D = LEVELS[id];
     const L = (this.levels[id] ||= freshLevel(this.seed, id));
@@ -2265,6 +2268,8 @@ export class Game {
     if (a.st.slots.length) {
       const m = this.fillMemo(c, a.st),
         was = { ...c.ready };
+      // The places that are new are filled already. A spell that is chosen now may take one of them.
+      this.spare = Object.fromEntries(Object.entries(m).map(([k, n]) => [k, n - (c.memo[k] || 0)]));
       c.memo = m;
       for (const k in m) c.ready[k] = Math.max(was[k] || 0, m[k]);
       for (const k in m) if (B.length < 9 && !B.some(b => b.id === k) && !c.off?.includes(k)) B.push({ t: 'spell', id: k });
@@ -2384,7 +2389,8 @@ export class Game {
     const pots = this.pack.filter(i => i.base === 'potion' && (i.sub === 'heal' || i.sub === 'xheal')).reduce((s, i) => s + i.qty, 0);
     this.ui.closeAll(true);
     this.playing = true;
-    this.enter('town');
+    this.enter('town', BEDSIDE);
+    this.select(this.hero);
     if (pots < 4) {
       this.potion('heal', 4 - pots);
       this.log('Brother Anselm has left some healing potions beside your bed', 'good');
@@ -2393,6 +2399,7 @@ export class Game {
       `You wake in the infirmary. Half of your gold has been spent on healing oils${lose ? ', and you have lost 1 point of Constitution' : ''}`,
       'warn',
     );
+    if (this.tired()) this.log('The spells that were used are still gone. Rest at the inn to get them back', 'warn');
   }
   /** Outside the town, resting begins with a camp. `now` goes straight to sleep. */
   rest(now) {

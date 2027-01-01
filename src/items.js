@@ -86,6 +86,8 @@ export const BASES = {
   quest: { t: 'quest', n: 'Relic', price: 0 },
   gem: { t: 'gem', n: 'Gem', price: 100, stack: 1 },
 };
+/** What a healing potion restores in games with the numbers of the pixel version. The older ones keep 2d4+2. */
+export const HEALS = '2d4+6';
 export const POTIONS = {
   heal: { n: 'Potion of Healing', price: 60, color: '#b3202a', desc: 'This potion restores 2d4+2 hit points.' },
   xheal: { n: 'Potion of Strong Healing', price: 180, color: '#e0444a', desc: 'This potion restores 6d4+6 hit points.' },

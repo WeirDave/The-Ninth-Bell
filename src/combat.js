@@ -788,7 +788,6 @@ export const Combat = {
     const raw = t.paid ? 0 : Math.round(t.M.xp * (LEVELS[g.levelId].depth === 1 ? 1.7 : 1) * g.diff.xp * (1 + g.unrested())),
       xp = g.award(raw);
     if (t.M.boss) {
-      g.silenced(t);
       S.roar();
       g.fx.shake = 0.6;
       g.ui.boss(null);
@@ -803,6 +802,8 @@ export const Combat = {
     g.log(`${The(t)} is ${t.M.rank ? 'destroyed' : 'dead'}${xp ? `, and the party gains ${xp} experience` : ''}`, 'xp');
     g.gainXP(raw);
     g.fell(t, xp);
+    // Those whom a boss has called fall with him. The last of them can end the fight, so he has to be counted first.
+    if (t.M.boss) g.silenced(t);
     g.stats.kills++;
     g.dropLoot(t);
     g.remains(t);

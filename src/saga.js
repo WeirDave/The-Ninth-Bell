@@ -354,6 +354,7 @@ export function goalOf(g) {
         ? 'Go back down to the ninth bell, to the girl at the rope.'
         : "Find out the girl's name, or go back to the ninth bell and decide without it.";
     if (g.alone()) return 'Hire some help at the inn, then go down through the abbey door.';
+    if (g.tired()) return 'Spells or prayers are used up. Rest at the inn to get them back.';
     const free = V.deepest ? 0 : g.roomFor();
     if (free)
       return `${free > 1 ? 'Two more people' : 'One more person'} can come with you. Look who is for hire at the inn, or go through the abbey door.`;
@@ -372,8 +373,12 @@ export function goalOf(g) {
   if (at === 5) return 'Find Abbot Corvane, and ask him why the ninth bell rings.';
   if (f.prior)
     return at === 4
-      ? 'Find the way down to the Foundry. Something very large lives in front of it.'
-      : 'Go through the bronze door under the Ossuary, and down through the old mine to Abbot Corvane.';
+      ? g.flag('marrowDead')
+        ? 'Take the stairs down to the Foundry, and find Abbot Corvane.'
+        : 'Find the way down to the Foundry. Something very large lives in front of it.'
+      : at === 3
+        ? 'Find the stairs down to the Deep Cut. Abbot Corvane is in the Foundry below it.'
+        : 'Go through the bronze door under the Ossuary, and down through the old mine to Abbot Corvane.';
   return at === 2
     ? 'Find Prior Aldous, and take the key of the bronze door from him.'
     : at === 1

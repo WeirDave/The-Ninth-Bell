@@ -856,7 +856,8 @@ export class World {
     for (let i = 0; i < 4; i++) A(mat(0, 0.11 + i * 0.2, 0.12 - i * 0.22, 0, 0, 0, 1.5, 0.22 + i * 0.02, 0.3));
     A(
       mat(0, 1.6, -0.5, 0, 0, 0, 1.3, 1.9, 0.04),
-      ...(this.themeId === 'ossuary' ? ['#1a130c', [0, 1, 0, 0]] : ['#8fa8d8', [0, 1, 0.32, 0]]),
+      // Only the stairs up to Vessen lead out into the night air.
+      ...(this.map.id === 'l1' ? ['#8fa8d8', [0, 1, 0.32, 0]] : ['#1a130c', [0, 1, 0, 0]]),
     );
     for (const s of [-1, 1]) A(mat(s * 0.78, 1.2, -0.38, 0, 0, 0, 0.28, 2.4, 0.4));
     A(mat(0, 2.42, -0.38, 0, 0, 0, 1.9, 0.3, 0.44));

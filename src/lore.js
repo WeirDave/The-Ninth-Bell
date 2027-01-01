@@ -180,7 +180,7 @@ export const plural = (n, mk) => {
   if (l?.known && n === MONSTERS[mk].n) return l.known;
   return /sworn$/i.test(n)
     ? n
-    : /[^e]man$/.test(n)
+    : / Man$|[^eu]man$/.test(n)
       ? n.slice(0, -2) + 'en'
       : /y$/.test(n)
         ? n.slice(0, -1) + 'ies'
