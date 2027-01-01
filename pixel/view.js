@@ -2413,6 +2413,7 @@ const QUIET = [
   'Aided',
   'Great Strength',
   'Resists fire',
+  'Burning weapon',
   'Antidote',
   'Hammer',
   'Mirror Image',

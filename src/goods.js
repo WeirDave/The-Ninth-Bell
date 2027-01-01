@@ -9,6 +9,8 @@ import { isA } from '../pixel/classes.js';
 import { S } from './audio.js';
 import { Builder, mat, box, sph, cyl, loft, weaponParts } from './models.js';
 
+/** What a shop has had since a version of its list. An older list is made again. */
+const SINCE = { sage: 2, temple: 3 };
 export const Goods = {
   // ---- treasure ----
   dropAt(item, x, z, gold, exact) {
@@ -268,8 +270,9 @@ export const Goods = {
     if (k === 'speed') a.buff('haste', 30);
     if (k === 'invis') a.buff('invis', 60);
     if (k === 'fire') a.buff('fireres', 120);
+    if (k === 'oil') a.buff('oiled', 120);
     if (k === 'antidote') for (const b of ['poison', 'held', 'weak', 'slow']) a.unbuff(b);
-    this.log(`${a.name} drinks ${an(it.name)}`, 'good');
+    this.log(k === 'oil' ? `${a.name} rubs burning oil on a weapon` : `${a.name} drinks ${an(it.name)}`, 'good');
     this.ui.dirty = true;
     return true;
   },
@@ -479,7 +482,7 @@ export const Goods = {
   shopStock(k) {
     const D = Math.max(1, ...Object.keys(this.levels).map(l => LEVELS[l].depth));
     const s = this.shops[k];
-    if (s && s.d === D && (k !== 'sage' || s.v === 2)) return s.i;
+    if (s && s.d === D && (s.v || 0) >= (SINCE[k] || 0)) return s.i;
     const r = rnd;
     let i;
     if (k === 'smith') {
@@ -552,6 +555,7 @@ export const Goods = {
         potion('fire', 3),
         potion('speed', 2),
         potion('giant', 2),
+        ...(D > 2 ? [potion('oil', 4)] : []),
       ];
     else {
       i = [scroll('identify', SPELLS, 12), scroll('recall', SPELLS, 8)];
@@ -560,7 +564,7 @@ export const Goods = {
           i.push(scroll(s, SPELLS));
       if (D > 1) i.push(potion('invis', 2));
     }
-    this.shops[k] = { d: D, i, v: 2 };
+    this.shops[k] = { d: D, i, v: 3 };
     return i;
   },
   /** By the rules of the pixel version, Bastien asks everybody the same, whatever Vessen thinks. */

@@ -155,7 +155,23 @@ export const HERE = {
 };
 const dice = ([n, s, p]) => `${n}d${s}${p ? '+' + p : ''}`;
 /** What foes.js says that an enemy does, and combat.js here knows how to do. */
-const DOES = ['swarm', 'pall', 'shove', 'slow', 'sing', 'mend', 'knit', 'thin', 'burst', 'ignites', 'fells', 'haul', 'breath', 'engulf'];
+const DOES = [
+  'swarm',
+  'pall',
+  'shove',
+  'slow',
+  'sing',
+  'mend',
+  'sear',
+  'knit',
+  'thin',
+  'burst',
+  'ignites',
+  'fells',
+  'haul',
+  'breath',
+  'engulf',
+];
 const from = (k, o = {}) => {
   const F = FOES[k];
   const own = Object.fromEntries(DOES.filter(q => F[q]).map(q => [q, F[q]]));

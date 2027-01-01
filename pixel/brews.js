@@ -66,6 +66,19 @@ export const BREWS = {
     d: 'Fire does only half its damage until the end of the fight.',
     says: 'Fire does only half its damage to whoever drinks it, until the end of a fight.',
   }),
+  // Not a drink, but it goes the same way. It is only sold, so the dice for what is found fall as they did.
+  flameoil: drink({
+    n: 'Flask of Burning Oil',
+    many: 'Flasks of Burning Oil',
+    brief: 'Burning Oil',
+    price: 45,
+    there: 'oil',
+    hue: '#ff9a3c',
+    from: 3,
+    gives: 'oiled',
+    d: 'Until the end of the fight, the weapon of whoever gets it burns for 1d4 more. Burned wounds do not close.',
+    says: 'Until the end of a fight, a weapon burns for 1 to 4 more with every hit. Trolls and their like cannot close a burned wound.',
+  }),
 };
 const whole = n => (Number.isFinite(n) && n > 0 ? Math.min(1e6, Math.floor(n)) : 0);
 /** The potions out of something that may come from anywhere, as { kind: how many }, without those that there are none of. */
@@ -116,7 +129,9 @@ export const aBrew = k => `${/^[AEIOU]/.test(BREWS[k].n) ? 'an' : 'a'} ${BREWS[k
 /** The potions of `got` in words, as a list. */
 export const wordsOf = got => [
   ...(got.potions ? [got.potions > 1 ? `${got.potions} healing potions` : 'a healing potion'] : []),
-  ...Object.entries(brewsIn(got.brews)).map(([k, n]) => (n > 1 ? `${n} ${BREWS[k].n.replace(/^(Potion|Antidote)/, '$1s')}` : aBrew(k))),
+  ...Object.entries(brewsIn(got.brews)).map(([k, n]) =>
+    n > 1 ? `${n} ${BREWS[k].many || BREWS[k].n.replace(/^(Potion|Antidote)/, '$1s')}` : aBrew(k),
+  ),
 ];
 /** How many bottles `got` has, of all kinds. */
 export const countOf = got => Object.values(brewsIn(got.brews)).reduce((n, q) => n + q, whole(got.potions));

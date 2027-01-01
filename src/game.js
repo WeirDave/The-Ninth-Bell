@@ -2281,6 +2281,7 @@ export class Game {
       this.log('Tam Harrow lays down his spade, and is still', 'dim');
       if (this.q('tam') === 0) this.quest('tam', 1);
     }
+    if (t.mk === 'grummoch') this.set('marrowDead', 1);
     if (t.mk === 'corvane') {
       this.set('corvaneDead', 1);
       this.quest('main', 6);

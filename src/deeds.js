@@ -35,10 +35,10 @@ export const Deeds = {
     a.beats = (a.beats || 0) + 1;
     if (M.mend) {
       if (!a.seared && a.hp < a.maxhp) {
-        this.heal(a, M.mend);
+        this.heal(a, M.mend < 1 ? Math.round(M.mend * a.maxhp) : M.mend);
         this.discover(a, 'mend');
       }
-      a.seared = 0;
+      a.seared = Math.max(0, (a.seared || 0) - 1);
     }
     if (!able(a)) return;
     if (M.knit && !this.hushed(a)) {

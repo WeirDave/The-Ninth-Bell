@@ -365,6 +365,7 @@ export const EFFECT = {
   beads: ['Under the beads', 'Is harder to hit until the end of the fight.'],
   protection: ['Protected', 'Is harder to hit, and resists magic better.'],
   fireres: ['Fire resistance', 'Takes half damage from fire.'],
+  oiled: ['Burning weapon', 'Every hit burns as well, and a burned wound does not close.'],
   freeact: ['Unbound', 'Cannot be held, webbed or paralysed.'],
   challenge: ['Challenge', 'Enemies attack this person first, but find them harder to hit.'],
   holy: ['Holy ground', 'Is harder to hit, and heals slowly.'],

@@ -367,7 +367,6 @@ export const NPCS = {
         on: { whose: g => g.quest('ysolde', 1), how: g => g.quest('ysolde', 1) },
         more: [
           ['The girl was called Ysolde Morrow.', 'name', { if: g => g.flag('ended') && g.q('ysolde') === 2 }],
-          ['What can you tell me about trolls?', 'troll', { if: g => g.q('main') >= 3 }],
           ['Why does iron pass through some of the dead?', 'silver', { if: g => g.q('main') >= 2 }],
         ],
       },
@@ -385,10 +384,6 @@ export const NPCS = {
           t: `She takes down the old burial book and opens a bottle of ink. She strikes out a number that was written three hundred years ago, and above it, in a steady hand, she writes the name Ysolde Morrow.\n\n"There," she says, and she blows on the ink until it is dry. "It is three hundred years late, but it is in the right place."`,
           do: g => note(g, 'written'),
           o: [['That is where it belongs.', null]],
-        },
-        troll: {
-          t: `Their wounds heal almost as fast as you can make them. People believe that they've killed a troll, and they turn their backs on it. Then it gets up again and kills them.\n\nOnly fire or acid will stop the flesh from growing back. If you have no magic, take a weapon that burns. If you don't have one of those either, I'd advise you to go around.`,
-          o: [['That is useful to know.', 'start']],
         },
         silver: {
           t: g =>

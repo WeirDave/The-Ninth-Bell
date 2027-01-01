@@ -664,3 +664,15 @@ test('the same dice bring the same people to the inn, and the same scores to a h
       }
   }
 });
+
+test('Miss CJ knows what to do about trolls in both versions, once the party has been to the third level', () => {
+  const g = setup();
+  talk(g, 'perpetua');
+  assert.ok(!g.ui.at.o.some(o => /heals as fast/.test(label(g, o))));
+  g.ui.at = null;
+  g.deepest = () => 3;
+  talk(g, 'perpetua');
+  pick(g, /heals as fast/);
+  assert.match(g.ui.at.t, /fire or acid/);
+  assert.match(g.ui.at.t, /burning oil/);
+});

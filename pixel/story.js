@@ -1112,6 +1112,7 @@ export const TALK = {
           { n: 'What do the old books say about a bell?', to: 'rec', if: { not: 'name' } },
           { n: 'Who would take the tongues out of eight bells?', to: 'loud', if: { flag: 'prior', not: 'corvane' } },
           { n: 'What do the dead want from us?', to: 'want', if: { not: 'corvane' } },
+          { n: 'What heals as fast as we can hurt it?', to: 'troll', if: { depth: 3 } },
           { n: "She is Halvard Morrow's child. How can we learn her name?", to: 'how', if: { flag: 'corvane', not: 'name' } },
           {
             n: 'Pay 30 gold for a lesson: one more cast of every spell.',
@@ -1124,6 +1125,10 @@ export const TALK = {
           },
           { n: 'Good evening, Miss CJ.', to: null, later: 1 },
         ],
+      },
+      troll: {
+        t: `"That will be a troll," says Miss CJ. "Their wounds close almost as fast as you can make them, and the oldest of them are the worst. Only fire or acid stops it. A mage can see to that. If you have none, rub burning oil on a blade. They sell it here in the town, next to the potions."`,
+        o: [{ n: 'We will bring fire.', to: 'a' }],
       },
       step: {
         t: `"I am glad to hear it," says Miss CJ. "The last party left a jawbone on my step. In the morning it was gone. I hope that its owner came to fetch it."`,

@@ -142,9 +142,9 @@ const ODD = {
 };
 /** Who goes about together on this level: some of a group of the pixel version, with the first of it always among them. */
 export function band(r, depth) {
-  // There is only one Pack-Mother here, and only one Old Marrow, and each has a cave of their own. The Foundry is a single level, with everybody who is met on either of its two in
+  // There is only one Pack-Mother here, and she has a cave of her own. The Foundry is a single level, with everybody who is met on either of its two in
   // the pixel version.
-  const all = themesFor(depth === 5 ? 6 : depth).filter(T => !T.includes('gnollchief') && !T.includes('marrow')),
+  const all = themesFor(depth === 5 ? 6 : depth).filter(T => !T.includes('gnollchief')),
     wild = depth > 2 && depth < 5 && r.next() < LIVING,
     T = r.pick(all.filter(T => isWild(T[0]) === wild)),
     [first, ...rest] = T,

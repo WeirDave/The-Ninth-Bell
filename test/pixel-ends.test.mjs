@@ -121,7 +121,7 @@ test('a level that was made by an older version stays as it is, and the party st
   assert.equal(JSON.stringify(T.levels[1]), was);
 });
 
-test('levels 1, 3 and 5 end with a room of their own, and the others with a boss', () => {
+test('levels 1, 3 and 5 end with a room of their own, the others with a boss, and Old Marrow has his lair on level 4', () => {
   const plans = new Set();
   for (let i = 0; i < 40; i++)
     for (let d = 1; d <= 6; d++) {
@@ -133,6 +133,9 @@ test('levels 1, 3 and 5 end with a room of their own, and the others with a boss
         assert.equal(L.rooms.filter(r => r.kind === 'boss').length, 1);
         continue;
       }
+      // His lair is not before the stairs, and nobody else like him is on the level.
+      assert.equal(L.rooms.filter(r => r.kind === 'boss').length, d === 4 ? 1 : 0);
+      assert.equal(L.rooms.filter(r => r.pack.includes('marrow')).length, d === 4 ? 1 : 0);
       assert.equal(E.length, 1);
       const [r] = E;
       assert.equal(r.end, d);
@@ -142,8 +145,9 @@ test('levels 1, 3 and 5 end with a room of their own, and the others with a boss
       assert.equal(r.goal, 'slay');
       assert.equal(r.floor.plan, own.plan);
       plans.add(r.floor.plan);
-      assert.ok(!byHall(L).includes(r), 'never the first fight: another room lies before it');
-      for (const q of L.rooms) if (q !== r && q.goal) assert.ok(worth(q.pack) <= worth(r.pack), 'nobody on its level is harder');
+      if (d !== 4) assert.ok(!byHall(L).includes(r), 'never the first fight: another room lies before it');
+      for (const q of L.rooms)
+        if (q !== r && q.goal && q.kind !== 'boss') assert.ok(worth(q.pack) <= worth(r.pack), 'nobody on its level is harder');
     }
   assert.equal(plans.size, Object.keys(PLANS).length);
   makeLevel(base, 1).rooms.at(-1).pack.push('x');
@@ -175,7 +179,7 @@ test('such a room always offers three finds, and each goes to somebody who can u
     ['mage', 'mage', 'mage'],
     ['fighter', 'thief', 'cleric', 'mage'],
   ].entries())
-    for (const d of [1, 3, 5]) {
+    for (const d of [1, 3, 4, 5]) {
       const { S } = below(party, d, base + i);
       const r = S.levels[d].rooms.find(q => q.end);
       Saga.meetRoom(S, r.id, 0);
@@ -195,7 +199,8 @@ test('such a room always offers three finds, and each goes to somebody who can u
           ),
         );
       for (const o of L.filter(q => q.idle)) assert.ok(!S.party.some(m => Saga.fits(o.id, m)));
-      assert.equal(S.haul.where, `The ${FOES[r.pack[0]].name} was guarding this.`);
+      assert.equal(S.haul.where, d === 4 ? 'Old Marrow was guarding this.' : `The ${FOES[r.pack[0]].name} was guarding this.`);
+      assert.equal(!!S.flags.marrow, d === 4);
     }
 });
 
@@ -239,8 +244,8 @@ test('their words fit the screen before the fight, and are shown there', () => {
     assert.ok(E.pack.length <= 8, 'the heads leave room for the name');
     const { S, G } = below(['fighter', 'cleric'], +d);
     const r = S.levels[d].rooms.find(q => q.end);
-    // A mage has read on the door which room it is.
-    r.tries = [{ k: 'marks', ok: true }];
+    // A mage has read on the door which room it is. Anybody can see whose lair it is.
+    if (+d !== 4) r.tries = [{ k: 'marks', ok: true }];
     Saga.meetRoom(S, r.id, 0);
     settle(S, rnd(1));
     assert.equal(S.stage, 'prep');

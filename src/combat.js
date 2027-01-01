@@ -470,6 +470,8 @@ export const Combat = {
               { spider: '#2f3a16', spiderling: '#2f3a16', troll: '#23380f', grummoch: '#23380f' }[t.mk],
             );
     g.damage(t, n, { src: a, crit: crit || back, melee: !ranged });
+    // On a weapon that burns already, the oil does nothing.
+    if (a.ch && a.buffs.oiled && !it?.props?.fire && !t.dead) g.damage(t, roll('1d4'), { src: a, type: 'fire' });
     if (a.ch && it?.props && !t.dead) {
       const pr = it.props;
       if (pr.fire) g.damage(t, roll(pr.fire), { src: a, type: 'fire' });
@@ -680,7 +682,7 @@ export const Combat = {
     }
     if (t.M?.regen) t.blood ??= g.rt;
     if ((ty === 'fire' || ty === 'acid') && t.M?.regen) t.burnt = 9;
-    if (ty === 'fire' || ty === 'acid') t.seared = 1;
+    if (ty === 'fire' || ty === 'acid') t.seared = t.M?.sear || 1;
     if (g.drill && t.ch) n = g.drillBlow(n);
     n = Math.max(1, Math.round(n));
     if (g.unharmed(t, n, o)) return 0;

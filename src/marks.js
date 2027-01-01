@@ -1,7 +1,8 @@
 // How Prior Aldous, Abbot Corvane and Halvard Morrow fight by the rules of the pixel version: each marks the floor in one turn, and it bursts in his next. Each has
 // two ways to do it, and the game decides which. At half of his strength he changes it. What the marks are called, and what is said, is in pixel/foes.js.
 // In a fight that flows freely, a turn is a round, and everybody has a little longer to get away.
-import { bossPack, OTHER, ROUSED, themesFor } from '../pixel/foes.js';
+import { bossPack, OTHER, ROUSED } from '../pixel/foes.js';
+import { END_ROOMS } from '../pixel/endrooms.js';
 import { edgeOf } from '../pixel/danger.js';
 import { S } from './audio.js';
 import { ROUND, The } from './combat.js';
@@ -55,7 +56,7 @@ export const Marks = {
     this.set('rally_' + a.mk, 1);
     if (a.mk === 'founder' && this.flag('founderShaken')) return;
     const near = this.foes.filter(f => f !== a && !f.dead && dist(f, a) < 12).map(f => f.mk);
-    const pack = beast ? themesFor(4).find(T => T[0] === 'marrow') : bossPack(SAME[a.mk][1], this.kitOf(a));
+    const pack = beast ? END_ROOMS[4].pack : bossPack(SAME[a.mk][1], this.kitOf(a));
     for (const k of pack.slice(1)) {
       const m = HERE[k] || k,
         i = near.indexOf(m);

@@ -761,12 +761,14 @@ test('Old Marrow strikes twice, knocks people down and heals, and does nothing e
   a.hp = Math.round(a.maxhp * 0.2);
   for (let i = 0; i < 400; i++) assert.ok(!g.bossTactic(a, h, 2, true, 0.1));
   assert.ok(!a.frenzy);
+  const share = Math.round(a.maxhp * FOES.marrow.mend);
+  g.deeds(a, ROUND);
+  g.damage(a, 1, { src: h, type: 'fire' });
   const hp = a.hp;
+  for (let i = 0; i < FOES.marrow.sear; i++) g.deeds(a, ROUND);
+  assert.equal(a.hp, hp, 'a burn keeps his wounds open for three rounds');
   g.deeds(a, ROUND);
-  assert.equal(a.hp, hp + FOES.marrow.mend);
-  a.seared = 1;
-  g.deeds(a, ROUND);
-  assert.equal(a.hp, hp + FOES.marrow.mend, 'fire and acid stop it for a round');
+  assert.equal(a.hp, hp + share, 'and then he heals a share of his hit points');
   g.rally(a);
   g.rally(a);
   assert.deepEqual(
@@ -776,4 +778,28 @@ test('Old Marrow strikes twice, knocks people down and heals, and does nothing e
   );
   const old = ring('standard', [['grummoch', 1.5, 0]]);
   assert.equal(old.g.stages(old.F[0]).length, 1);
+});
+test('burning oil makes every hit burn, and the temple has it from the third level on', () => {
+  const { g, h, F } = ring('ordinary', [['grummoch', 1.5, 0]]),
+    [a] = F;
+  assert.ok(!g.shopStock('temple').some(i => i.sub === 'oil'));
+  g.pack.push(I.potion('oil', 1));
+  assert.ok(g.usePotion('oil', h));
+  assert.ok(h.buffs.oiled && !g.pack.some(i => i.sub === 'oil'));
+  const fire = [],
+    damage = g.damage;
+  g.damage = function (t, n, o) {
+    if (o?.type === 'fire') fire.push(n);
+    return damage.call(this, t, n, o);
+  };
+  for (let i = 0; i < 80; i++) {
+    a.hp = a.maxhp = 999;
+    g.strike(h, a);
+  }
+  assert.ok(fire.length > 10 && fire.every(n => n >= 1 && n <= 4), String(fire));
+  assert.equal(a.seared, FOES.marrow.sear);
+  // A list from before the oil is made again.
+  g.levels.l3 = { foes: [], items: [] };
+  g.shops.temple = { d: 3, i: [], v: 2 };
+  assert.ok(g.shopStock('temple').some(i => i.sub === 'oil'));
 });
