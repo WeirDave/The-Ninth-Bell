@@ -242,7 +242,7 @@ test('the first two levels have the groups of the pixel version, and its porter 
         T = themesFor(depth).map(t => t.map(k => HERE[k] || k)),
         m = M.generate(id, s * 991, MS.STRENGTH.ordinary),
         packs = {};
-      for (const q of m.spawns) if (q.pack) (packs[q.pack] ||= []).push(q.m);
+      for (const q of m.spawns) if (q.pack && !q.odd) (packs[q.pack] ||= []).push(q.m);
       const L = Object.values(packs);
       assert.ok(L.length > 5, `${id} ${s}: ${L.length} groups`);
       for (const p of L) {
@@ -311,6 +311,8 @@ test('a blow of the porter pushes, and a dead monk holds on to people', () => {
       ['monk', 0, 1.2],
     ]),
     [d, m] = F;
+  // Nobody stands where the hero is pushed to.
+  for (const p of [...g.party, ...g.npcs]) if (p !== h) p.z += 20;
   h.hp = h.maxhp = 500;
   const x = h.x,
     quick = g.speed(h);
@@ -333,7 +335,7 @@ test('a blow of the porter pushes, and a dead monk holds on to people', () => {
 test('a first level that somebody has already been to goes on giving the experience that it gave', () => {
   const g = game('ordinary');
   g.enter('l1');
-  assert.equal(g.levels.l1.v, 11);
+  assert.equal(g.levels.l1.v, 12);
   assert.equal(g.award(1000), 40);
   g.levels.l1.v = 8;
   assert.equal(g.award(1000), 72);
@@ -348,7 +350,7 @@ test('the mines have the groups of the pixel version, and more of the living tha
     for (const id of ['l3', 'l4']) {
       const T = themesFor(D.LEVELS[id].depth).map(t => t.map(k => HERE[k] || k)),
         packs = {};
-      for (const q of M.generate(id, s * 991, MS.STRENGTH.ordinary).spawns) if (q.pack) (packs[q.pack] ||= []).push(q.m);
+      for (const q of M.generate(id, s * 991, MS.STRENGTH.ordinary).spawns) if (q.pack && !q.odd) (packs[q.pack] ||= []).push(q.m);
       for (const p of Object.values(packs)) {
         for (const k of p) met.add(k);
         assert.ok(
@@ -441,7 +443,7 @@ test('levels three and four that somebody has been to give the experience that t
   const g = game('ordinary');
   for (const id of ['l3', 'l4']) {
     g.enter(id);
-    assert.equal(g.levels[id].v, 11);
+    assert.equal(g.levels[id].v, 12);
     g.levels[id].v = 9;
     assert.equal(g.award(100000), { l3: 5000, l4: 1700 }[id]);
   }
@@ -453,7 +455,7 @@ test('the Foundry has the groups that the pixel version has on its last two leve
     T = themesFor(6).map(t => t.map(k => HERE[k] || k));
   for (let s = 1; s < 60; s++) {
     const packs = {};
-    for (const q of M.generate('l5', s * 991, MS.STRENGTH.ordinary).spawns) if (q.pack) (packs[q.pack] ||= []).push(q.m);
+    for (const q of M.generate('l5', s * 991, MS.STRENGTH.ordinary).spawns) if (q.pack && !q.odd) (packs[q.pack] ||= []).push(q.m);
     for (const p of Object.values(packs)) {
       for (const k of p) met.add(k);
       assert.ok(
@@ -470,7 +472,7 @@ test('the Foundry has the groups that the pixel version has on its last two leve
 test('a Foundry that somebody has been to gives the experience that it gave', () => {
   const g = game('ordinary');
   g.enter('l5');
-  assert.equal(g.levels.l5.v, 11);
+  assert.equal(g.levels.l5.v, 12);
   g.levels.l5.v = 10;
   assert.equal(g.award(100000), 1610);
 });
@@ -538,4 +540,213 @@ test('by the older rules nothing of this happens', () => {
   g.svt = () => false;
   g.riders(F[0], h, 1);
   assert.ok(!h.buffs.ablaze);
+});
+
+// ---------- the three who mark the floor
+const boss = (k, kit, away = 4) => {
+  const q = ring('ordinary', [[k, 0, 0]]),
+    [a] = q.F,
+    { g } = q;
+  g.kitOf = () => kit;
+  g.world.los = () => true;
+  a.x += away;
+  g.turns = { left: 5 };
+  g.party.forEach((p, i) => {
+    p.hp = 9000;
+    p.x = q.h.x;
+    p.z = q.h.z + i * 0.9;
+  });
+  return { ...q, a };
+};
+test('a boss marks the floor in one turn, and it bursts in his next', () => {
+  for (const [k, kit, n] of [
+    ['prior', 0, 1],
+    ['prior', 1, 2],
+    ['corvane', 0, 1],
+    ['corvane', 1, 3],
+    ['founder', 0, 1],
+    ['founder', 1, 1],
+  ]) {
+    const { g, a } = boss(k, kit, k === 'founder' ? 3 : 4),
+      hurt = [];
+    g.damage = p => hurt.push(p);
+    g.marking(a, ROUND);
+    assert.equal(g.danger.length, n, k + kit);
+    assert.equal(hurt.length, 0);
+    const on = g.party.filter(p => g.danger.some(q => g.inDanger(q, p.x, p.z, 0)));
+    assert.ok(on.length, k + kit);
+    const [out] = on;
+    out.x += 40;
+    g.marking(a, ROUND);
+    assert.deepEqual(hurt, on.slice(1), 'whoever has left is not hurt');
+    assert.equal(g.danger.length, 0);
+    g.marking(a, ROUND);
+    assert.ok(g.danger.length, 'every second turn');
+  }
+});
+test('at half of his strength a boss marks the floor in another way', () => {
+  for (const [k, kit, n] of [
+    ['prior', 0, 2],
+    ['prior', 1, 4],
+    ['corvane', 0, 2],
+  ]) {
+    const { g, a } = boss(k, kit);
+    g.party[2].z += 6;
+    g.vanishes = () => {};
+    a.hp = a.maxhp / 2;
+    g.marking(a, ROUND);
+    assert.equal(a.phase, 1);
+    assert.equal(g.stageOf(a), 2);
+    assert.equal(g.danger.length, n, k + kit);
+    if (k === 'prior') assert.equal(a.M.apr, 1);
+    else assert.ok(!a.M.call);
+  }
+  const { g, a } = boss('founder', 0, 3);
+  a.hp = a.maxhp / 2;
+  const inner = [];
+  for (let i = 0; i < 4; i++) {
+    g.marking(a, ROUND);
+    if (g.danger.length) inner.push(!g.danger[0].in);
+  }
+  assert.deepEqual(inner, [true, false], 'the middle and the ring by turns');
+  const q = boss('prior', 0);
+  q.g.set('priorName', 1);
+  q.a.hp = 1;
+  q.g.marking(q.a, ROUND);
+  assert.equal(q.a.phase, 0, 'not if he has heard his own name');
+});
+test('a boss has his helpers once, and those who rose from his bell fall with him', () => {
+  const { g, h, a } = boss('corvane', 0);
+  g.freeNear = (x, z) => ({ x, z });
+  g.rally(a);
+  const kinds = () => g.foes.filter(f => f !== a && !f.dead).map(f => f.mk);
+  assert.deepEqual(kinds().sort(), ['chorister', 'gravehound', 'tallow', 'wight']);
+  g.rally(a);
+  assert.equal(kinds().length, 4);
+  for (let i = 0; i < 3; i++) g.deeds(a, ROUND);
+  assert.ok(kinds().includes('skeleton'));
+  assert.ok(g.danger.length);
+  g.turns = null;
+  g.kill(a, h);
+  assert.equal(kinds().length, 4);
+  assert.equal(g.danger.length, 0);
+});
+test('what is drawn on the floor is where it bursts', () => {
+  const { g } = ring('ordinary', []),
+    shapes = [{ r: 2 }, { r: 4, in: 1.7 }, { r: 0.9, len: 12, dx: 0.6, dz: 0.8 }, { r: 0.55, len: 7, dx: 1, dz: 0 }];
+  for (const half of [
+    [1, 0],
+    [0, 1],
+    [-0.6, 0.8],
+    [0.6, -0.8],
+  ])
+    shapes.push({ r: 4.3, half });
+  for (const { r, ...o } of shapes) {
+    const q = g.telegraph(20, 30, r, Infinity, o),
+      m = q.vis.obj,
+      P = m.geometry.attributes.position;
+    m.updateMatrixWorld(true);
+    let mid = [0, 0];
+    for (let i = 0; i < P.count; i++) {
+      const v = m.position.clone().fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld);
+      assert.ok(g.inDanger(q, v.x, v.z, 0.01), JSON.stringify(q.half || o));
+      mid = [mid[0] + v.x / P.count, mid[1] + v.z / P.count];
+    }
+    if (o.half) assert.ok(!g.inDanger(q, 40 - mid[0], 60 - mid[1], 0), 'and not on the other side');
+  }
+});
+// ---------- the rooms with rules of their own
+const visited = (id, cls = 'mage') => {
+  const g = game('ordinary', cls);
+  g.enter(id);
+  const o = g.world.map.odd;
+  for (const f of [...g.foes])
+    if (!['friar', 'bard', 'copy'].includes(f.mk)) {
+      f.dispose();
+      g.foes.splice(g.foes.indexOf(f), 1);
+    }
+  return { g, o, h: g.hero, mid: { x: o.x + o.w / 2, z: o.z + o.h / 2 } };
+};
+test('in the Quiet Room, nobody can cast, pray, sing or heal', () => {
+  const { g, h, mid } = visited('l1');
+  assert.deepEqual(g.foes.map(f => f.mk).sort(), ['bard', 'bard', 'friar', 'friar']);
+  const k = Object.keys(h.ch.ready).find(k => h.ch.ready[k] > 0);
+  assert.ok(g.casts(h, k) > 0 && g.cantrips(h).length);
+  Object.assign(h, mid);
+  assert.equal(g.casts(h, k), 0);
+  assert.deepEqual(g.cantrips(h), []);
+  assert.equal(g.cast(h, k, { target: g.foes[0], x: g.foes[0].x, z: g.foes[0].z }), false);
+  assert.ok(h.ch.ready[k] > 0, 'and nothing is lost by trying');
+  assert.ok(g.unsaid(h, 'turn') && !g.unsaid(h, 'knock'));
+  assert.equal(g.skill(h, 'turn'), false);
+  const [a, b] = ['friar', 'bard'].map(k => g.foes.find(f => f.mk === k));
+  for (const f of g.foes) Object.assign(f, mid, { alert: true });
+  b.hp = 1;
+  g.deeds(a, ROUND);
+  assert.equal(b.hp, 1);
+  assert.equal(g.sung(a), 0);
+  const said = [];
+  g.toast = (...s) => said.push(s[0]);
+  g.oddTick();
+  g.oddTick();
+  assert.deepEqual(said, ['The Quiet Room']);
+});
+test('the Mirror Room has one copy of everybody in the party, with their numbers', () => {
+  const { g } = visited('l2');
+  assert.equal(g.foes.length, g.party.length);
+  g.party.forEach(p => {
+    const f = g.foes.find(f => f.copy === (p.cid || 'hero'));
+    assert.equal(f.name, `Undead ${p.name}`);
+    assert.equal(g.nameOf(f), f.name);
+    assert.deepEqual([f.maxhp, f.M.ac, f.M.thac0], [p.maxhp, p.st.ac, p.st.thac0 - p.st.hit]);
+    assert.equal(f.M.range > 0, p.ch.cls === 'mage' || !!p.st.w.range);
+    g.alertPack(f);
+    assert.equal(f.maxhp, p.maxhp, 'and no more when the fight begins');
+  });
+  // Somebody falls, and one of the copies is wounded. After loading, everything is as it was.
+  const names = () =>
+    g.foes
+      .filter(f => f.mk === 'copy')
+      .map(f => f.name)
+      .sort();
+  const was = names(),
+    hurt = g.foes[1];
+  hurt.hp = 3;
+  g.party[1].dead = true;
+  g.reflect();
+  assert.deepEqual(names(), was);
+  g.capture();
+  g.enter('l2');
+  assert.deepEqual(names(), was);
+  const again = g.foes.find(f => f.name === hurt.name);
+  assert.deepEqual([again.hp, again.maxhp, again.M.ac], [3, hurt.maxhp, hurt.M.ac]);
+});
+test('older levels and older rules have no such rooms', () => {
+  for (const id of ['l1', 'l2']) {
+    assert.ok(M.generate(id, 991, MS.STRENGTH.ordinary).odd);
+    assert.ok(!M.generate(id, 991, MS.STRENGTH.ordinary, 11).odd);
+    assert.ok(!M.generate(id, 991, D.DIFF.standard).odd);
+    for (let s = 1; s < 25; s++) {
+      const m = M.generate(id, s * 331, MS.STRENGTH.ordinary);
+      assert.equal(m.spawns.filter(q => q.odd).length, 4);
+    }
+  }
+});
+test('the Clear Jelly strikes everybody around it', () => {
+  const { g, F } = ring('ordinary', [['jelly', 1, 0]]),
+    [a] = F,
+    hit = new Set();
+  g.party.forEach((p, i) => {
+    p.x = a.x + [1, -1, 0][i] * 1.2;
+    p.z = a.z + [0, 0, 1][i] * 1.2;
+  });
+  g.strike = (q, t) => hit.add(t);
+  a.cd = 0;
+  g.tryAttack(a, g.hero);
+  for (let i = 0; i < 60 && a.act; i++) g.tickActor(a, 0.05, 0);
+  assert.equal(hit.size, 3);
+});
+test('by the older rules the bosses fight as they did', () => {
+  const { g, F } = ring('standard', [['prior', 3, 0]]);
+  assert.ok(!g.marker(F[0]) && F[0].M.summon === 'ghoul' && g.stages(F[0]).length === 2);
 });

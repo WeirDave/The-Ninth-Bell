@@ -261,6 +261,8 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 | `orders.js` | Orders to the party |
 | `tactics.js` | Boss fights and enemy tactics |
 | `deeds.js` | What enemies do besides striking, such as a song, a bell for more of the dead or a burst of fire |
+| `marks.js` | How the Prior, the Abbot and the founder fight: marks on the floor, the change at half strength, and who comes to help them. The numbers are those of the pixel version |
+| `oddrooms.js` | The Quiet Room and the Mirror Room |
 | `champions.js` | Named enemies, lamp oil and the smith's improvements |
 | `renown.js` | The standing in Vessen, and the bounties |
 | `learned.js` | Lore |
@@ -295,6 +297,7 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 | `sculpt.js` | The tools that bodies, cloth and hair are shaped with |
 | `beast.js` | Monsters |
 | `risen.js` | The dead of the Ossuary, and the Sexton |
+| `brothers.js` | The friars of the Quiet Room |
 | `smelted.js` | Those of the Foundry: its workers, living and dead, and what is made of slag and fire |
 | `stance.js` | The way people and monsters stand and strike |
 | `builder.js` | The tools that every model and piece of scenery is made with |

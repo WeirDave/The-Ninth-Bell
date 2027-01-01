@@ -63,6 +63,22 @@ export const LORE = {
     known: 'Ringers of the Ninth',
     d: 'A priest of the ninth bell, who fights with spells from a distance.',
   },
+  jelly: {
+    see: 'Block of Clear Water',
+    pl: 'Blocks of Clear Water',
+    d: 'It lived at the bottom of the cistern, where there was nothing to eat but what fell in.',
+  },
+  friar: {
+    see: 'Dead Man with a Book',
+    pl: 'Dead Men with Books',
+    d: 'He was a cleric, and he kept the library. The book is the heaviest that they had.',
+  },
+  bard: {
+    see: 'Dead Man with a Lute',
+    pl: 'Dead Men with Lutes',
+    d: 'He sang to the monks while they read. In this room, nobody can hear him.',
+  },
+  copy: { d: 'One of you, out of the mirrors. It knows everything that you know, and it has been dead for a long time.' },
   cinder: {
     see: 'Walking Ember',
     d: 'A lump of slag with a fire in it. It wants to be put out, and it does not mind who stands beside it then.',
@@ -128,6 +144,7 @@ export const TRAITS = {
   burst: 'It bursts when it dies, and burns everybody close by.',
   ignites: 'Its attacks set people on fire.',
   fells: 'Its blows can knock people down.',
+  engulf: 'It strikes everybody who stands close to it.',
   haul: 'It pulls whoever it hits towards it.',
   thin: 'Arrows and stones do half damage to it.',
   rank: 'It is undead. Clerics and paladins can turn it, and sleep spells do nothing.',

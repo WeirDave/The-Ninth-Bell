@@ -483,7 +483,7 @@ export const Feats = {
   /** The skills from these talents that a companion uses without being told. True if they have begun one. */
   allyFeat(a, foes) {
     const g = this,
-      ok = k => knows(a.ch, k) && !(a[k + 'Cd'] > 0) && !a.ch.abilUsed?.[k],
+      ok = k => !g.unsaid(a, k) && knows(a.ch, k) && !(a[k + 'Cd'] > 0) && !a.ch.abilUsed?.[k],
       seen = foes.filter(f => !f.dead && g.world.los(a, f)),
       thick = (r, far) =>
         seen

@@ -155,13 +155,12 @@ export const HERE = {
 };
 const dice = ([n, s, p]) => `${n}d${s}${p ? '+' + p : ''}`;
 /** What foes.js says that an enemy does, and combat.js here knows how to do. */
-const DOES = ['swarm', 'pall', 'shove', 'slow', 'sing', 'mend', 'knit', 'thin', 'burst', 'ignites', 'fells', 'haul', 'breath'];
+const DOES = ['swarm', 'pall', 'shove', 'slow', 'sing', 'mend', 'knit', 'thin', 'burst', 'ignites', 'fells', 'haul', 'breath', 'engulf'];
 const from = (k, o = {}) => {
   const F = FOES[k];
-  // The bosses fight in a way of their own here.
-  const own = F.boss ? {} : Object.fromEntries(DOES.filter(q => F[q]).map(q => [q, F[q]]));
+  const own = Object.fromEntries(DOES.filter(q => F[q]).map(q => [q, F[q]]));
   // Whoever it calls, or falls apart into, has a name of its own here.
-  if (!F.boss) for (const q of ['call', 'split']) if (F[q]) own[q] = HERE[F[q]] || F[q];
+  for (const q of ['call', 'split']) if (F[q]) own[q] = HERE[F[q]] || F[q];
   return { hp: F.hp, ac: F.ac, thac0: F.thac0, sv: F.sv, at: [dice(F.dmg)], apr: F.swings || 1, squares: F.mv, ...own, ...o };
 };
 /** The numbers of every creature of `MONSTERS`. All of them are in the pixel version as well. */
@@ -174,9 +173,11 @@ export const NUMBERS = {
   cultist: from('sworn'),
   // Iron harms a wight here as it does there, and what it drains is hit points.
   wight: from('wight', { magicOnly: 0, silver: 0 }),
-  prior: from('prior'),
-  corvane: from('corvane'),
-  founder: from('halvard'),
+  // The three who mark the floor: see marks.js. What they do by the older rules they do not do here. Each is worth as much
+  // experience as he was together with everybody whom he called.
+  prior: from('prior', { xp: 1800 + 4 * 175, summon: 0, paralyse: 0 }),
+  corvane: from('corvane', { xp: 6000 + 9 * 1400, summon: 0, spells: 0, slow: 1, ai: 'archer', range: 8, proj: 'frost', trail: '#9fdcff' }),
+  founder: from('halvard', { xp: 15000 + 6 * 1200, summon: 0, toll: 0, magicOnly: 0, fireImm: 1 }),
   zombie: from('zombie'),
   monk: from('monk'),
   pall: from('pall'),
@@ -200,6 +201,11 @@ export const NUMBERS = {
   // Its wounds close all the time here, and not at the start of its turn.
   troll: from('troll', { mend: 0 }),
   cube: from('cube'),
+  jelly: from('jelly'),
+  friar: from('friar'),
+  bard: from('bard'),
+  // What a copy has is taken from the person it shows: see oddrooms.js.
+  copy: from('copy'),
   mimic: from('mimic'),
   ringer: from('ringer'),
   hound: from('hellhound'),
@@ -235,6 +241,8 @@ export const Measure = {
   },
   /** What this level and the difficulty add to an enemy. */
   toughness(f) {
+    // A copy is as strong as the person, and neither the level nor the difficulty adds anything.
+    if (f.mk === 'copy') return { hit: this.vet(), dmg: 0, hp: 1, more: 0 };
     const D = Math.max(1, this.depthNow()),
       n = this.headcount(),
       Q = edgeOf(this.diff.tough, D, n),

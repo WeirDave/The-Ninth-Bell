@@ -7,6 +7,7 @@ import { ossuary } from './ossuary.js';
 import { mine, scatterMine, lines } from './mine.js';
 import { foundry } from './forge.js';
 import { rooms as lived } from './rooms.js';
+import './oddrooms.js';
 import { FINDS, PAGES } from './finds.js';
 import { FOES, themesFor, isWild } from '../pixel/foes.js';
 import { HERE } from './measure.js';
@@ -134,6 +135,11 @@ const nearFree = (m, x, z, R = 8) => {
 const COME = [0, 3, 4, 3, 3, 3];
 /** How often a group in the mines is one of the living, who came for the ore and the dark and not for the bell. */
 const LIVING = 0.6;
+/** The rooms with rules of their own, by the level they are on: the name that themes.js has for it, what stands there, how much of it, and who waits. */
+const ODD = {
+  1: ['The Quiet Room', 'bookshelf', 6, { hush: 1, pack: ['friar', 'friar', 'bard', 'bard'] }],
+  2: ['The Mirror Room', 'mirror', 4, { pack: ['copy', 'copy', 'copy', 'copy'] }],
+};
 /** Who goes about together on this level: some of a group of the pixel version, with the first of it always among them. */
 export function band(r, depth) {
   // There is only one Pack-Mother here, and only one Old Marrow, and each has a cave of their own. The Foundry is a single level, with everybody who is met on either of its two in
@@ -146,8 +152,8 @@ export function band(r, depth) {
   return [first, ...r.shuffle(rest).slice(0, n - 1)].map(k => HERE[k] || k);
 }
 
-/** `v` 1 is the layout used by saves from before the hand-made encounters, 2 from before the Undercroft was furnished, 3 from before the Ossuary was, 4 from before the mines and the Foundry were, 5 from before there was lamp oil, 6 from before the smaller encounters in finds.js, 7 from before the rooms of rooms.js, 8 from before the groups of the pixel version, 9 from before they came to the mines, and 10 from before they came to the Foundry. `drained` empties the cistern. */
-export function generate(id, seed, diff = {}, v = 11, drained = false) {
+/** `v` 1 is the layout used by saves from before the hand-made encounters, 2 from before the Undercroft was furnished, 3 from before the Ossuary was, 4 from before the mines and the Foundry were, 5 from before there was lamp oil, 6 from before the smaller encounters in finds.js, 7 from before the rooms of rooms.js, 8 from before the groups of the pixel version, 9 from before they came to the mines, 10 from before they came to the Foundry, and 11 from before the rooms of oddrooms.js. `drained` empties the cistern. */
+export function generate(id, seed, diff = {}, v = 12, drained = false) {
   const L = LEVELS[id];
   if (id === 'town') return layout(Map2, RNG, { ROCK, FLOOR, WATER });
   // Try seeds until the level validates: stairs, set pieces and spawns all reachable.
@@ -1173,6 +1179,32 @@ function finish(m, L, r, diff, v) {
         k === 5 && L.depth > 1 ? { mimic: 1, locked: 0, trap: 0 } : {},
       );
   }
+  if (v > 11 && diff.tough !== undefined && ODD[L.depth]) {
+    const [name, prop, n, more] = ODD[L.depth],
+      o = m.rooms.filter(o => !o.type && o.w > 5 && o.h > 5).sort((a, b) => b.w * b.h - a.w * a.h)[0];
+    if (!o) return false;
+    m.odd = { x: o.x, z: o.z, w: o.w, h: o.h, n: name, ...more };
+    o.type = 'odd';
+    const open = (x, z) => m.free(x, z) && ![-1, 0, 1].some(a => [-1, 0, 1].some(b => m.g(x + a, z + b) === DOOR));
+    const at =
+      prop === 'bookshelf'
+        ? wallSpots(m, o)
+            .filter(s => s.dz === 1 || s.dx === 1)
+            .map(s => [s.x + s.dx, s.z + s.dz, Math.atan2(s.dx, s.dz)])
+        : Array.from({ length: 40 }, () => [r.i(o.x + 1, o.x + o.w - 2), r.i(o.z + 1, o.z + o.h - 2), 0]);
+    let k = 0;
+    for (const [x, z, rot] of r.shuffle(at))
+      if (
+        k < n &&
+        open(x, z) &&
+        !m.props.some(p => p.k === prop && Math.abs(p.x - x - 0.5) + Math.abs(p.z - z - 0.5) < (prop === 'mirror' ? 3 : 1))
+      ) {
+        m.add(prop, x, z, { rot, v: r.i(0, 9) });
+        m.take(x, z);
+        k++;
+      }
+    if (k < 2) return false;
+  }
   // Validate: every NPC, interactive prop and the exit must be reachable from the start.
   const D = bfs(m, ...m.start);
   const reach = (x, z) => {
@@ -1228,7 +1260,7 @@ function finish(m, L, r, diff, v) {
       z = (c / m.w) | 0;
     if (centres.some(q => Math.hypot(q[0] - x, q[1] - z) < 6)) continue;
     const rm = m.rm[c];
-    if (rm >= 0 && ['cell', 'graves', 'end'].includes(m.rooms[rm].type)) continue;
+    if (rm >= 0 && ['cell', 'graves', 'end', 'odd'].includes(m.rooms[rm].type)) continue;
     if (isCave && Math.hypot(x - m.end.cx, z - m.end.cz) < 10) continue;
     centres.push([x, z]);
     const mixed = v > [8, 8, 8, 9, 9, 10][L.depth] && diff.tough !== undefined && COME[L.depth];
@@ -1241,6 +1273,15 @@ function finish(m, L, r, diff, v) {
         m.take(...f);
         n++;
       }
+    }
+  }
+  if (m.odd) {
+    const { x, z, w, h, pack } = m.odd;
+    for (const [i, k] of pack.entries()) {
+      const f = nearFree(m, x + ((w * (1 + (i % 2) * 2)) >> 2), z + ((h * (1 + (i >> 1) * 2)) >> 2), 4);
+      if (!f || !(D[m.i(...f)] > 0)) return false;
+      m.spawns.push({ m: k, x: f[0], z: f[1], pack: 'odd', odd: 1, ...(k === 'copy' && { copy: i }) });
+      m.take(...f);
     }
   }
   // Traps, in passages and in front of things worth having.

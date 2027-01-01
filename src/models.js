@@ -12,6 +12,7 @@ import { ghoul, troll, ogre, gnoll, quad, spider, paw } from './beast.js';
 import { tube, sheet } from './sculpt.js';
 import { risen } from './risen.js';
 import { smelted } from './smelted.js';
+import { brothers } from './brothers.js';
 import { Builder, mat, memo, box, sph, cyl, cone, torus, loft } from './builder.js';
 export * from './builder.js';
 import { body, armsOf, secondHand, hold, cadence, streak } from './stance.js';
@@ -877,6 +878,7 @@ const BUILD = {
 const RISEN = {
   ...risen({ figure, weapon: weaponParts, paw, skeleton: BUILD.skeleton }),
   ...smelted({ figure, weapon: weaponParts, paw }),
+  ...brothers({ figure, weapon: weaponParts, paw }),
 };
 Object.assign(BUILD, RISEN);
 const HUMAN = new Set(Object.keys(BUILD)),
@@ -1091,13 +1093,13 @@ export class Rig {
       this.jelly = new THREE.Mesh(
         new THREE.BoxGeometry(1.5, 1.6, 1.5, 6, 6, 6),
         new THREE.MeshPhysicalMaterial({
-          color: '#7fa88a',
+          color: spec.clear ? '#a8dcd4' : '#7fa88a',
           transparent: true,
           opacity: 0.34,
           roughness: 0.08,
           metalness: 0,
           clearcoat: 1,
-          emissive: '#1a3a2a',
+          emissive: spec.clear ? '#1c4a50' : '#1a3a2a',
           emissiveIntensity: 0.35,
           depthWrite: false,
         }),

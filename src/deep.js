@@ -361,7 +361,7 @@ export const DEEP = {
       },
       home: {
         t: g =>
-          `He pulls the robe off over his head, and gets stuck in it for a moment. Underneath he is wearing a jersey that somebody has knitted for him.\n\n"There are two patrols on this floor that don't really want to be here either," he says. "They're farmers, mostly. If I tell them that I'm going, I think they'll come."${g.flag('corvaneDead') ? '' : ` He hesitates. "The abbot calls up the dead when he's hurt. While they're standing, you can hardly scratch him. Get rid of them first. I heard him telling the ringers."`}`,
+          `He pulls the robe off over his head, and gets stuck in it for a moment. Underneath he is wearing a jersey that somebody has knitted for him.\n\n"There are two patrols on this floor that don't really want to be here either," he says. "They're farmers, mostly. If I tell them that I'm going, I think they'll come."${g.flag('corvaneDead') ? '' : ` He hesitates. "${g.px ? "The abbot marks the floor, and then it bursts. Don't stand still when he looks at you. And when he's badly hurt, he'll be somewhere else all at once." : "The abbot calls up the dead when he's hurt. While they're standing, you can hardly scratch him. Get rid of them first."} I heard him telling the ringers."`}`,
         do: g => {
           g.settle('apprentice', 'home', 3200);
           const n = g.thin(['cultist'], 0.4);

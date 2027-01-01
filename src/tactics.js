@@ -23,7 +23,7 @@ const SOFT = new Set(['ghoul', 'shadow', 'hound', 'spider', 'gravehound', 'shrou
     'chainman',
   ]),
   GUARDS = new Set(['skelguard', 'cultist', 'gnoll', 'revenant']),
-  DULL = new Set(['zombie', 'monk', 'doorward', 'cube', 'mimic', 'rat', 'tallow', 'heap', 'iron', 'slag', 'cinder']);
+  DULL = new Set(['zombie', 'monk', 'doorward', 'cube', 'mimic', 'rat', 'tallow', 'heap', 'iron', 'slag', 'cinder', 'jelly']);
 const LEADERS = new Set(['gnollchief', 'ringer']),
   RING = { x: 26.5, z: 21.5 };
 const VOICE = {
@@ -89,7 +89,7 @@ export const Tactics = {
   // ---- nerve ----
   /** The dead do not run, and neither do things without minds. */
   cowed(f) {
-    return !f.boss && !f.champ && !this.led(f) && !f.M.rank && !['cube', 'mimic'].includes(f.mk) && !!f.M.morale;
+    return !f.boss && !f.champ && !this.led(f) && !f.M.rank && !['cube', 'mimic', 'jelly'].includes(f.mk) && !!f.M.morale;
   },
   /** Called when an enemy dies. The living may decide that this is not worth it. They roll two ten-sided dice against their morale. */
   nerve(t) {
@@ -145,6 +145,7 @@ export const Tactics = {
       const al = dx * q.dx + dz * q.dz;
       return al > -pad && al < q.len + pad && Math.abs(dx * q.dz - dz * q.dx) < q.r + pad;
     }
+    if (q.half && dx * q.half[0] + dz * q.half[1] < -pad) return false;
     const D = Math.hypot(dx, dz);
     return D < q.r + pad && D > (q.in || 0) - pad;
   },
@@ -156,7 +157,9 @@ export const Tactics = {
         ? new THREE.PlaneGeometry(r * 2, o.len).rotateX(-Math.PI / 2)
         : o.in
           ? new THREE.RingGeometry(o.in, r, 72).rotateX(-Math.PI / 2)
-          : new THREE.CircleGeometry(r, 48).rotateX(-Math.PI / 2),
+          : o.half
+            ? new THREE.CircleGeometry(r, 48, -Math.PI / 2 - Math.atan2(o.half[1], o.half[0]), Math.PI).rotateX(-Math.PI / 2)
+            : new THREE.CircleGeometry(r, 48).rotateX(-Math.PI / 2),
       m = new THREE.Mesh(G, new THREE.MeshBasicMaterial({ color: '#ff3a10', transparent: true, opacity: 0.2, depthWrite: false }));
     m.position.set(x, 0.05, z);
     if (o.len) {
@@ -170,7 +173,7 @@ export const Tactics = {
       l: life,
       life,
       up: t => {
-        m.material.opacity = 0.1 + t * 0.32;
+        m.material.opacity = life < Infinity ? 0.1 + t * 0.32 : 0.3 + 0.08 * Math.sin(this.time * 4);
       },
     };
     this.fx.temp.push(q.vis);
@@ -431,6 +434,7 @@ export const Tactics = {
   // ---- bosses ----
   /** How many stages a fight with this boss has, and the parts of its health at which they change. */
   stages(a) {
+    if (this.marker(a)) return [0.5];
     return { founder: [0.8, 0.55, 0.28], corvane: [0.8, 0.55, 0.3], grummoch: [0.35] }[a.mk] || [0.66, 0.33];
   },
   stageOf(a) {
@@ -438,8 +442,14 @@ export const Tactics = {
   },
   /** True if the boss has begun something. */
   bossTactic(a, t, D, los, dt) {
-    const g = this,
-      f = a.hp / a.maxhp,
+    const g = this;
+    if (g.marker(a)) {
+      if (!a.rooted) return false;
+      a.path = null;
+      if (g.turns) g.turns.left = 0;
+      return !g.turns && D > a.r + t.r + 1.2;
+    }
+    const f = a.hp / a.maxhp,
       T = (a.timers ||= { a: rnd.f(5, 7), b: rnd.f(9, 12) });
     T.a -= g.slowly(dt);
     T.b -= g.slowly(dt);
@@ -612,7 +622,7 @@ export const Tactics = {
   },
   /** Corvane is held up by the dead he has called. */
   warded(t) {
-    return t.mk === 'corvane' && this.foes.some(f => f.called && !f.dead);
+    return !this.px && t.mk === 'corvane' && this.foes.some(f => f.called && !f.dead);
   },
 
   // ---- introductions ----
