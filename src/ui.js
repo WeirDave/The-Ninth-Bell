@@ -1850,7 +1850,7 @@ export class UI {
         el(
           'article',
           'deeds',
-          `<h3>My name in Vessen</h3><p>${g.regard()}: ${g.standing()} out of 20. ${g.favourText().replace('your', 'my')}</p>${R.map(([n, s]) => `<p>${s} (${sg(n)})</p>`).join('') || '<p>Nobody here has a reason to think well or badly of me yet.</p>'}`,
+          `<h3>My name in Vessen</h3><p>${g.px ? g.opinionOf() : `${g.regard()}: ${g.standing()} out of 20.`} ${g.favourText().replace('your', 'my').replace('of you', 'of us')}</p>${R.map(([n, s]) => `<p>${s} (${sg(n)})</p>`).join('') || '<p>Nobody here has a reason to think well or badly of me yet.</p>'}`,
         ),
       );
     const H = hunted(g.flags.champs),
@@ -1940,11 +1940,12 @@ export class UI {
     p.append(C);
     C.append(A, B);
     A.append(el('h3', '', 'For hire'));
+    if (g.feeText()) A.append(el('p', 'note', g.feeText()));
     for (const q of [...g.waiting(), ...g.atInn()]) {
       const e = who(q.ch, q.lv, q.line, Q.hire.includes(q) ? REC : ''),
         no = g.whyHire(q),
         b = this.btn(
-          no === 'Not enough gold' ? `Needs ${q.fee} gold` : no || (g.asking(q) ? `Hire: ${q.fee} gold` : 'Hire: no fee'),
+          no === 'Not enough gold' ? `Needs ${g.asking(q)} gold` : no || (g.asking(q) ? `Hire: ${g.asking(q)} gold` : 'Hire: no fee'),
           () => {
             if (g.hire(q.id)) this.draw();
           },
@@ -2268,7 +2269,7 @@ export class UI {
       el(
         'p',
         'note',
-        `${who} pays the most for ${VENDORS[k].deals}, and half as much for anything else.${k === 'smith' ? ' He can also improve a weapon, armour or a shield. Click something that is being worn.' : ''}${g.favour() ? ` ${g.favourText()}` : ''}`,
+        `${who} pays the most for ${VENDORS[k].deals}, and half as much for anything else.${k === 'smith' ? ' He can also improve a weapon, armour or a shield. Click something that is being worn.' : ''}${g.favour() && !(g.px && k === 'smith') ? ` ${g.favourText()}` : ''}`,
       ),
     );
     const J = g.pack.filter(i => !i.quest && buyerOf(i) === k && ((BASES[i.base].slot && i.known && !isMagic(i)) || i.base === 'gem')),

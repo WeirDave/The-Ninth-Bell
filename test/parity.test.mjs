@@ -218,6 +218,14 @@ test('every encounter lies on its level, can be walked to, and is not there in a
           ].some(([a, b]) => D[m.i(Math.floor(f.x) + a, Math.floor(f.z) + b)] >= 0),
           `${f.id} cannot be reached`,
         );
+      // The encounters that came last change nothing for a level without them.
+      const before = M.generate(id, seed, {}, 12);
+      assert.ok(before.finds.length && before.finds.every(f => !FINDS[f.id].v));
+      for (const f of before.finds)
+        assert.deepEqual(
+          m.finds.find(q => q.id === f.id),
+          f,
+        );
       const old = M.generate(id, seed, {}, 6);
       assert.ok(!old.finds && !old.npcs.some(n => n.id.startsWith('x_')));
       if (id === 'l1') assert.ok(old.spawns.some(s => s.unique === 'tam'));
@@ -617,15 +625,23 @@ test('the oils cost half for a party that left half of its pay for seed, and the
   }
 });
 
-test('the newest events and notes are left out of the 3D halls as a whole, and not half there', () => {
-  const late = L => Object.keys(L).filter(k => L[k].since > 1),
-    E = late(Story.EVENTS),
-    N = late(Story.NOTES);
-  assert.ok(E.length >= 12 && N.length >= 8);
-  for (const k of E) assert.ok(!FINDS[k] && !NPCS['x_' + k], k);
+test('every encounter and every note of the pixel version is in the 3D halls', () => {
+  // These are told in scenes.js, in deep.js and by Isaude herself, or come with the cistern and the little shoe.
+  const own = ['shoe', 'choir', 'coffin', 'cistern', 'isaude', 'odo', 'guard', 'tomb', 'tobin', 'paymaster'];
+  assert.deepEqual(
+    Object.keys(Story.EVENTS).filter(k => !FINDS[k]),
+    Object.keys(Story.EVENTS).filter(k => own.includes(k)),
+  );
   const src = fs.readFileSync(new URL('../src/story.js', import.meta.url), 'utf8');
-  assert.match(src, /P\('roll'\)/);
-  for (const k of N) assert.ok(!src.includes(`P('${k}')`), k);
+  for (const k of Object.keys(Story.NOTES).filter(k => Story.NOTES[k].since > 1)) assert.ok(src.includes(`P('${k}')`), k);
+  for (const id of ['l1', 'l2', 'l5'])
+    for (const seed of [3, 77, 4041]) {
+      const read = m => m.props.filter(p => p.k === 'lectern' && p.lore !== undefined).map(p => p.lore),
+        now = read(M.generate(id, seed)),
+        was = read(M.generate(id, seed, {}, 12));
+      assert.equal(now.length, was.length + 3, id);
+      assert.deepEqual([...now].sort(), [...Array({ l1: 6, l2: 8, l5: 9 }[id]).keys()]);
+    }
 });
 test('the same dice bring the same people to the inn, and the same scores to a hero, in both versions', async () => {
   const P = await import('../pixel/party.js'),

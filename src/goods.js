@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { rnd, roll, d, dist } from './util.js';
 import { LEVELS, SPELLS } from './data.js';
-import { mk, named, potion, scroll, genItem, enchant, BASES, POTIONS, displayName, isMagic, sellPrice } from './items.js';
+import { mk, named, potion, scroll, genItem, enchant, BASES, POTIONS, displayName, isForged, isMagic, sellPrice } from './items.js';
 import { itemName, an } from './lore.js';
 import { putOn, canUse, learnPct, reaction, slotsOf } from './rules.js';
 import { isA } from '../pixel/classes.js';
@@ -563,13 +563,15 @@ export const Goods = {
     this.shops[k] = { d: D, i, v: 2 };
     return i;
   },
+  /** By the rules of the pixel version, Bastien asks everybody the same, whatever Vessen thinks. */
   price(i) {
+    const favour = this.px && isForged(i) ? 0 : this.favour();
     return Math.max(
       1,
       Math.round(
         i.value *
           (i.base === 'potion' && this.deed('cistern') === 'drained' ? 1.5 : 1) *
-          (1 - reaction(this.hero.st.ab.cha) * 0.025 - this.favour()),
+          (1 - reaction(this.hero.st.ab.cha) * 0.025 - favour),
       ),
     );
   },

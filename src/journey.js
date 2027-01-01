@@ -643,6 +643,7 @@ const OPEN = ['deal', 'ready', 'left', 'fight'];
 /** A saved game as the parts of the game see it that only ask questions. */
 const seen = s => ({
   flags: s.flags,
+  px: !!STRENGTH[s.diffId],
   q: k => s.quests[k] || 0,
   flag: k => s.flags[k],
   deed: k => s.flags.sc?.[k],
@@ -709,7 +710,7 @@ const quests = (s, k) => {
   })[k]?.();
 };
 /** A level that nobody has entered yet, as `enter` in game.js makes it. */
-export const freshLevel = (seed, id) => ({ seed: seed + ORDER.indexOf(id) * 7717, props: {}, v: 12 });
+export const freshLevel = (seed, id) => ({ seed: seed + ORDER.indexOf(id) * 7717, props: {}, v: 13 });
 const BOSSES = { prior: ['l2', 'prior'], corvane: ['l5', 'corvane'], founder: ['l6', 'founder'] };
 /** Tells the story of the pixel version here, as far as it has gone on there. */
 function catchUp(s, R, K, old) {

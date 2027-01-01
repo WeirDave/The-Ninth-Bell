@@ -335,7 +335,7 @@ test('a blow of the porter pushes, and a dead monk holds on to people', () => {
 test('a first level that somebody has already been to goes on giving the experience that it gave', () => {
   const g = game('ordinary');
   g.enter('l1');
-  assert.equal(g.levels.l1.v, 12);
+  assert.equal(g.levels.l1.v, 13);
   assert.equal(g.award(1000), 40);
   g.levels.l1.v = 8;
   assert.equal(g.award(1000), 72);
@@ -443,7 +443,7 @@ test('levels three and four that somebody has been to give the experience that t
   const g = game('ordinary');
   for (const id of ['l3', 'l4']) {
     g.enter(id);
-    assert.equal(g.levels[id].v, 12);
+    assert.equal(g.levels[id].v, 13);
     g.levels[id].v = 9;
     assert.equal(g.award(100000), { l3: 5000, l4: 1700 }[id]);
   }
@@ -472,7 +472,7 @@ test('the Foundry has the groups that the pixel version has on its last two leve
 test('a Foundry that somebody has been to gives the experience that it gave', () => {
   const g = game('ordinary');
   g.enter('l5');
-  assert.equal(g.levels.l5.v, 12);
+  assert.equal(g.levels.l5.v, 13);
   g.levels.l5.v = 10;
   assert.equal(g.award(100000), 1610);
 });
@@ -749,4 +749,31 @@ test('the Clear Jelly strikes everybody around it', () => {
 test('by the older rules the bosses fight as they did', () => {
   const { g, F } = ring('standard', [['prior', 3, 0]]);
   assert.ok(!g.marker(F[0]) && F[0].M.summon === 'ghoul' && g.stages(F[0]).length === 2);
+});
+
+// ---------- Old Marrow
+test('Old Marrow strikes twice, knocks people down and heals, and does nothing else', () => {
+  const { g, h, F } = ring('ordinary', [['grummoch', 1.5, 0]]),
+    [a] = F;
+  assert.deepEqual([a.M.apr, a.M.mend, a.M.fells, a.M.regen || 0], [FOES.marrow.swings, FOES.marrow.mend, 1, 0]);
+  assert.deepEqual(g.stages(a), []);
+  a.boss = 1;
+  a.hp = Math.round(a.maxhp * 0.2);
+  for (let i = 0; i < 400; i++) assert.ok(!g.bossTactic(a, h, 2, true, 0.1));
+  assert.ok(!a.frenzy);
+  const hp = a.hp;
+  g.deeds(a, ROUND);
+  assert.equal(a.hp, hp + FOES.marrow.mend);
+  a.seared = 1;
+  g.deeds(a, ROUND);
+  assert.equal(a.hp, hp + FOES.marrow.mend, 'fire and acid stop it for a round');
+  g.rally(a);
+  g.rally(a);
+  assert.deepEqual(
+    g.foes.filter(f => f !== a).map(f => f.mk),
+    ['gnoll', 'gnoll'],
+    'those who bring him his meat, once',
+  );
+  const old = ring('standard', [['grummoch', 1.5, 0]]);
+  assert.equal(old.g.stages(old.F[0]).length, 1);
 });

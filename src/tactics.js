@@ -435,6 +435,8 @@ export const Tactics = {
   /** How many stages a fight with this boss has, and the parts of its health at which they change. */
   stages(a) {
     if (this.marker(a)) return [0.5];
+    // By the rules of the pixel version, Old Marrow only hits hard and heals: see `mend` and `fells`.
+    if (this.px && a.mk === 'grummoch') return [];
     return { founder: [0.8, 0.55, 0.28], corvane: [0.8, 0.55, 0.3], grummoch: [0.35] }[a.mk] || [0.66, 0.33];
   },
   stageOf(a) {
@@ -443,6 +445,7 @@ export const Tactics = {
   /** True if the boss has begun something. */
   bossTactic(a, t, D, los, dt) {
     const g = this;
+    if (g.px && a.mk === 'grummoch') return false;
     if (g.marker(a)) {
       if (!a.rooted) return false;
       a.path = null;

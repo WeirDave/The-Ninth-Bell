@@ -55,6 +55,7 @@ export const ELSEWHERE = [
     'Afterwards she turns every jar until the label faces the front, and she looks',
     'Afterwards she turns every apple until its best side faces the front, and she looks',
   ],
+  ['He moves the jars further back on the shelf.', 'He moves the apples further back on the stall.'],
   ['and he turns the jars to the front himself.', 'and he turns the apples to the front himself.'],
   [
     "Pell's mother is at rest, and nobody comes at night to straighten the jars in his shop. He does it himself now, every evening. Then he says good night to her, and puts a lamp in the window all the same.",
@@ -146,6 +147,7 @@ const THEN = {
 export const view = (g, talk) => ({
   party: g.party.map(p => ({ name: p.name, cls: p.ch.cls, hp: p.up ? p.hp : 0, ab: p.st.ab, tale: p.ch.tale, is: p })),
   gold: g.goldN,
+  fame: g.px ? g.fame() : 0,
   deepest: g.deepest(),
   talk,
   potions: g.pack.filter(i => i.base === 'potion' && i.sub === 'heal').reduce((n, i) => n + i.qty, 0),
@@ -243,6 +245,8 @@ export function tell(T, { first = [], drop = [], skip = [], top = [], more = [],
   return {
     again: T.again,
     back: T.back?.length ? T.back : undefined,
+    liked: T.liked?.map(here),
+    wary: T.wary?.map(here),
     remind: g => {
       const V = seen(g),
         e = early(g),
@@ -396,6 +400,10 @@ export const Saga = {
     if (fx.find && !['ringback', 'isaudetold'].includes(fx.flag)) this.treasure(D);
     if (fx.xp) this.party_xp(fx.xp * 5 * D);
     if (fx.tale) this.taleStep(talk, fx.tale);
+    // `kind` counts by itself: see renown.js.
+    if (this.px && fx.fame && fx.flag !== 'kind' && !this.flags.px?.[fx.flag]) this.townHears(fx.fame);
+    if (fx.flag === 'ringback') this.set('tamHeard', 1);
+    if (fx.mark && this.px) this.flags.px = { ...this.flags.px, [fx.mark]: 1 };
     if (fx.flag) this.note_(fx.flag);
   },
   note_(k) {

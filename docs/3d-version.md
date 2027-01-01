@@ -271,19 +271,19 @@ Click a locked chest or door. **It's a guessing game:** each dial hides a number
 
 ### What else is there
 
-- **Encounters.** Every level from the Undercroft to the Foundry has several, with choices to make. 20 of them are the same as in the pixel version. If a choice needs an ability check, you see the number you need on a twenty-sided die. What came of it is in the journal, under "What you have done".
+- **Encounters.** Every level from the Undercroft to the Foundry has several, with choices to make. They are the same as in the pixel version. If a choice needs an ability check, you see the number you need on a twenty-sided die. What came of it is in the journal, under "What you have done".
 - **Notes.** Books and papers on lecterns tell you what happened in the abbey. Read them: some open new answers in conversations, and one of the four endings.
 - **Named enemies.** One to three on each of those levels. Each has one or two marks that change how it fights, and its card lists them. It leaves a magical item and a splinter of bell iron.
 - **Groups.** On the first five levels, enemies go about in the mixed groups of the pixel version, such as bowmen behind a Pallbearer. A Doorward guards the stairs of the first level, and a chest. In the mines, a little more than half of the groups are living creatures, such as gnolls and spiders. The others are the abbey's dead, and some of those help each other: read what your party says about them. In the Foundry, you meet the men who still work there, the dead who used to, and what the furnaces made by themselves. **Don't stand next to a Cinder when it dies.** If you'd already been to one of the first two levels before version 4.133.0, to the mines before version 4.134.0, or to the Foundry before version 4.135.0, it keeps the enemies it had.
 - **The Quiet Room** is the library on the first level. **Nobody can cast spells or say prayers in there**, and that goes for both sides. Draw the friars out into the passage if you need your mage.
 - **The Mirror Room** is on the second level. An undead copy of everybody in your party waits there, with that person's hit points, armour class and weapon. The copies of clerics and mages cast spells.
-- **The bosses.** Prior Aldous, Abbot Corvane and Halvard Morrow fight as they do in the pixel version. They mark the floor, and the mark bursts a turn later. **Walk out of it.** At half of their hit points, they change the way they fight. Each of them has two ways of fighting, and a new game picks one of them. Old Marrow fights in his own way in this version.
+- **The bosses.** Prior Aldous, Abbot Corvane and Halvard Morrow fight as they do in the pixel version. They mark the floor, and the mark bursts a turn later. **Walk out of it.** At half of their hit points, they change the way they fight. Each of them has two ways of fighting, and a new game picks one of them. Old Marrow marks nothing. He strikes twice a turn and knocks people down, and two gnolls fight beside him. His wounds close unless something burns them, so **bring fire or acid**.
 - **Small bells.** In the Ossuary and the Foundry, a small bell hangs beside some of the enemies. **Shut it up first.** While you fight near it, it tolls every other round, and each time one more of the dead gets up. They leave nothing behind, so you don't gain anything by letting it ring. Click the bell to strike it, which uses your action in a turn-based fight. The third strike silences it for good, and everybody it called falls down.
 - **Lamp oil.** Click a barrel with red hoops to set it alight. Stand somewhere else.
 - **Traps.** Once a trap is marked, it's safe to step on. Everybody walks round it anyway, unless that's a much longer way.
 - **Notices.** When somebody in your party notices something, you see a mark over their head and a notice near the middle of the screen. Click the notice to close it.
 
-If you've been playing one game for a long time, levels you'd already visited stay the way they were. The first two levels only have the Quiet Room and the Mirror Room if nobody had been there before version 4.136.0. Those from version 4.30.2 or earlier don't have the 20 shared encounters, and those from before the small bells don't have any bells.
+If you've been playing one game for a long time, levels you'd already visited stay the way they were. The first two levels only have the Quiet Room and the Mirror Room if nobody had been there before version 4.136.0. Those from version 4.30.2 or earlier don't have any of the shared encounters, those from before version 4.137.0 are missing 14 encounters and nine notes, and those from before the small bells don't have any bells.
 
 ---
 
@@ -295,7 +295,7 @@ If you've been playing one game for a long time, levels you'd already visited st
 - **The smith.** Bastien Orr improves what you're wearing, up to +4, for gold and splinters. That goes for weapons, armour and shields. Click something you're wearing in his shop.
 - **What he sells.** Every weapon of the pixel version, such as the spear, the crossbow, the whip and the blowgun. Everything you can find in the pixel version works here too, and leggings and greaves have a place of their own in the inventory. Some things had to be adapted, and their description says what they do here. A crossbow shoots every second round.
 - **Bounties.** Odile Marrick, who runs the town, pays you for each named enemy. She'll also tell you which ones you missed on levels you've already visited.
-- **Standing.** This is what the town thinks of you, from 1 to 20, and you start at 10. It changes with what you do for the town, and to it. Each point above 10 takes 1.5% off every price, and each point below adds as much. "My name in Vessen" in the journal lists what counts.
+- **What Vessen thinks of you.** People hear how you treat others, and the message log says so when it happens. If they trust you, the shops and the people at the inn ask 10% less. If they don't, they ask 10% more, and clerics and paladins want 25% more to come along. Bastien asks everybody the same. They also greet you differently. "My name in Vessen" in the journal tells you where you stand and lists what counts. The rules are those of the pixel version. Games by the rules from before version 4.124.0 keep the old scale, from 1 to 20.
 
 ---
 

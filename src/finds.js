@@ -1,5 +1,6 @@
 // Where the encounters of the pixel version are found in the 3D version, and what stands there. The words are in pixel/story.js.
-// A `prop` is a thing to click. `mon` is a figure to talk to, drawn like that monster, and `more` is what stands around it.
+// A `prop` is a thing to click. `mon` is a figure to talk to, drawn like that monster, `many` how many of them there are, and `more` is what stands around it.
+// `v` is the first layout that has it: see `generate` in dungeon.js. Those come last, so that the others stay where they were.
 export const FINDS = {
   tam: {
     lv: 'l1',
@@ -33,6 +34,80 @@ export const FINDS = {
     more: ['anvil'],
     j: 'I met a journeyman who was waiting for his master.',
   },
+  bees: { v: 13, lv: 'l1', mon: 'monk', role: 'The abbey beekeeper', more: ['hives'], j: 'I met a dead beekeeper and his bees.' },
+  copyist: { v: 13, lv: 'l1', mon: 'monk', role: 'At his desk', more: ['copydesk'], j: 'I met a copyist who had left out one word.' },
+  sandals: { v: 13, lv: 'l1', prop: 'sandalrack', j: 'I came to a door where dead monks are asleep.' },
+  legs: {
+    v: 13,
+    lv: 'l2',
+    mon: 'skeleton',
+    role: 'With the wrong legs',
+    many: 2,
+    more: ['bench'],
+    j: 'I met two skeletons whose legs were mixed up.',
+  },
+  candles: {
+    v: 13,
+    lv: 'l2',
+    mon: 'monk',
+    role: 'With a box of candles',
+    more: ['skullshelf'],
+    j: 'I met a novice with twelve candles for 4,112 skulls.',
+  },
+  mason: {
+    v: 13,
+    lv: 'l2',
+    mon: 'zombie',
+    role: 'Carving a gravestone',
+    more: ['newstone'],
+    j: 'I met the mason who has carved a gravestone for Brother Anselm.',
+  },
+  walter: {
+    v: 13,
+    lv: 'l2',
+    mon: 'zombie',
+    role: 'With a skull in her lap',
+    more: ['bench'],
+    j: 'I met a dead woman who had talked to the wrong skull.',
+  },
+  snow: {
+    v: 13,
+    lv: 'l3',
+    mon: 'zombie',
+    role: 'Building a snowman',
+    many: 3,
+    more: ['snowman'],
+    j: 'I met four of the dead who were building a snowman.',
+  },
+  door: {
+    v: 13,
+    lv: 'l4',
+    mon: 'zombie',
+    role: 'Waiting to be let in',
+    more: ['loosedoor'],
+    j: 'I met a dead man who carries a door on his back.',
+  },
+  pails: { v: 13, lv: 'l4', prop: 'pailshelf', j: 'I found the dinner pails of forty workmen.' },
+  tube: { v: 13, lv: 'l4', prop: 'speakingtube', j: 'I heard Davin Pike in the speaking tube.' },
+  stampers: {
+    v: 13,
+    lv: 'l5',
+    mon: 'zombie',
+    role: 'Stamping three times',
+    many: 6,
+    j: 'I met six workmen who stamp on the floor for their master.',
+  },
+  coats: { v: 13, lv: 'l5', prop: 'coatrow', j: 'I found eleven winter coats that nobody had ever worn.' },
+  tuner: {
+    v: 13,
+    lv: 'l5',
+    mon: 'monk',
+    role: 'Listening to hand bells',
+    more: ['handbells'],
+    j: 'I met a dead man who tunes hand bells.',
+  },
 };
 /** How many things there are to read on a level, beyond the three that every level has had from the beginning. */
 export const PAGES = { l2: 2, l5: 3 };
+/** And how many more since layout 13. */
+export const LATE_PAGES = { l1: 3, l2: 3, l5: 3 };

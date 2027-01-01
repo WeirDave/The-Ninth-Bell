@@ -111,12 +111,13 @@ export const Speech = {
     if (k === 'start') this.greeted = !inside && !H[name]; // The answers to a greeting go with it, and not with the short lines.
     if (k === 'start' && (inside || H[name])) {
       const kind = inside && P.again ? 'again' : 'back',
-        L = pick(P[kind], this),
+        mood = this.trust?.() || 0,
+        L = (kind === 'back' && ((mood > 0 && C.liked) || (mood < 0 && C.wary))) || pick(P[kind], this),
         n = `${id}*${kind}`,
         r = P.remind?.(this);
       if (r) return r;
       H[n] = (H[n] || 0) + 1;
-      return L[(H[n] - 1) % L.length];
+      return L[(H[n] - 1) % L.length].replaceAll('{hero}', this.hero?.name);
     }
     if (name) H[name] = 1;
     return t;

@@ -212,3 +212,73 @@ test('no two parts of the game define the same function, because the later one w
       assert.ok(!new RegExp(`^  (async |get |set )?${k}\\(.*\\) \\{$`, 'm').test(src), `${k} is in ${m} and in game.js`);
     }
 });
+
+// ---------- by the rules of the pixel version
+const px = () => {
+  const g = setup();
+  g.diffId = 'ordinary';
+  assert.ok(g.px);
+  return g;
+};
+test('answers count as in the pixel version, and Vessen says so', () => {
+  const g = px(),
+    L = [];
+  g.log = s => L.push(s);
+  assert.equal(g.fame(), 0);
+  g.pay({ fame: 2, flag: 'giftdoors' });
+  g.pay({ fame: 2, flag: 'giftdoors' });
+  assert.equal(g.fame(), 2, 'an answer with a flag counts once');
+  g.pay({ fame: 2, flag: 'kind' });
+  assert.equal(g.fame(), 4, 'and so does the seed, which has a flag of its own');
+  assert.equal(g.trust(), 1);
+  assert.ok(L.includes('Vessen will think better of you.'));
+  g.pay({ fame: -8 });
+  assert.equal(g.trust(), -1);
+  assert.ok(L.includes('Vessen does not trust you any more.'));
+  assert.equal(g.regard(), 'Doubted');
+  g.pay({ mark: 'supper' });
+  assert.equal(g.flags.px.supper, 1);
+});
+test('prices, fees and greetings follow what Vessen thinks', () => {
+  const at = fame => {
+      const g = px();
+      g.flags.esteem = fame;
+      return g;
+    },
+    [bad, mid, good] = [-3, 0, 4].map(at),
+    i = I.mk('ringj');
+  i.value = 1000;
+  assert.ok(good.price(i) < mid.price(i) && mid.price(i) < bad.price(i));
+  assert.ok(Math.abs(good.price(i) / i.value - 0.9) < 0.01);
+  const plate = [bad, mid, good].map(g => g.price(I.mk('plate')));
+  assert.ok(
+    plate.every(p => p === plate[0]),
+    'Bastien asks everybody the same',
+  );
+  for (const g of [bad, mid, good]) g.goldN = 9999;
+  const q = mid.atInn().find(e => e.fee >= 50);
+  assert.equal(mid.asking(q), q.fee);
+  assert.ok(good.asking(q) < q.fee && bad.asking(q) > q.fee);
+  assert.match(good.feeText(), /10% less/);
+  assert.equal(mid.feeText(), '');
+  const words = g => {
+    g.words('odile', 'start', NPCS.odile, false);
+    return g.words('odile', 'start', NPCS.odile, false);
+  };
+  const said = [good, bad, mid].map(words);
+  assert.equal(new Set(said).size, 3);
+  assert.ok(said.every(t => !/[{}]/.test(t)));
+});
+test('hiring somebody and letting them go again does not make them cheaper', () => {
+  const g = px();
+  Object.assign(g, { goldN: 5000 });
+  g.flags.esteem = 5;
+  const q = g.atInn().find(e => e.fee >= 50),
+    { id, fee } = q,
+    gold = g.goldN;
+  g.save = () => true;
+  assert.ok(g.hire(id));
+  g.partWith(g.party.find(p => p.cid === id));
+  assert.equal(g.goldN, gold);
+  assert.equal(g.atInn().find(e => e.id === id).fee, fee);
+});

@@ -639,8 +639,8 @@ campfire(NPCS);
 const P = k => [NOTES[k].n, here(NOTES[k].t)];
 /** What can be read, by level. The first three of each keep their places, because the story asks whether some of them have been read. */
 export const LORE = {
-  l1: [P('roll'), P('rules'), P('pillar')],
-  l2: [P('bones'), P('aldous'), P('order'), P('menu'), P('mother')],
+  l1: [P('roll'), P('rules'), P('pillar'), P('ducks'), P('lines'), P('socks')],
+  l2: [P('bones'), P('aldous'), P('order'), P('menu'), P('mother'), P('tally'), P('ward'), P('reserved')],
   l3: [
     [
       'A shift record',
@@ -663,7 +663,7 @@ export const LORE = {
     ],
     P('slate'),
   ],
-  l5: [P('tenth'), P('list'), P('tablet'), P('ledger'), P('ambrose'), P('sworn')],
+  l5: [P('tenth'), P('list'), P('tablet'), P('ledger'), P('ambrose'), P('sworn'), P('floor'), P('gifts'), P('unsent')],
   l6: [P('wall')],
 };
 export const BANTER = {
