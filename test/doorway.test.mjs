@@ -265,28 +265,36 @@ const lockOf = (o = {}) => {
   g.workLock('p1', { pen: 10, ...o }, b => (end = b));
   return { g, Q: g.atLock, end: () => end };
 };
-test('a lock shows which numbers are right, opens when all are known, and brings experience', () => {
+test('a lock tells how many numbers are right and misplaced, opens when all are right, and brings experience', () => {
   const { g, Q, end } = lockOf(),
     xp = g.hero.ch.xp;
   assert.equal(Q.lock.code.length, 3);
-  const wrong = Q.lock.code.map((c, i) => (i ? c : (c % 6) + 1));
-  assert.equal(g.tryNumbers(wrong), 'go on');
-  const F = g.dials().felt;
-  assert.ok(!F[0].right && F[1].right && F[2].right);
-  assert.equal(g.tryNumbers(wrong), null, 'the same numbers again');
-  assert.equal(g.tryNumbers([...Q.lock.code]), 'open');
+  Q.lock.code = [2, 4, 5];
+  assert.equal(g.tryNumbers([2, 5, 1]), 'go on');
+  assert.deepEqual(g.dials().said, [{ guess: [2, 5, 1], right: 1, wrongPlace: 1 }]);
+  assert.deepEqual(g.dials().set, [2, 5, 1], 'the dials start on the last guess');
+  const left = g.dials().left;
+  assert.equal(g.tryNumbers([2, 5, 1]), null, 'the same numbers again');
+  assert.equal(g.dials().left, left);
+  assert.equal(g.tryNumbers([2, 4, 5]), 'open');
   assert.equal(end(), false);
   assert.ok(g.hero.ch.xp > xp);
 });
-test('a lock jams after three wrong tries, stays so, and its needle strikes once', () => {
+test('a lock jams after seven wrong guesses, stays so, and its needle strikes once', () => {
   const { g, Q, end } = lockOf({ needle: 1 });
   g.lightness = () => 0;
   assert.ok(Q.lock.trap > 0);
-  const hp = Q.by.hp,
-    off = n => Q.lock.code.map(c => ((c - 1 + n) % 6) + 1);
+  Q.lock.code = [6, 6, 6];
+  const hp = Q.by.hp;
   assert.deepEqual(
-    [1, 2, 3].map(n => g.tryNumbers(off(n))),
-    ['go on', 'go on', 'jam'],
+    [1, 2, 3, 4, 5]
+      .flatMap(n => [
+        [n, 1, 1],
+        [n, 2, 2],
+      ])
+      .slice(0, 7)
+      .map(q => g.tryNumbers(q)),
+    [...Array(6).fill('go on'), 'jam'],
   );
   assert.ok(Q.by.hp < hp);
   assert.equal(g.tryNumbers([...Q.lock.code]), null);
@@ -296,6 +304,20 @@ test('a lock jams after three wrong tries, stays so, and its needle strikes once
   g.atLock.done = Q.done;
   g.breakLock();
   assert.equal(end(), true);
+});
+test('a good thief has more guesses, and a lock from an older game starts again unless it has jammed', () => {
+  const { g } = lockOf();
+  g.lightness = () => 65;
+  assert.equal(g.dials().left, 8);
+  g.tryNumbers(g.atLock.lock.code.map(c => (c % 6) + 1));
+  assert.equal(g.dials().left, 7);
+  const L = g.levels.l1;
+  L.locks.p2 = { code: [3, 4, 5], left: 2, trap: 4, log: [{ guess: [3, 1, 2] }] };
+  L.locks.p3 = { code: [3, 4, 5], left: 0, trap: 0, log: [{ guess: [3, 1, 2] }] };
+  g.workLock('p2', {}, () => {});
+  assert.deepEqual([g.atLock.lock.left, g.atLock.lock.trap, g.atLock.lock.log.length], [7, 4, 0]);
+  g.workLock('p3', {}, () => {});
+  assert.equal(g.atLock.lock.left, 0);
 });
 test('the name of a chest says whether it is still locked', () => {
   const { g } = before('thief');

@@ -42,6 +42,8 @@ import { Inn } from '../../src/inn.js';
 import { Drill } from '../../src/drill.js';
 import { Doorway } from '../../src/doorway.js';
 import { Deeds } from '../../src/deeds.js';
+import { Marks } from '../../src/marks.js';
+import { Oddrooms } from '../../src/oddrooms.js';
 export { KIN } from '../../src/doorway.js';
 export * as SG from '../../src/saga.js';
 export { FINDS } from '../../src/finds.js';
@@ -53,6 +55,8 @@ import { ByKey } from '../../src/bykey.js';
 export const MIXINS = {
   Doorway,
   Deeds,
+  Marks,
+  Oddrooms,
   Combat,
   Feats,
   Casting,

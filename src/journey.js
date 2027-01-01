@@ -709,7 +709,7 @@ const quests = (s, k) => {
   })[k]?.();
 };
 /** A level that nobody has entered yet, as `enter` in game.js makes it. */
-export const freshLevel = (seed, id) => ({ seed: seed + ORDER.indexOf(id) * 7717, props: {}, v: 11 });
+export const freshLevel = (seed, id) => ({ seed: seed + ORDER.indexOf(id) * 7717, props: {}, v: 12 });
 const BOSSES = { prior: ['l2', 'prior'], corvane: ['l5', 'corvane'], founder: ['l6', 'founder'] };
 /** Tells the story of the pixel version here, as far as it has gone on there. */
 function catchUp(s, R, K, old) {

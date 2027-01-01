@@ -1,4 +1,5 @@
 // Casting: aiming a spell, paying for it, and what every spell does. How the party decides to cast is in combat.js, and how a spell looks is in magic.js.
+import { SILENT } from './oddrooms.js';
 import * as THREE from 'three';
 import { ROUND, the, The } from './combat.js';
 import { attackRoll, SV } from './rules.js';
@@ -81,6 +82,10 @@ export const Casting = {
       g = this,
       ch = a.ch;
     if (!s || a.act || a.immobile || !a.up || !g.mayAct(a, a === g.lead, id)) return false;
+    if (g.hushed(a)) {
+      if (a === g.lead) g.warn(g.noSpell(a, id));
+      return false;
+    }
     const free = !s.lvl;
     if (free ? a[id + 'Cd'] > 0 : !scroll && !g.casts(a, id)) {
       if (a === g.lead && !free) g.warn(g.noSpell(a, id));
@@ -128,6 +133,7 @@ export const Casting = {
     return true;
   },
   noSpell(a, id) {
+    if (this.hushed(a)) return SILENT;
     return `${a.name} has no ${SPELLS[id].n} left in memory. ${(k => (k ? `Cast a cantrip such as ${SPELLS[k].n}, or rest` : 'Rest'))(this.cantrips(a)[0])} to regain spells`;
   },
   /** Explains what a caster can still do when a memorised spell has just been used for the last time, and makes a cantrip that attacks the chosen spell. */
@@ -740,7 +746,10 @@ export const Casting = {
             .areaFoes(at.x, at.z, 3)
             .filter(
               f =>
-                !f.M.rank && !f.boss && (f.M.size !== 'L' || f.M.person) && !['spider', 'quad', 'cube', 'mimic'].includes(f.M.model.kind),
+                !f.M.rank &&
+                !f.boss &&
+                (f.M.size !== 'L' || f.M.person) &&
+                !['spider', 'quad', 'cube', 'jelly', 'mimic'].includes(f.M.model.kind),
             )
             .slice(0, d(4)),
           n = L.length;
@@ -838,7 +847,7 @@ export const Casting = {
             f.dead ||
             f.boss ||
             f.rush?.leap ||
-            ['cube', 'shadow', 'shroud'].includes(f.mk) ||
+            ['cube', 'jelly', 'shadow', 'shroud'].includes(f.mk) ||
             this.rt < (f.slipT || 0) ||
             Math.hypot(f.x - z.x, f.z - z.z) > z.r
           )
@@ -860,7 +869,7 @@ export const Casting = {
             Math.hypot(f.x - z.x, f.z - z.z) < z.r &&
             !f.buffs.web &&
             !(f.webbed === z) &&
-            !['spider', 'spiderling', 'cube', 'shadow', 'shroud'].includes(f.mk)
+            !['spider', 'spiderling', 'cube', 'jelly', 'shadow', 'shroud'].includes(f.mk)
           ) {
             f.webbed = z;
             if (this.svt(f, SV.SPELL, f.M.size === 'L' ? 2 : -2, 'web')) {

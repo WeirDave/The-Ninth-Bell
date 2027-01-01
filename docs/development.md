@@ -261,6 +261,8 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 | `orders.js` | Orders to the party |
 | `tactics.js` | Boss fights and enemy tactics |
 | `deeds.js` | What enemies do besides striking, such as a song, a bell for more of the dead or a burst of fire |
+| `marks.js` | How the Prior, the Abbot and the founder fight: marks on the floor, the change at half strength, and who comes to help them. The numbers are those of the pixel version |
+| `oddrooms.js` | The Quiet Room and the Mirror Room |
 | `champions.js` | Named enemies, lamp oil and the smith's improvements |
 | `renown.js` | The standing in Vessen, and the bounties |
 | `learned.js` | Lore |
@@ -289,12 +291,13 @@ A new entry in `EVENTS` or `NOTES` appears in the list by itself. The password i
 | `crypt.js`, `ossuary.js` | The furnishing of the Undercroft and the Ossuary |
 | `mine.js`, `forge.js` | The furnishing of the mines, the Foundry and the bell |
 | `rooms.js` | The old storeroom, the workshops and the sleeping room of the smiths |
-| `doorway.js`, `doorui.js` | Locks, and what can be tried at a closed door: how it fits the levels and fights here, and the two screens. The rules are in `pixel/approach.js` and, for the locks of this version, `locks.js` |
+| `doorway.js`, `doorui.js` | Locks, and what can be tried at a closed door: how it fits the levels and fights here, and the two screens. The rules are in `pixel/approach.js` and `pixel/locks.js` |
 | `figure.js`, `face.js` | People, armour and clothes |
 | `models.js`, `looks.js` | The figures that are built from them, and how each class and race looks |
 | `sculpt.js` | The tools that bodies, cloth and hair are shaped with |
 | `beast.js` | Monsters |
 | `risen.js` | The dead of the Ossuary, and the Sexton |
+| `brothers.js` | The friars of the Quiet Room |
 | `smelted.js` | Those of the Foundry: its workers, living and dead, and what is made of slag and fire |
 | `stance.js` | The way people and monsters stand and strike |
 | `builder.js` | The tools that every model and piece of scenery is made with |

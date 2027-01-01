@@ -52,7 +52,7 @@ const NAMES = [
   'Skewgallows',
 ];
 /** Too small, too strange or too hard to hurt to carry a name. */
-const PLAIN = new Set(['rat', 'spiderling', 'cube', 'shadow', 'mimic', 'chorister', 'mender', 'cinder']);
+const PLAIN = new Set(['rat', 'spiderling', 'cube', 'shadow', 'mimic', 'chorister', 'mender', 'cinder', 'copy', 'jelly', 'friar', 'bard']);
 /** The Undercroft is where new characters learn to fight, so nothing there explodes or strikes twice. */
 const GENTLE = ['burning', 'ironhide', 'thirsting', 'commanding', 'thorned'];
 const COUNT = { l1: 1, l2: 2, l3: 2, l4: 2, l5: 3 };
@@ -79,7 +79,7 @@ export const Champions = {
   muster(id, spawns) {
     const D = LEVELS[id].depth,
       out = spawns.map(s => ({ ...s })),
-      plain = s => !s.unique && !s.boss && !s.name && !s.hold && s.pack;
+      plain = s => !s.unique && !s.boss && !s.name && !s.hold && !s.odd && s.pack;
     if (D > 2)
       for (const s of [...out])
         if (plain(s)) {

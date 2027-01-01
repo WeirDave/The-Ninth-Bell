@@ -411,6 +411,21 @@ export const MONSTERS = {
     { kind: 'chainman', scale: 1.04 },
     { rank: 6, verb: 'hooks', ai: 'archer', range: 6, proj: 'hook', snd: 'zombie' },
   ),
+  // Those who are only in one room each: see oddrooms.js, and the cistern in scenes.js.
+  friar: M('Friar Librarian', '3d8', 6, 16, ['1d8'], 130, 2.4, { kind: 'friar' }, { rank: 3, bony: 1, verb: 'strikes', snd: 'bone' }),
+  bard: M('Friar Bard', '2d8', 7, 16, ['1d6'], 100, 3.5, { kind: 'bard' }, { rank: 2, bony: 1, verb: 'strikes', snd: 'bone' }),
+  copy: M('Undead Copy', '3d8', 5, 16, ['1d8'], 240, 3, { kind: 'cultist', hood: 1, dead: 1 }, { rank: 4, verb: 'strikes', snd: 'zombie' }),
+  jelly: M(
+    'Clear Jelly',
+    '8d8',
+    8,
+    11,
+    ['2d6'],
+    900,
+    2.4,
+    { kind: 'cube', clear: 1, scale: 1.1 },
+    { verb: 'engulfs', size: 'L', snd: 'cube', r: 0.85, sight: 6, mindless: 1 },
+  ),
   // Named foes
   prior: M(
     'Prior Aldous',

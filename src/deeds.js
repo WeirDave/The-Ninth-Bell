@@ -18,7 +18,7 @@ export const Deeds = {
     if (!this.px || !a.foe) return 0;
     let n = 0;
     for (const f of this.foes)
-      if (f !== a && f.M.sing > n && able(f) && dist(f, a) <= NEAR) {
+      if (f !== a && f.M.sing > n && !this.hushed(f) && able(f) && dist(f, a) <= NEAR) {
         n = f.M.sing;
         this.discover(f, 'sing');
       }
@@ -27,6 +27,7 @@ export const Deeds = {
   /** Everything that comes round once a round. `turn` is the time that has passed for `a`. */
   deeds(a, turn) {
     const M = a.M;
+    if (turn > 0) this.marking(a, turn);
     if (!(turn > 0) || !this.px || !M || !(M.mend || M.knit || M.call) || !a.alert || a.side !== 'foe') return;
     a.beat = (a.beat || 0) + turn;
     if (a.beat < ROUND - 1e-6) return;
@@ -40,7 +41,7 @@ export const Deeds = {
       a.seared = 0;
     }
     if (!able(a)) return;
-    if (M.knit) {
+    if (M.knit && !this.hushed(a)) {
       const o = this.foes
         .filter(q => q !== a && !q.boss && !q.dead && q.side === 'foe' && q.hp < q.maxhp && dist(q, a) <= NEAR)
         .sort((p, q) => q.maxhp - q.hp - (p.maxhp - p.hp))[0];

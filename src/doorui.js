@@ -19,7 +19,7 @@ export const DoorUI = {
     const g = this.g,
       Q = g.atLock,
       { lock, by, door } = Q,
-      { set, felt, top } = g.dials(),
+      { set, top, left, said } = g.dials(),
       jam = lock.left < 1,
       live = by && !jam,
       D =
@@ -27,11 +27,6 @@ export const DoorUI = {
           ? this.turned
           : (this.turned = { lock, n: lock.log.length, set, at: 0 }),
       p = this.frameP(m, door ? 'A locked door' : 'A locked chest', 'lockp');
-    if (felt[D.at].right)
-      D.at = Math.max(
-        0,
-        felt.findIndex(f => !f.right),
-      );
     p.append(
       el(
         'p',
@@ -40,47 +35,48 @@ export const DoorUI = {
           ? 'Nobody nearby knows how to pick a lock.'
           : jam
             ? 'The lock has jammed.'
-            : `${esc(by.name)} works on the lock. ${lock.left > 1 ? `It jams after ${lock.left} more wrong tries.` : 'One more wrong try, and it jams.'}`,
+            : `${esc(by.name)} works on the lock. ${left > 1 ? `It jams after ${left} more wrong guesses.` : 'One more wrong guess, and it jams.'}`,
       ),
     );
     const R = el('div', 'works'),
       W = el('div', 'dials');
     W.role = 'group';
     W.ariaLabel = 'The dials of the lock';
-    felt.forEach((f, i) => {
-      const c = el('div', 'dial' + (f.right ? ' right' : '') + (live && D.at === i ? ' at' : '')),
+    D.set.forEach((_, i) => {
+      const c = el('div', 'dial' + (live && D.at === i ? ' at' : '')),
         turn = (n, say) => {
           const b = el('button', '', say);
           b.ariaLabel = `Dial ${i + 1}: ${n > 0 ? 'up' : 'down'}`;
-          b.disabled = !live || !!f.right;
+          b.disabled = !live;
           b.onclick = () => this.turnDial(i, n);
           return b;
         },
-        v = el('b', '', by ? String(f.right || D.set[i]) : '?'),
+        v = el('b', '', by ? String(D.set[i]) : '?'),
         L = el('div', 'nums');
       for (let n = 1; n <= top; n++) {
-        const b = el('button', f.wrong.includes(n) ? 'no' : f.right === n ? 'yes' : '', String(n));
-        b.ariaLabel = `Dial ${i + 1}: ${n}${f.wrong.includes(n) ? ', wrong' : f.right === n ? ', right' : ''}`;
-        b.disabled = !live || !!f.right;
-        press(b, live && !f.right && D.set[i] === n);
+        const b = el('button', '', String(n));
+        b.ariaLabel = `Dial ${i + 1}: ${n}`;
+        b.disabled = !live;
+        press(b, live && D.set[i] === n);
         b.onclick = () => this.setDial(i, n);
         L.append(b);
       }
-      c.append(turn(1, '▲'), v, turn(-1, '▼'), el('small', '', f.right ? 'Right' : ''), L);
+      c.append(turn(1, '▲'), v, turn(-1, '▼'), L);
       W.append(c);
     });
     const N = el('div', 'tries');
     if (lock.log.length) {
-      N.append(el('h3', '', 'Tries so far'));
-      for (const q of lock.log)
-        N.append(
+      N.append(
+        el('h3', '', 'Guesses so far'),
+        ...said.map(q =>
           el(
             'p',
             '',
-            q.guess.map((n, i) => `<b class="${n === lock.code[i] ? 'yes' : 'no'}">${n}</b>`).join('') +
-              (q.light ? '<i>did not count</i>' : ''),
+            q.guess.map(n => `<b>${n}</b>`).join('') + `<i class="yes">${q.right} right</i><i class="near">${q.wrongPlace} misplaced</i>`,
           ),
-        );
+        ),
+        el('p', 'note', 'Right: correct numbers on the correct dial. Misplaced: numbers that are in the code, but belong on another dial.'),
+      );
     } else
       N.append(
         el('h3', '', 'How it works'),
@@ -88,22 +84,21 @@ export const DoorUI = {
           'p',
           '',
           by
-            ? `Each dial hides one number from 1 to ${top}. Set them, and try. Then every number shows whether it is right (green) or wrong (red).`
+            ? `Each dial hides one number from 1 to ${top}, and the same number can come twice. Set them, and try. The lock then tells how many numbers are right, and how many are misplaced, but not which ones.`
             : 'Only a thief can pick a lock. Somebody without the skill can only break it.',
         ),
         ...(by ? [el('p', 'note', 'Left and right choose a dial. Up and down turn it, and 1 to 6 set it. Enter tries the numbers.')] : []),
       );
     R.append(W, N);
     p.append(R);
-    if (live) p.append(el('p', 'note', `${esc(by.name)} has a light hand: ${g.lightness()} in 100 wrong tries do not count.`));
     const say = el('p', 'lnote', esc(Q.note));
     say.role = 'status';
     p.append(say);
     const F = el('footer', 'two'),
       go = this.btn('Try these numbers', () => this.tryDials(), 'pri'),
-      all = D.set.every((n, i) => felt[i].right || felt[i].wrong.includes(n));
+      all = lock.log.some(q => String(q.guess) === String(D.set));
     go.disabled = !live || all;
-    if (live && all) say.textContent = 'All of these are known to be wrong. Another number has to be set first.';
+    if (live && all) say.textContent = 'These numbers have been tried already. Change at least one of them.';
     const hit = this.btn(this.sure === 'break' ? 'Yes, break it' : 'Break it open', () => {
       if (live && this.sure !== 'break') {
         this.sure = 'break';
@@ -162,12 +157,8 @@ export const DoorUI = {
     }
     if (this.panel !== 'lock' || !g.atLock?.by || g.atLock.lock.left < 1) return false;
     const D = this.turned,
-      F = g.dials().felt,
-      n = F.length,
-      go = d => {
-        do D.at = (D.at + d + n) % n;
-        while (F[D.at].right);
-      };
+      n = D.set.length,
+      go = d => (D.at = (D.at + d + n) % n);
     if (/^[1-6]$/.test(k)) {
       this.setDial(D.at, +k);
       go(1);

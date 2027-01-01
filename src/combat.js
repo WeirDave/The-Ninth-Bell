@@ -1,4 +1,5 @@
 // Actors, the attack sequence, conditions and AI. What a spell does is in casting.js.
+import { SILENT } from './oddrooms.js';
 import * as THREE from 'three';
 import { Rig, charSpec } from './models.js';
 import { canUse, derive, attackRoll, save, SV, turnTarget, backstabMult, inGroup, propSum } from './rules.js';
@@ -84,6 +85,7 @@ export class Actor {
       this.drop = o.drop;
       this.unique = o.unique;
       this.pack = o.pack;
+      this.copy = o.copy;
       this.hold = o.hold;
       this.ward = o.ward; // the mark that protected them was rubbed out at the door
       this.idle = o.idle;
@@ -545,7 +547,7 @@ export const Combat = {
   afterHit(a, t, H) {
     const g = this,
       say = s => g.fx.text(s, t.x, t.rig.height + 0.2, t.z, 'warn'),
-      solid = !['shadow', 'shroud', 'cube'].includes(t.mk);
+      solid = !['shadow', 'shroud', 'cube', 'jelly'].includes(t.mk);
     if (H.bleed && solid && !t.M.rank && !t.M.bony) {
       if (!t.buffs.wound) say('bleeding');
       t.buff('wound', ROUND * H.bleed, { dps: 1 / ROUND, acc: 0 });
@@ -779,11 +781,12 @@ export const Combat = {
         life: 1.2,
         a: 0.6,
       });
-    else if (t.mk !== 'cube')
+    else if (!['cube', 'jelly'].includes(t.mk))
       g.fx.decal(t.x, t.z, rnd.f(1, 1.7), { spider: '#1d2410', spiderling: '#1d2410', troll: '#1a2a0c' }[t.mk] || '#3d0806');
     const raw = t.paid ? 0 : Math.round(t.M.xp * (LEVELS[g.levelId].depth === 1 ? 1.7 : 1) * g.diff.xp * (1 + g.unrested())),
       xp = g.award(raw);
     if (t.M.boss) {
+      g.silenced(t);
       S.roar();
       g.fx.shake = 0.6;
       g.ui.boss(null);
@@ -856,11 +859,13 @@ export const Combat = {
     t.alert = true;
     // Somebody may have joined or left since this one was made.
     if (this.px && !t.champ && t.hp === t.maxhp) t.hp = t.maxhp = this.heartiness(t);
+    if (t.mk === 'copy') this.reflect();
     t.buffs.sleep || S.voice(t.M.snd);
     if (t.boss) {
       this.ui.boss(t);
       S.roar();
       this.introduce(t);
+      this.rally(t);
       if (t.mk === 'prior') {
         this.omens(t);
         if (!this.flag('priorMet')) {
@@ -967,7 +972,9 @@ export const Combat = {
             ? 'claw'
             : m.kind === 'founder'
               ? 'slam'
-              : ['skeleton', 'cultist', 'gnoll', 'ogre', 'wight', 'doorward', 'sexton', 'miner', 'hammerman'].includes(m.kind)
+              : ['skeleton', 'cultist', 'gnoll', 'ogre', 'wight', 'doorward', 'sexton', 'miner', 'hammerman', 'friar', 'bard'].includes(
+                    m.kind,
+                  )
                 ? rnd.pick(['slash', 'swipe'])
                 : 'bite';
     }
@@ -1017,6 +1024,9 @@ export const Combat = {
           if (dist(a, t) < g.reach(a, t) + 0.7) {
             const hp = t.hp;
             g.strike(a, t, { how });
+            // A block of jelly is on all sides at once.
+            if (g.px && a.M?.engulf)
+              for (const p of [...g.party]) if (p !== t && p.up && dist(a, p) < g.reach(a, p) + 0.3) g.strike(a, p, { how });
             if (a.act && a.rig.spec?.sculpt && (t.dead || t.hp < hp)) {
               a.act.stop = 0.07;
               g.fx.shake = Math.max(g.fx.shake, t.dead ? 0.22 : 0.13);
@@ -2052,6 +2062,7 @@ export const Combat = {
       if (
         isA(a.ch, 'cleric') &&
         !(a.turnCd > 0) &&
+        !g.unsaid(a, 'turn') &&
         near.filter(f => f.M.rank && !f.fear && !f.boss && turnTarget(a.st.lv, f.M.rank)).length > 1
       )
         return g.skill(a, 'turn');
@@ -2177,6 +2188,10 @@ export const Combat = {
     if (id === 'silent' && a.buffs.quiet) {
       a.unbuff('quiet');
       return true;
+    }
+    if (g.unsaid(a, id)) {
+      if (a === g.lead) g.warn(SILENT);
+      return false;
     }
     if (!g.mayAct(a, a === g.lead, id)) return false;
     const T = g.turns,
@@ -2376,7 +2391,7 @@ export const SKILLS = {
     n: 'Open Locks',
     desc: 'You walk to the nearest locked door or chest that you know of, or to the one you point at, and work on the lock.',
     cd: 0,
-    lim: 'After three wrong tries a lock jams',
+    lim: 'After seven wrong guesses a lock jams',
   },
   traps: {
     n: 'Find and Remove Traps',

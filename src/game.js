@@ -40,6 +40,8 @@ import { Casting } from './casting.js';
 import { Goods } from './goods.js';
 import { Doorway } from './doorway.js';
 import { Deeds } from './deeds.js';
+import { Marks } from './marks.js';
+import { Oddrooms } from './oddrooms.js';
 import { Measure, STRENGTH, adopt } from './measure.js';
 import { Orders } from './orders.js';
 import { Battle } from './battle.js';
@@ -941,10 +943,11 @@ export class Game {
   }
   /** The cantrips that a character knows at the moment. */
   cantrips(a) {
-    return a.ch.cant || cantsFor(a.ch.cls) || [];
+    return this.hushed(a) ? [] : a.ch.cant || cantsFor(a.ch.cls) || [];
   }
   /** How many more times a spell can be cast before resting. Cantrips never run out. */
   casts(a, id) {
+    if (this.hushed(a)) return 0;
     return SPELLS[id].lvl ? a.ch.ready?.[id] || 0 : this.cantrips(a).includes(id) ? Infinity : 0;
   }
   useSlot(i) {
@@ -1304,6 +1307,7 @@ export class Game {
         hz: f.hz,
         champ: f.champ,
         paid: f.paid,
+        copy: f.copy,
       }));
     L.items = this.items.map(i => ({ item: i.item, gold: i.gold, x: i.x, z: i.z }));
     L.doors = W.doors.map(o => (o.isOpen ? 1 : 0) | (o.hidden ? 2 : 0) | (o.locked ? 4 : 0));
@@ -1379,6 +1383,7 @@ export class Game {
       taken(this, m.props, L);
     }
     for (const s of L.foes || (L.v > 5 ? this.muster(id, m.spawns) : m.spawns)) this.spawnFoe(first ? { ...s, m: this.fair(s.m) } : s);
+    this.reflect();
     for (const i of L.items || []) this.dropAt(i.item, i.x, i.z, i.gold, true);
     this.setupUses();
     for (const n of m.npcs) {
@@ -2085,6 +2090,7 @@ export class Game {
     if (this.snT > 0) return;
     this.snT = 0.2;
     this.bellTick();
+    this.oddTick();
     const W = this.world;
     for (const t of this.traps) {
       if (t.done) continue;
@@ -2647,6 +2653,7 @@ export class Game {
     n.dispose();
     this.npcs.splice(this.npcs.indexOf(n), 1);
     this.introduce(f);
+    this.rally(f);
     for (const q of this.foes)
       if (q.hold) {
         q.hold = 0;
@@ -3409,6 +3416,8 @@ const breath = () => new Promise(f => requestAnimationFrame(() => setTimeout(f))
 const PARTS = [
   Doorway,
   Deeds,
+  Marks,
+  Oddrooms,
   Combat,
   Feats,
   Casting,

@@ -971,7 +971,7 @@ export const Scenes = {
         L.woke = 1;
         const p = this.world.map.props.find(q => q.deep),
           f = this.freeNear(p.x + 1, p.z) || at;
-        const c = this.spawnFoe({ m: 'cube', ...f, unique: 'cistern', alert: true });
+        const c = this.spawnFoe({ m: this.px ? 'jelly' : 'cube', ...f, unique: 'cistern', alert: true });
         c.op = 0;
         this.log('Something that was asleep under the water is not asleep any more', 'warn');
         this.save();
@@ -1040,10 +1040,14 @@ export const Scenes = {
     }
     if (this.flag('priorName')) {
       cut(0.15);
-      t.phase = Math.max(t.phase, 1);
+      // By the rules of the pixel version, a first stage would make him fight harder and not less.
+      if (!this.px) t.phase = Math.max(t.phase, 1);
       n++;
       this.say(this.lead, 'Wat! Your mother is calling you, Wat.');
-      this.log('The Prior flinches as though he has been struck, and he stops calling up the dead', 'good');
+      this.log(
+        `The Prior flinches as though he has been struck, and ${this.px ? 'some of his anger leaves him' : 'he stops calling up the dead'}`,
+        'good',
+      );
     }
     if (n) this.toast('The Prior hesitates', 'What you did on your way here is helping you now');
   },

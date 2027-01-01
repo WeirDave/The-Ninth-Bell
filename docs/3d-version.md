@@ -262,10 +262,10 @@ What each choice does for you is the same as in the pixel version: see the table
 Click a locked chest or door. **It's a guessing game:** each dial hides a number from 1 to 6. There are three dials in the Undercroft, four in the Ossuary and the mines, and five in the Foundry.
 
 1. Set the numbers with the mouse, the arrow keys or the number keys.
-2. Click "Try these numbers" (`Enter`). Right ones turn green, and wrong ones red.
-3. Keep the green ones and change the red ones. The lock opens as soon as you know every number, and your party gains experience.
+2. Click "Try these numbers" (`Enter`). The lock tells you how many numbers are **right**, and how many are **misplaced**: those are in the code, but on another dial. It never tells you which ones.
+3. Work out what fits, and guess again. When every number is right, the lock opens and your party gains experience.
 
-**After three wrong tries, the lock jams.** A thief has a light hand, so some wrong tries don't count. The screen shows how many. It depends on the thief's "Open locks" and on the lock. Some locks hold a needle, so expect to get stabbed now and then.
+**After seven wrong guesses, the lock jams.** A thief who is good with locks gets one or two more. That depends on "Open locks" and on the lock. The rules are those of the pixel version: the [User Manual](user-manual.md) has an example. Some locks hold a needle, so expect to get stabbed now and then.
 
 **"Break it open"** always works, and you don't need a thief. With a chest, you lose half of the gold and every potion. With a door, whoever breaks it loses a few hit points, and everybody behind it wakes up.
 
@@ -275,12 +275,15 @@ Click a locked chest or door. **It's a guessing game:** each dial hides a number
 - **Notes.** Books and papers on lecterns tell you what happened in the abbey. Read them: some open new answers in conversations, and one of the four endings.
 - **Named enemies.** One to three on each of those levels. Each has one or two marks that change how it fights, and its card lists them. It leaves a magical item and a splinter of bell iron.
 - **Groups.** On the first five levels, enemies go about in the mixed groups of the pixel version, such as bowmen behind a Pallbearer. A Doorward guards the stairs of the first level, and a chest. In the mines, a little more than half of the groups are living creatures, such as gnolls and spiders. The others are the abbey's dead, and some of those help each other: read what your party says about them. In the Foundry, you meet the men who still work there, the dead who used to, and what the furnaces made by themselves. **Don't stand next to a Cinder when it dies.** If you'd already been to one of the first two levels before version 4.133.0, to the mines before version 4.134.0, or to the Foundry before version 4.135.0, it keeps the enemies it had.
+- **The Quiet Room** is the library on the first level. **Nobody can cast spells or say prayers in there**, and that goes for both sides. Draw the friars out into the passage if you need your mage.
+- **The Mirror Room** is on the second level. An undead copy of everybody in your party waits there, with that person's hit points, armour class and weapon. The copies of clerics and mages cast spells.
+- **The bosses.** Prior Aldous, Abbot Corvane and Halvard Morrow fight as they do in the pixel version. They mark the floor, and the mark bursts a turn later. **Walk out of it.** At half of their hit points, they change the way they fight. Each of them has two ways of fighting, and a new game picks one of them. Old Marrow fights in his own way in this version.
 - **Small bells.** In the Ossuary and the Foundry, a small bell hangs beside some of the enemies. **Shut it up first.** While you fight near it, it tolls every other round, and each time one more of the dead gets up. They leave nothing behind, so you don't gain anything by letting it ring. Click the bell to strike it, which uses your action in a turn-based fight. The third strike silences it for good, and everybody it called falls down.
 - **Lamp oil.** Click a barrel with red hoops to set it alight. Stand somewhere else.
 - **Traps.** Once a trap is marked, it's safe to step on. Everybody walks round it anyway, unless that's a much longer way.
 - **Notices.** When somebody in your party notices something, you see a mark over their head and a notice near the middle of the screen. Click the notice to close it.
 
-If you've been playing one game for a long time, levels you'd already visited stay the way they were. Those from version 4.30.2 or earlier don't have the 20 shared encounters, and those from before the small bells don't have any bells.
+If you've been playing one game for a long time, levels you'd already visited stay the way they were. The first two levels only have the Quiet Room and the Mirror Room if nobody had been there before version 4.136.0. Those from version 4.30.2 or earlier don't have the 20 shared encounters, and those from before the small bells don't have any bells.
 
 ---
 
