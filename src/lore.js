@@ -137,7 +137,7 @@ export const TRAITS = {
   shove: 'Its blows push people back.',
   slow: 'It clings to whoever it hits, and slows them down.',
   sing: 'Its song helps every enemy within four squares to hit.',
-  mend: 'Its wounds close every round, unless fire or acid has touched it since the last.',
+  mend: 'Its wounds close every round, unless fire or acid has touched it. Burn it again and again.',
   knit: 'It heals the worst hurt of the enemies near it every round.',
   call: 'It rings for another skeleton every third round.',
   split: 'Two smaller enemies get up from its remains.',

@@ -34,6 +34,17 @@ const bottle = (p, R, [top, shine, air]) =>
     .ell(16, 19, 0.8, 0.8, air, { line: false })
     .ell(14, 21, 0.6, 0.6, air, { line: false })
     .box(9.2, 3.8, 8, 2, GO);
+/** A silver shield on a bottle says that it protects whoever drinks it. What harms enemies has none. */
+const shielded = p => {
+  const at = (w, y, h) => [
+    [13.2 - w, y],
+    [13.2 + w, y],
+    [13.2 + w, y + h * 0.45],
+    [13.2, y + h],
+    [13.2 - w, y + h * 0.45],
+  ];
+  return p.poly(at(6.4, 10.6, 13.4), ramp('f4f8ff', '8c9cb4')).poly(at(3.4, 13, 7.6), '#d8401c', { line: false });
+};
 const FIRE = ['#c8341c', '#ff7a28', '#ffb83c', '#fff0a0'],
   GOLD = '#ffd766',
   GLOW = '#fff4b8',
@@ -2482,21 +2493,19 @@ const THINGS = {
     ),
   invis: p => bottle(p, ramp('c4e4ee', '6a98a8'), ['#e8f8ff', '#ffffff', '#f4fcff']),
   antidote: p => bottle(p, GR, ['#98e090', '#e4ffe0', '#a8f0a0']),
-  fireward: p =>
-    bottle(p, ramp('ff9a3c', 'a03c10'), ['#ffc880', '#fff0d8', '#ffe070'])
-      .poly(
-        [
-          [13.4, 11.6],
-          [17.2, 17.4],
-          [15.8, 21.4],
-          [10.8, 21.4],
-          [9.4, 17.4],
-          [11.6, 16],
-        ],
-        '#c8341c',
-        { line: false },
-      )
-      .ell(13.2, 19.4, 1.7, 2, '#fff0a0', { line: false }),
+  fireward: p => shielded(bottle(p, ramp('ff9a3c', 'a03c10'), ['#ffc880', '#fff0d8', '#ffe070'])),
+  flameoil: p =>
+    bottle(p, ramp('d8a83c', '7a4a10'), ['#ffd870', '#fff4c8', '#ffb040']).poly(
+      [
+        [13.2, 0.6],
+        [16, 4],
+        [14.8, 7],
+        [11.6, 7],
+        [10.4, 4.2],
+      ],
+      '#ff7a1c',
+      { line: false },
+    ),
   gold: p => {
     for (let i = 0; i < 3; i++) {
       coin(p, 6.6, 23 - i * 2.6, 5.6, 0.5);

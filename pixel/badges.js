@@ -21,6 +21,7 @@ const GOOD = {
     Aided: [HEART, '#ff9ab0'],
     'Great Strength': ['..#.. .###. ##### ..#.. ..#..', '#ffb870'],
     'Resists fire': [DROP, SKY],
+    'Burning weapon': [DROP, '#ff9a3c'],
     Antidote: ['.###. ..#.. .###. ##### .###.', '#8af08a'],
     Hammer: ['##### ##### ..#.. ..#.. ..#..', SKY],
     'Mirror Image': ['#.#.# ..... #.#.# #.#.# #.#.#', PALE],

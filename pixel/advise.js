@@ -552,6 +552,12 @@ function brewed(C, ab, h, near, on, long) {
   if (ab === 'invis')
     return h.hp < h.max * 0.45 && on ? [on * 1.3 + 3, () => `Enemies cannot see ${h.name}, who has only ${points(h.hp)} left`] : null;
   if (ab === 'fireward') return C.foes.some(f => f.ignites) ? [on * 0.3 * long, () => `Fire does ${h.name} only half its damage`] : null;
+  if (ab === 'flameoil') {
+    const f = C.foes.find(f => f.mend > 9);
+    return f && near < 7 && bestOf(h) && !h.fire && !F.up.some(q => q.fire || q.oiled)
+      ? [f.mend * 0.5 * long, () => `The wounds of ${f.name} close until something burns them`]
+      : null;
+  }
   if (h.held) return [bestOf(h) + 4, () => `${h.name} cannot move, and could then act at once`];
   return h.race !== 'elf' && C.foes.some(f => f.para && far(f, h) < 5) ? [3, () => `A touch can no longer paralyse ${h.name}`] : null;
 }

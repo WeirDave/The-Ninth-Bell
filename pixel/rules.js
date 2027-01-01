@@ -832,6 +832,7 @@ export class Fight {
       dmg: [n, s, p + (E.dmg || 0)],
       hp,
       max: hp,
+      ...(F.mend < 1 && { mend: Math.round(F.mend * hp) }),
       hit: 1 + (this.fierce ? this.depth : Math.floor(this.depth / 2)) + (E.hit || 0),
       left: 0,
     });
@@ -1204,6 +1205,7 @@ export class Fight {
       u.aided && 'Aided',
       u.mighty && 'Great Strength',
       u.cooled && 'Resists fire',
+      u.oiled && 'Burning weapon',
       u.proof && 'Antidote',
       u.hammer && 'Hammer',
       u.images && 'Mirror Image',
@@ -1723,7 +1725,7 @@ export class Fight {
         this.emit('txt', { t: t.id, s: 'Fireproof', c: 'dim' });
         return;
       }
-      t.burned = 1;
+      t.burned = t.sear || 1;
     }
     if (t.cooled && kind === 'fire') n = Math.ceil(n / 2);
     if (t.stone) n = Math.max(1, n - 4);
@@ -1769,6 +1771,7 @@ export class Fight {
       'stone',
       'mighty',
       'cooled',
+      'oiled',
       'proof',
     ])
       t[k] = 0;
@@ -2015,6 +2018,8 @@ export class Fight {
       if (!t.dead) this.hurt(t, this.roll(1, 6), 'fire');
       this.ignite([[t.x, t.y]]);
     }
+    // The oil only burns what it hits, and not the floor. On a weapon that burns already it does nothing.
+    if (a.oiled && !a.fire && !t.dead && (melee ? ab !== 'smite' : W && W === armed(a.arms.lead))) this.hurt(t, this.roll(1, 4), 'fire');
     if (ab === 'ember') {
       this.ignite([[t.x, t.y]]);
     }
@@ -2428,6 +2433,10 @@ export class Fight {
       t.cooled = 1;
       this.emit('aura', { u: u.id, t: t.id, c: 'ffb060', fx: 'protect', s: 'glass' });
       say(t, 'Resists fire');
+    } else if (ab === 'flameoil') {
+      t.oiled = 1;
+      this.emit('aura', { u: u.id, t: t.id, c: 'ff9a3c', fx: 'protect', s: 'glass' });
+      say(t, 'Burning weapon');
     } else if (ab === 'antidote') {
       t.proof = 1;
       t.chill = t.venom = t.weak = 0;
@@ -2904,7 +2913,7 @@ export class Fight {
       if (this.over) return;
     }
     if (f.mend && !f.burned && !f.acid) this.mend(f, f.mend);
-    f.burned = 0;
+    f.burned = Math.max(0, (f.burned || 0) - 1);
     if (f.knit && !this.helpless(f) && !f.charmed && !f.broken && !f.turned) {
       const o = this.foes
         .filter(q => q !== f && !q.boss && !q.charmed && q.hp < q.max && far(q, f) <= 4.3)

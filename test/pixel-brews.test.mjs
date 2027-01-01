@@ -153,6 +153,26 @@ test('Fire Resistance halves the damage of fire, and of nothing else', () => {
   F.hurt(u, 3);
   assert.equal(u.hp, n - 7);
 });
+test('burning oil makes a weapon burn, and a burned wound of Old Marrow stays open', () => {
+  const { F, u, f } = fight({ flameoil: 2 }, 'marrow');
+  f.x = 3;
+  f.y = 2;
+  f.hp = f.max = 9999;
+  f.ac = 20;
+  assert.ok(F.use(u, 'flameoil', u.x, u.y));
+  assert.ok(F.tags(u).includes('Burning weapon'));
+  assert.ok(!F.forecast(F.heroes[1], 'flameoil', u.x, u.y).ok, 'not twice');
+  const fire = [],
+    hurt = F.hurt.bind(F);
+  F.hurt = (t, n, kind, ...q) => {
+    if (kind === 'fire') fire.push(n);
+    return hurt(t, n, kind, ...q);
+  };
+  for (let i = 0; i < 80; i++) F.strike(u, f, u.arms.near);
+  assert.ok(fire.length > 20 && fire.every(n => n >= 1 && n <= 4), String(fire));
+  assert.ok(f.burned >= 3);
+  assert.ok(!Shop.brewsFor({ ...town(), deepest: 2 }).includes('flameoil'));
+});
 test('Pell sells them, a step can be taken back, and an extra rule keeps them away', () => {
   const S = town();
   assert.deepEqual(Shop.brewsFor(S), KINDS);

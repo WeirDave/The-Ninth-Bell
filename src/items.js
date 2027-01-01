@@ -108,7 +108,20 @@ export const POTIONS = {
     desc: 'This potion makes you invisible for one minute, or until you attack.',
   },
   antidote: { n: 'Antidote', price: 70, color: '#5d9a4a', desc: 'This potion cures poison, paralysis, slowness and weakness.' },
-  fire: { n: 'Potion of Fire Resistance', price: 120, color: '#e07b2c', desc: 'You take only half damage from fire for two minutes.' },
+  // A shield on the bottle says that it protects whoever drinks it. What harms enemies has none.
+  fire: {
+    n: 'Potion of Fire Resistance',
+    price: 120,
+    color: '#e07b2c',
+    shield: '#dfe8f4',
+    desc: 'You take only half damage from fire for two minutes.',
+  },
+  oil: {
+    n: 'Flask of Burning Oil',
+    price: 105,
+    color: '#6b4a20',
+    desc: 'Rub this on your weapon, and every hit burns for 1d4 more for two minutes. Trolls and their like cannot close a burned wound.',
+  },
 };
 const it = (base, plus, name, props, desc, value, o = {}) => ({ base, plus, name, props, desc, value, uniq: true, ...o });
 export const NAMED = {

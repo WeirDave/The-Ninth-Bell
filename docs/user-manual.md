@@ -813,6 +813,7 @@ You don't have to learn them. Point at a portrait or a figure, and the game list
 | Pink heart | Aided |
 | Orange arrow | Great Strength (potion) |
 | Blue drop | Resists fire (potion) |
+| Orange drop | Burning weapon (Burning Oil) |
 | Green bottle | Antidote (potion) |
 | Blue hammer | Hammer |
 | Three figures | Mirror Image |
@@ -861,7 +862,7 @@ If you change your mind, "Move" (`W`) puts the choice away, and clicking a portr
 
 ### Potions
 
-Pell sells seven kinds. The whole party shares them, and anybody can drink one or give it to somebody on the next square. Either way it takes the action.
+Pell sells eight kinds. The whole party shares them, and anybody can drink one or give it to somebody on the next square. Either way it takes the action.
 
 | Potion | Gold | What it does |
 |---|---|---|
@@ -872,10 +873,13 @@ Pell sells seven kinds. The whole party shares them, and anybody can drink one o
 | **Invisibility** | 65 | Enemies can't see whoever drinks it until they attack, cast something or use anything. Pell has it once you've been on the second level. |
 | **Antidote** | 30 | Ends paralysis, slowness, poison and weakness at once: somebody paralysed gets their turn back. For the rest of the fight, nothing can cause any of them again. |
 | **Fire Resistance** | 50 | For the rest of the fight, fire does half its damage |
+| **Burning Oil** | 45 | For the rest of the fight, every hit with the weapon of whoever gets it burns for 1d4 more. Trolls and Old Marrow can't close a burned wound. Pell has it once you've been on the third level. |
+
+A silver shield on a bottle means that it protects whoever drinks it, such as Fire Resistance. Burning Oil harms enemies, and has no shield.
 
 These are Pell's usual prices. They change a little with what Vessen thinks of you.
 
-**In the halls you can find all of them,** in chests, in coffins, crates and the like, and among the rewards after a fight. Most potions down there are ordinary healing potions. Strong Healing gets more common the deeper you go, and Fire Resistance is rare above the third level. If you break a locked chest open, its potions are lost, whatever they are.
+**In the halls you can find all of them except Burning Oil,** in chests, in coffins, crates and the like, and among the rewards after a fight. Most potions down there are ordinary healing potions. Strong Healing gets more common the deeper you go, and Fire Resistance is rare above the third level. If you break a locked chest open, its potions are lost, whatever they are.
 
 **In a fight,** the button with the red bottle opens a row of all the kinds you have, each with its number. Choose one, and then the person it's for. If you only have healing potions, the button chooses one at once, as it always has. `Esc` puts the row away.
 

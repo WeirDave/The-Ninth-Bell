@@ -5,7 +5,8 @@
 // stands in the way.
 //
 // Traits: bones (blunt weapons break them), undead and turn (the chance to flee from Turn Undead), para (its touch paralyses), swings (blows in a turn),
-// fireproof, burst (harm to everybody within 1.5 squares when it dies), mend (heals itself each turn unless burned),
+// fireproof, burst (harm to everybody within 1.5 squares when it dies), mend (heals itself each turn unless burned; less than 1 is a share of its hit points),
+// sear (for how many of its turns a burn keeps it from doing so, if more than one),
 // leap (crosses up to 5 squares over people and heights), call (brings another through the door every third round),
 // drain (heals by the harm it does), shove (a hit pushes one square), sing (friends within 4 hit 5% x n more often),
 // shot (what it shoots), ignites (lights what burns under whoever it hits), slow (a hit halves the next move),
@@ -119,7 +120,7 @@ export const FOES = {
   ogre: { name: 'Ogre', hp: 32, ac: 5, thac0: 15, mv: 4, sv: 40, dmg: [1, 10, 3], fells: 1, nerve: 8 },
   troll: { name: 'Troll', hp: 36, ac: 4, thac0: 14, mv: 5, sv: 50, dmg: [1, 6, 3], swings: 2, mend: 8, nerve: 10 },
   cube: { name: 'Gelatinous Cube', hp: 34, ac: 8, thac0: 16, mv: 2, sv: 45, dmg: [1, 8, 2], para: 1 },
-  marrow: { name: 'Old Marrow', hp: 130, ac: 4, thac0: 13, mv: 5, sv: 60, dmg: [1, 10, 4], swings: 2, mend: 8, fells: 1 },
+  marrow: { name: 'Old Marrow', hp: 160, ac: 4, thac0: 13, mv: 5, sv: 60, dmg: [1, 10, 4], swings: 2, mend: 0.12, sear: 3, fells: 1 },
   // The Foundry
   cinder: { name: 'Cinder', hp: 8, ac: 6, thac0: 17, mv: 7, sv: 40, dmg: [1, 4, 1], fireproof: 1, burst: 8, ignites: 1 },
   stoker: { name: 'Stoker', hp: 22, ac: 5, thac0: 15, mv: 4, sv: 45, dmg: [1, 8, 2], range: 6, shot: 'ember', ignites: 1, nerve: 7 },
@@ -323,7 +324,7 @@ export const ABOUT = {
     'A knight in burning armour. It sets the floor alight under whoever it hits. Fire does nothing to it, and maces break its bones.',
   mimic: 'It looks like a chest until somebody is close. It is slow, and it clings to whoever it hits. Leave it for the end, or shoot it.',
   marrow:
-    'There is only one of him. He strikes twice a turn, his blows knock people down, and only fire or acid keeps his wounds from closing.',
+    'He strikes twice a turn and knocks people down. His wounds close very fast. Fire or acid stops that for three turns, so keep burning him.',
   prior:
     'Strikes twice a turn, and marks a piece of floor that bursts a turn later. Do not stand there. At half strength he fights in another way.',
   corvane:

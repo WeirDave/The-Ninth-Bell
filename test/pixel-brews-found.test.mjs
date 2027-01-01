@@ -45,7 +45,9 @@ test('every kind can be found, about as often as in the 3D version', () => {
       all++;
       there[it.sub] = (there[it.sub] || 0) + 1;
     }
-    for (const k of ['heal', ...KINDS]) {
+    // The oil is only sold, in both.
+    assert.ok(!here.flameoil && !there.oil);
+    for (const k of ['heal', ...KINDS.filter(k => k !== 'flameoil')]) {
       const a = (here[k] || 0) / N,
         b = (there[BREWS[k]?.there || 'heal'] || 0) / N;
       assert.ok(a > 0 && Math.abs(a - b) < 0.025, `${k} on level ${depth}: ${a} and ${b}`);
