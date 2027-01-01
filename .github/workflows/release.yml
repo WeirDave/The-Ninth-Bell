@@ -149,14 +149,15 @@ jobs:
       !cancelled() && github.event.repository.has_pages && needs.tests.result == 'success' &&
       (needs.publish.result == 'success' || (needs.publish.result == 'skipped' && github.event_name == 'workflow_dispatch'))
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # Each try gives up after ten minutes at most.
+    timeout-minutes: 35
     permissions:
       contents: read
       pages: write
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.deploy.outputs.page_url }}
+      url: ${{ steps.last.outputs.page_url || steps.second.outputs.page_url || steps.first.outputs.page_url }}
     concurrency:
       group: pages
       cancel-in-progress: false
@@ -177,8 +178,34 @@ jobs:
           name: github-pages-${{ github.run_attempt }}
           path: site
 
+      # GitHub often does not find the upload in the first second after it, or fails for
+      # a moment. So this is tried three times, and only the last one can fail the job.
       - name: Publish the page
-        id: deploy
+        id: first
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+
+      - name: Wait before the second try
+        if: steps.first.outcome == 'failure'
+        run: sleep 20
+
+      - name: Publish the page, second try
+        id: second
+        if: steps.first.outcome == 'failure'
+        continue-on-error: true
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
+
+      - name: Wait before the last try
+        if: steps.second.outcome == 'failure'
+        run: sleep 120
+
+      - name: Publish the page, last try
+        id: last
+        if: steps.second.outcome == 'failure'
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
