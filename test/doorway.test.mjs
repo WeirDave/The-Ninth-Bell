@@ -370,3 +370,23 @@ test('in a free-flowing fight, what worked at the door shows as well', () => {
   assert.equal(g.foes.filter(f => f.buffs.prone).length, 4);
   assert.ok(g.foes.every(f => f.buffs.stun));
 });
+test('a prayer also lays a single one to rest, and then there is nobody left to fight', () => {
+  const { g, o } = before('cleric', ['skeleton']);
+  assert.ok(g.stopAt(o, g.hero));
+  assert.ok(sure(g, 'prayer', true));
+  assert.match(g.atDoor.said.plain, /^It worked\. The only one in there lies down for good/);
+  assert.equal(g.foes.length, 0);
+  g.goOnAtDoor();
+  assert.ok(o.isOpen && !g.atDoor && !g.fight);
+  // Two of them are as in the pixel version: one always stays.
+  const two = before('cleric', ['skeleton', 'skeleton']);
+  two.g.stopAt(two.o, two.g.hero);
+  sure(two.g, 'prayer', true);
+  assert.equal(two.g.foes.length, 1);
+  // Somebody with a key or a name stays as well.
+  const one = before('cleric', ['skeleton']);
+  one.g.foes[0].drop = 'key';
+  one.g.stopAt(one.o, one.g.hero);
+  sure(one.g, 'prayer', true);
+  assert.equal(one.g.foes.length, 1);
+});

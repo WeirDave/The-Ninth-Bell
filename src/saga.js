@@ -354,6 +354,9 @@ export function goalOf(g) {
         ? 'Go back down to the ninth bell, to the girl at the rope.'
         : "Find out the girl's name, or go back to the ninth bell and decide without it.";
     if (g.alone()) return 'Hire some help at the inn, then go down through the abbey door.';
+    const free = V.deepest ? 0 : g.roomFor();
+    if (free)
+      return `${free > 1 ? 'Two more people' : 'One more person'} can come with you. Look who is for hire at the inn, or go through the abbey door.`;
   }
   // What to do there is the last choice of the game, and the party has not made it yet.
   if (f.founder)

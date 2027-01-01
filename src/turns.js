@@ -136,6 +136,8 @@ export const Turns = {
         seen: 0,
         first: F.first,
         side: F.side,
+        // Whoever leads the party. Everybody is chosen once in a round, and afterwards it would be led by whoever came last.
+        led: this.lead,
       });
     for (const p of this.party) {
       p.order = p.pend = p.path = p.hunt = null;
@@ -166,6 +168,7 @@ export const Turns = {
     this.turns = null;
     this.aim = null;
     this.ui.dirty = true;
+    if (T.led?.up) this.select(T.led);
   },
   newRound() {
     const T = this.turns;

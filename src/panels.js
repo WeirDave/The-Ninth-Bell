@@ -14,6 +14,7 @@ import { S, bell } from './audio.js';
 import { canFill, fill } from '../pixel/window.js';
 import { MODES } from './turns.js';
 import { press } from './access.js';
+import { curly } from './util.js';
 
 const $ = s => document.querySelector(s),
   esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -601,7 +602,7 @@ export const Panels = {
         const q = L[i],
           t = q.t || q;
         if (q.who) p.append(el('div', 'whom', face(q.who)));
-        p.append(el('p', 'st', esc(t)));
+        p.append(el('p', 'st', esc(curly(t))));
         i++;
         p.append(this.btn(i < L.length ? 'Go on' : 'The end', step));
         this.settle(m, null, i > 1);

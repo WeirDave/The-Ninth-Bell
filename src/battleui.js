@@ -478,7 +478,8 @@ export const BattleUI = {
   after(s, xp) {
     const E = $('#after');
     E.innerHTML = `<b>The fight is over</b><span>${esc(s)}</span>${xp ? `<em>${xp.toLocaleString()} experience</em>` : ''}`;
-    this.topT = performance.now() + this.pop(E, 10) * 1000;
+    this.topT = this.afterT = performance.now() + this.pop(E, 10) * 1000;
+    this.makeRoom();
   },
 
   // ---- the plan, drawn on the floor ----
