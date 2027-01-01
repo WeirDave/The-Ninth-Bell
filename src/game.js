@@ -163,6 +163,13 @@ const LEARN = [
 ];
 // A fight is over once no enemy has been in sight for this many seconds. Any that are still hunting for the party are `lost` until they are seen again.
 const QUIET = 5;
+/** The middle of each leaf of an open door, where it stands beside the way through. */
+export const leavesAt = o =>
+  [-1, 1].map(s => {
+    const wide = o.d.cells.length / 2,
+      [a, b] = [s * 1.05 * wide, 0.47 * wide * (o.dir || 1)];
+    return o.d.horiz ? { x: o.x + a, z: o.z + b } : { x: o.x + b, z: o.z - a };
+  });
 const PREP = {
   mage: [
     'magicMissile',
@@ -871,7 +878,9 @@ export class Game {
     for (const i of this.items) if (W.sees(i.x, i.z)) test(i, i.x, 0, 0.25, i.z, 0.4, 0.1);
     for (const u of this.uses) {
       if (u.gone?.() || !W.known[W.map.i(Math.floor(u.x), Math.floor(u.z))]) continue;
-      test(u, u.x, 0, u.h || 0.8, u.z, u.r || 0.55, 0.2);
+      // The way through an open door is free. Only its leaves can be clicked.
+      if (u.door?.isOpen) for (const q of leavesAt(u.door)) test(u, q.x, 0, u.h, q.z, 0.35, 0.2);
+      else test(u, u.x, 0, u.h || 0.8, u.z, u.r || 0.55, 0.2);
     }
     this.hover = b;
     return b;
@@ -1885,7 +1894,7 @@ export class Game {
         range: 1.9,
         door: o,
         get label() {
-          return o.isOpen ? 'Door' : o.locked ? 'Locked door' : 'Door';
+          return o.isOpen ? 'Door (click to close)' : o.locked ? 'Locked door' : 'Door';
         },
         gone: () => o.hidden,
         act: () => {

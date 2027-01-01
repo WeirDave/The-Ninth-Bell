@@ -163,6 +163,8 @@ export const Doorway = {
       T,
       tries: T.tries,
       pack: L.map(f => KIN[f.mk] || 'rat'),
+      // Here a room can hold a single enemy. Nobody has to stay in it, unless the story or a reward needs them.
+      mayEmpty: !L.some(posted),
       kind: R.type === 'vault' || L.some(posted) ? 'post' : 'crypt',
     });
   },
@@ -268,7 +270,10 @@ export const Doorway = {
       this.sendOff(gone);
       Q.L = Q.L.filter(f => !gone.includes(f));
       r.pack = Q.L.map(f => KIN[f.mk] || 'rat');
-      T.plain = `It worked. ${gone.length > 1 ? `${gone.length} of the undead lie` : 'One of the undead lies'} down for good, and will not be in the fight.`;
+      if (!Q.L.length) T.free = 1;
+      T.plain = !Q.L.length
+        ? `It worked. ${gone.length > 1 ? 'All of them lie' : 'The only one in there lies'} down for good, and nobody is left to fight.`
+        : `It worked. ${gone.length > 1 ? `${gone.length} of the undead lie` : 'One of the undead lies'} down for good, and will not be in the fight.`;
     }
     if (ok) {
       T.xp = this.award(xp);

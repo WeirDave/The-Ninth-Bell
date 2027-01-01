@@ -229,6 +229,7 @@ export const Battle = {
     return Math.min(5, this.flags.streak || 0) * 0.05;
   },
   goOn() {
+    if (this.drill) return; // Nothing of the practice fight is kept.
     const was = this.unrested();
     this.flags.streak = Math.min(5, (this.flags.streak || 0) + 1);
     const n = Math.round(this.unrested() * 100);

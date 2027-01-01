@@ -4,7 +4,19 @@ import { ABIL, SPELLBOOK, PRAYERBOOK, opensAt, boltsOf, blastDice } from './rule
 import * as Saga from './saga.js';
 import { TREE, TALENTS, named, cost, before } from './talents.js';
 import { MASTERY, MASTER_LEVEL, isMastery } from './mastery.js';
-import { ABILITIES, ABILITY_NAME, ABILITY_USE, CLASSES, RAISE_EVERY, RAISE_TO, TOP_LEVEL, xpFor, nextGain, effectOf } from './party.js';
+import {
+  ABILITIES,
+  ABILITY_NAME,
+  ABILITY_USE,
+  CLASSES,
+  RAISE_EVERY,
+  RAISE_TO,
+  TOP_LEVEL,
+  xpFor,
+  nextGain,
+  effectOf,
+  whyHits,
+} from './party.js';
 import { armed } from './weapons.js';
 import { isA, isPair, partsOf } from './classes.js';
 import {
@@ -527,8 +539,6 @@ export function brought(m, q) {
     C = CLASSES[m.cls],
     levels = to.level - from.level,
     dice = m.rolls.slice(from.level, to.level),
-    half = dice.reduce((n, d) => n + (d >> 1), 0),
-    tough = m.ab.con >= 17,
     at = l => Saga.full({ ...m, level: l, rolls: m.rolls }),
     // What finds and the weapon add stays the same, so only the difference counts.
     aim = l => to.thac0 + at(l).thac0 - at(to.level).thac0,
@@ -538,7 +548,7 @@ export function brought(m, q) {
         a: from.max,
         b: to.max,
         dice,
-        d: `${dice.length > 2 ? `${dice.reduce((a, b) => a + b, 0)} on ${dice.length} hit dice` : `${dice.join(' and ')} on the d${C.hd}`}: half is ${half}, +${levels} ${tough ? '' : 'for the '}level${levels > 1 ? 's' : ''}${tough ? `, +${levels} Constitution` : ''}`,
+        d: whyHits(dice, C.hd, m.ab.con),
       },
       {
         n: 'Hit number',

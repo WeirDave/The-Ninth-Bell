@@ -421,6 +421,13 @@ export function lacks(cls, race, ab) {
 }
 export const qualifies = (cls, race, ab) => RACES[race].classes.includes(cls) && !lacks(cls, race, ab).length;
 
+/** Where the hit points of new levels come from, in words: `dice` is what was rolled on the hit dice with `hd` sides. */
+export function whyHits(dice, hd, con) {
+  const n = dice.length,
+    half = dice.reduce((t, d) => t + (d >> 1), 0),
+    tough = con >= 17;
+  return `${n > 2 ? `${dice.reduce((a, b) => a + b, 0)} on ${n} hit dice` : `${dice.join(' and ')} on the d${hd}`}: half is ${half}, +${n} ${tough ? '' : 'for the '}level${n > 1 ? 's' : ''}${tough ? `, +${n} Constitution` : ''}`;
+}
 /** How well scores suit a class. Only for comparing. */
 const suit = (cls, ab) => CLASSES[cls].prime.reduce((n, k) => n + ab[k], 0) / CLASSES[cls].prime.length + ab.con * 0.3 + ab.dex * 0.15;
 /** Whether every class that somebody has gets a main score of at least `n`. */

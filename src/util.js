@@ -109,3 +109,5 @@ export const renderScale = (q, dpr, w, h) =>
       : q === 'high'
         ? dpr
         : Math.max(dpr, Math.min(dpr * 1.5, Math.sqrt(12e6 / (w * h))));
+/** The letters of the story have only one shape for a straight quotation mark, and it looks like a closing one. */
+export const curly = s => s.replace(/(^|[\s(])"/g, '$1“').replace(/"/g, '”');

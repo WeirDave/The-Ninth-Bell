@@ -7,8 +7,9 @@ import { isSilent } from './themes.js';
 /** Those with nothing left in them that could follow a sentence. */
 const DUMB = ['hound', 'heap', 'cinder', 'slag', 'iron', 'rat', 'jelly', 'spiderling', 'spider', 'cube', 'hellhound', 'mimic', 'marrow'];
 const undead = r => r.pack.filter(k => FOES[k].undead && !FOES[k].boss);
-/** How many of the dead a prayer lays to rest. Somebody always stays, because a fight against nobody would never end. */
-export const restless = r => Math.min(r.pack.length - 1, undead(r).length, Math.max(1, Math.floor(undead(r).length / 4)));
+/** How many of the dead a prayer lays to rest. Somebody always stays, because a fight against nobody would never end, unless the room `mayEmpty`. */
+export const restless = r =>
+  Math.min(r.pack.length - (r.mayEmpty ? 0 : 1), undead(r).length, Math.max(1, Math.floor(undead(r).length / 4)));
 
 /**
  * `opens` marks the two that open the door, in the words of their button. One of them is the last thing that is done at a door, and the party goes in after it. All others come before that.

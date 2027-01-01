@@ -53,6 +53,7 @@ import { flushFolder, folder, reconnect } from '../pixel/folder.js';
 import { LOSSES } from './losses.js';
 import { VERSION_NOW } from '../pixel/versions.js';
 import { WEAPONS } from '../pixel/weapons.js';
+import { whyHits } from '../pixel/party.js';
 import { SAME, STRENGTH, adopt } from './measure.js';
 import { drawAbout } from './about.js';
 import { drawHelpPage } from './helppage.js';
@@ -77,7 +78,7 @@ import { BattleUI, cond } from './battleui.js';
 import { Small, sheet, sign, SIGNS, PLACES, board, apart, waymarks } from './map.js';
 import { S, setVol, getVol, mute } from './audio.js';
 import { canFill, fill, filled, filledAlready } from '../pixel/window.js';
-import { clamp, dist, rnd } from './util.js';
+import { clamp, curly, dist, rnd } from './util.js';
 import { dieOf } from './die.js';
 import { openOther, otherAt } from '../pixel/other.js';
 import { IN_ORDER } from '../pixel/pace.js';
@@ -222,6 +223,8 @@ const HAIR = [
     ['#b3aa98', 'pale'],
   ];
 /** The average damage of one hit. */
+/** The armour class of an ordinary enemy, for comparing weapons. */
+const ORDINARY_AC = 6;
 const avg = s => {
   const m = /(\d+)d(\d+)([+-]\d+)?/.exec(s.w.d) || [0, 0, 0, 0];
   return (m[1] * (+m[2] + 1)) / 2 + +(m[3] || 0) + s.dmg;
@@ -576,6 +579,12 @@ export class UI {
     const t = $('#toast');
     t.innerHTML = `<b>${esc(a)}</b>${b ? `<span>${esc(b)}</span>` : ''}`;
     this.pop(t, 6);
+    this.makeRoom();
+  }
+  /** A line in the middle of the screen stands below the account of a fight, if that is there as well. */
+  makeRoom() {
+    const on = performance.now() < (this.afterT || 0);
+    $('#toast').style.top = on ? `${Math.round($('#after').getBoundingClientRect().bottom / (this.g.opt?.text || 1)) + 12}px` : '';
   }
   warn(s) {
     note('says', { s: String(s) });
@@ -1304,11 +1313,14 @@ export class UI {
         if (y < x) sl = 1;
         add(q, x, y, false, v => v + '%');
       }
-    const pow = s => av(s) * s.apr * Math.min(0.95, Math.max(0.05, (16 - th(s) + 5) / 20)),
+    // Against an ordinary enemy: most have an armour class of about 6. Against a better one, a light weapon would seem to be worth more than a heavy one.
+    const pow = s => av(s) * s.apr * Math.min(0.95, Math.max(0.05, (21 - th(s) + ORDINARY_AC) / 20)),
       dA = c.ac - n.ac,
       dP = pow(n) - pow(c),
-      up = dA > 0 || dP > 0.01 || sk,
-      dn = dA < 0 || dP < -0.01 || sl;
+      // Hitting more often for less, or the other way round, is a matter of taste if it comes to nearly the same.
+      even = Math.sign(th(n) - th(c)) * Math.sign(av(n) * n.apr - av(c) * c.apr) > 0 && Math.abs(dP) < pow(c) * 0.05,
+      up = dA > 0 || even || dP > 0.01 || sk,
+      dn = dA < 0 || even || dP < -0.01 || sl;
     return { back, rows, v: up && dn ? 'mixed' : up ? 'better' : dn ? 'worse' : 'same' };
   }
   /** The damage of a weapon in a game with the numbers of the pixel version, and what else there is to know about it there. */
@@ -2676,7 +2688,7 @@ export class UI {
       spells = q => (q.split ? `${q.split.mage.join(' / ')} and ${q.split.cleric.join(' / ')} prayers` : q.slots.join(' / ')),
       p = el('section', 'panel level');
     m.append(p);
-    p.innerHTML = `<h2>Level ${c.level}</h2><p class="sub">${esc(c.name)}, ${CLASSES[c.cls].name}</p><div class="die">${dieOf(r, CLASSES[c.cls].hd)}</div><p class="note">Hit die: d${CLASSES[c.cls].hd}${hd ? `, halfway between a d${hd[0]} and a d${hd[1]}` : ''}</p><dl><dt>Hit points</dt><dd>${o.hp} → <b>${h.maxhp}</b></dd>${o.thac0 !== n.thac0 ? `<dt>Base hit number</dt><dd>${o.thac0} → <b>${n.thac0}</b></dd>` : ''}${o.apr !== n.apr ? `<dt>Attacks a round</dt><dd>${o.apr} → <b>${n.apr}</b></dd>` : ''}${n.saves.map((v, i) => (v !== o.saves[i] ? `<dt>${SAVE_NAME[i]}</dt><dd>${o.saves[i]} → <b>${v}</b></dd>` : '')).join('')}${n.slots.length && String(n.slots) !== String(o.slots) ? `<dt>Spells by level</dt><dd>${spells(o)} → <b>${spells(n)}</b></dd>` : ''}${n.skills ? `<dt>Open locks</dt><dd>${o.skills.ol}% → <b>${n.skills.ol}%</b></dd><dt>Hide in shadows</dt><dd>${o.skills.hs}% → <b>${n.skills.hs}%</b></dd>` : ''}</dl>`;
+    p.innerHTML = `<h2>Level ${c.level}</h2><p class="sub">${esc(c.name)}, ${CLASSES[c.cls].name}</p><div class="die">${dieOf(r, CLASSES[c.cls].hd)}</div><p class="note">Hit die: d${CLASSES[c.cls].hd}${hd ? `, halfway between a d${hd[0]} and a d${hd[1]}` : ''}${c.measured ? `<br>${whyHits([r], CLASSES[c.cls].hd, c.ab.con)}` : ''}</p><dl><dt>Hit points</dt><dd>${o.hp} → <b>${h.maxhp}</b></dd>${o.thac0 !== n.thac0 ? `<dt>Base hit number</dt><dd>${o.thac0} → <b>${n.thac0}</b></dd>` : ''}${o.apr !== n.apr ? `<dt>Attacks a round</dt><dd>${o.apr} → <b>${n.apr}</b></dd>` : ''}${n.saves.map((v, i) => (v !== o.saves[i] ? `<dt>${SAVE_NAME[i]}</dt><dd>${o.saves[i]} → <b>${v}</b></dd>` : '')).join('')}${n.slots.length && String(n.slots) !== String(o.slots) ? `<dt>Spells by level</dt><dd>${spells(o)} → <b>${spells(n)}</b></dd>` : ''}${n.skills ? `<dt>Open locks</dt><dd>${o.skills.ol}% → <b>${n.skills.ol}%</b></dd><dt>Hide in shadows</dt><dd>${o.skills.hs}% → <b>${n.skills.hs}%</b></dd>` : ''}</dl>`;
     const done = () => {
       this.panel = null;
       this.closeAll(true);
@@ -3946,7 +3958,7 @@ export class UI {
       const p = el('section', 'end story'),
         r = el('div', 'two');
       m.append(p);
-      p.append(el('p', 'st', esc(L[i])));
+      p.append(el('p', 'st', esc(curly(L[i]))));
       p.lastChild.id = 'modal-title';
       p.setAttribute('aria-labelledby', 'modal-title');
       r.append(this.btn(i + 1 < L.length ? 'Go on' : last, () => this.storyOn(), 'pri'));

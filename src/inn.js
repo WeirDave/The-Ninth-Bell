@@ -123,6 +123,13 @@ export const Inn = {
   alone() {
     return this.party.filter(p => !p.dead).length < 2;
   },
+  /** How many more people the party could take and pay for. Nobody is invented for this: until somebody has been to the inn, it goes by the usual fee. */
+  roomFor() {
+    const q = this.flags.inn,
+      L = q && q.trip === (this.flags.trips || 0) ? q.list : [],
+      fee = L.length ? Math.min(...L.map(e => this.asking(e))) : 55;
+    return fee <= this.goldN ? Math.max(0, MOST - this.party.length) : 0;
+  },
   /** Somebody alone cannot begin a fight with a boss: he takes no notice of them, and nothing hurts him. Says so, but not at every step. */
   tooFew() {
     if (!this.alone()) return false;
