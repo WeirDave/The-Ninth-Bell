@@ -108,7 +108,11 @@ test('nothing of a visit is saved, and the game goes on where it was', async () 
   });
   B.game.record('fallen');
   assert.equal(was(), before);
-  assert.ok(!B.game.toFile().includes('9999'), 'a file holds the real game');
+  // The file also holds the time in milliseconds, and any digits can turn up in that. So it is read, and not searched.
+  const file = B.game.fromFile(B.game.toFile());
+  assert.equal(file.S.gold, real.gold, 'a file holds the real game');
+  assert.equal(file.S.seed, real.seed);
+  assert.deepEqual(file.book, [], 'and nobody has fallen');
   // A fight, and the menu over it.
   const S = B.S,
     r = S.levels[S.depth].rooms.find(q => q.goal && q.kind !== 'boss');
