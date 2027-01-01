@@ -170,10 +170,15 @@ jobs:
       - name: Write the page
         run: node build/site.mjs
 
+      # Every attempt has a name of its own. What an earlier one has uploaded stays
+      # in the run, and two of the same name would stop the next step.
       - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
         with:
+          name: github-pages-${{ github.run_attempt }}
           path: site
 
       - name: Publish the page
         id: deploy
         uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1
+        with:
+          artifact_name: github-pages-${{ github.run_attempt }}
