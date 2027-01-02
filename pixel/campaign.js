@@ -594,7 +594,7 @@ function drawSpells(G) {
     G,
     first ? 'Before the first step' : S.anew ? 'New spells' : S.depth ? 'In camp' : 'A night at the inn',
     first
-      ? 'The party goes down with these spells and prayers. Others can be chosen now.'
+      ? 'Good ones are chosen already, so you can just press "Done". Or choose others now.'
       : S.anew
         ? 'Nothing has been used since the last rest. Spells and prayers can be chosen again.'
         : 'The party has rested. Spells and prayers can be chosen again.',

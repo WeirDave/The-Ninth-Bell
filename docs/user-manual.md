@@ -353,7 +353,7 @@ The gold arrow is over the place that the line at the top is talking about. Pres
 2. The story leads to somebody in town: that person.
 3. You're alone, you've used spells, prayers or arrows, or you have room and gold for somebody else: the inn.
 4. Pell still has a skeleton in his shop, and you haven't been below yet: his shop.
-5. Somebody can learn a talent or raise an ability score: "Talents". There's no arrow in the street for this one.
+5. Somebody can learn a talent or raise an ability score: the button "Talents" below the street.
 6. Somebody has smaller wounds, and you have the gold to heal everybody: the chapel.
 7. You have the gold for an improvement or for bell bronze: the forge. **This one is only a suggestion.** Look inside once, whether you buy anything or not, and the arrow moves on until you're back from your next trip.
 8. Late in the game, you have more gold than you need: Odile Marrick.

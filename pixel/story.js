@@ -263,21 +263,21 @@ export const TALK = {
           {
             k: '0',
             if: { depth: 1, many: 1 },
-            t: `Then take 40 gold pieces more, and three healing potions from Brother Anselm. You have been down there without them, so I will not tell you what it is like. Stay together, and count each other on the stairs. I shall be counting up here.`,
+            t: `Then here are 40 gold pieces more, and three healing potions that Brother Anselm made. You have been down there without them, so I will not tell you what it is like. Stay together, and count each other on the stairs. I shall be counting up here.`,
           },
           {
             k: '0',
             if: { depth: 1 },
-            t: `Then take 40 gold pieces more, and three healing potions from Brother Anselm. You have been down there without them, so I will not tell you what it is like. If you are short of help, there is always somebody new at the inn. Do not go down alone.`,
+            t: `Then here are 40 gold pieces more, and three healing potions that Brother Anselm made. You have been down there without them, so I will not tell you what it is like. If you are short of help, there is always somebody new at the inn. Do not go down alone.`,
           },
           {
             k: '1',
             if: { many: 1 },
-            t: `Then take 40 gold pieces more, and three healing potions from Brother Anselm at the chapel. You've been to the inn already, I see. Good. Stay together down there, and look after each other. The abbey gate is at the end of the street, past the chapel.`,
+            t: `Then here are 40 gold pieces more, and three healing potions that Brother Anselm made. You've been to the inn already, I see. Good. Stay together down there, and look after each other. The abbey gate is at the end of the street, past the chapel.`,
           },
           {
             k: '1',
-            t: `Then take 40 gold pieces more, and three healing potions from Brother Anselm at the chapel. Go and see Joss at the inn, and hire some help. Do not go down alone. Nobody who did has come back. When you have a party, the abbey gate is at the end of the street, past the chapel.`,
+            t: `Then here are 40 gold pieces more, and three healing potions that Brother Anselm made. Go and see Joss at the inn, and hire some help. Do not go down alone. Nobody who did has come back. When you have a party, the abbey gate is at the end of the street, past the chapel.`,
           },
         ],
         o: [
@@ -4870,12 +4870,12 @@ export function GOALS(S) {
     d = S.depth;
   if (!d) {
     if (!f('odile') && !S.deepest) return 'Speak to Odile Marrick, the reeve who sent for help.';
-    if (!S.deepest && S.party.length === 1) return 'Hire some help at the inn, then go down through the abbey gate.';
+    if (!S.deepest && S.party.length === 1) return 'Go to the inn, and hire some help.';
     if (f('tam') && !f('ringback')) return "Give Tam's wedding ring to Edda Harrow, the gravedigger.";
     if (C && !f('paid2')) return 'Tell Odile Marrick who is ringing the bell.';
     if (P && !C && !f('paid1')) return 'Tell Odile Marrick that Prior Aldous has fallen, and be paid.';
     if (C && f('shoe') && !f('name')) return "Show the little shoe to Miss CJ. She can find the girl's name.";
-    if (S.party.length < 2) return 'Hire some help at the inn, then go down through the abbey gate.';
+    if (S.party.length < 2) return 'Go to the inn, and hire some help.';
     if (H)
       return f('name')
         ? 'Go back to level 6, to the girl at the rope.'

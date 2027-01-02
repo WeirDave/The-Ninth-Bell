@@ -453,3 +453,32 @@ test('it is easy, but not without danger', () => {
     assert.ok(hurt >= 0.3, `${L}: hurt ${hurt}`);
   }
 });
+
+test('the line in town names one step at a time, and everybody at once who can learn a talent', () => {
+  const S = game(1, ['fighter', 'cleric', 'thief', 'mage'], 0);
+  S.flags.odile = S.flags.drill = 1;
+  S.recruits = [];
+  for (const m of S.party) m.points = 1;
+  const said = () => Market.advice(S);
+  assert.equal(said().place, 'talents');
+  assert.match(said().t, /^Everybody can learn a talent/);
+  S.party[0].points = S.party[1].points = 0;
+  assert.ok(said().t.startsWith(`${S.party[2].name} and ${S.party[3].name} can learn a talent`), said().t);
+  assert.doesNotMatch(said().t, /gate/);
+});
+
+test('whoever goes to the inn before they have met Odile is sent to her for the gold', async () => {
+  const S = game(1, ['mage'], 0);
+  S.gold = 10;
+  delete S.flags.welcome;
+  await playOn(S);
+  const Town = await import('../pixel/town.js');
+  for (const k of ['inn', 'hire']) {
+    Town.openPlace(k);
+    await frame(3);
+    assert.ok(see('She owes you 160 gold'), `${k}: ${words().join(' | ')}`);
+  }
+  B.S.flags.welcome = 1;
+  await frame(2);
+  assert.ok(!see('She owes you 160 gold'));
+});

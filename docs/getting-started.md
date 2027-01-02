@@ -166,7 +166,7 @@ The floor is divided into squares, like a chessboard. The person with the gold r
 ### Your first turn
 
 1. **Click a blue square** near the skeleton. Your fighter walks there. A sword only reaches the square next to you, so you have to get close.
-2. **If the skeleton is next to you, click it.** That's an attack. The number over it is your chance to hit.
+2. **Click the skeleton.** That's an attack. The number over it is your chance to hit. If it's only a few squares away, your fighter walks up to it first.
 3. **If it's too far away, click "End turn".** That's fine. It often takes a turn to get there.
 4. The game moves on to the next person. Do the same with them. The mage doesn't have to get close: a mage can hit things from across the room.
 5. When everybody has gone, click **"End round"**. The skeleton takes its turn, and then it's yours again.
@@ -183,7 +183,7 @@ When you win, Pell gives you a healing potion.
 
 ## 6. Spend your talent points
 
-The line at the top says that somebody can learn a talent. A **talent** is something extra that a person learns for good. Everybody starts with one point to spend on one.
+The line at the top says that everybody can learn a talent. A **talent** is something extra that a person learns for good. Everybody starts with one point to spend on one.
 
 1. Click **Talents** at the bottom of the screen.
 2. You see two cards. Click the one you want, then click **"Learn it for 1 point"**.
@@ -207,7 +207,7 @@ Okay, this is the real thing.
 
 1. Click the **Abbey Gate**, at the right-hand end of the street.
 2. Click **"Go down to level 1"**.
-3. A page called "Before the first step" asks which spells and prayers to bring. The game has already chosen good ones. Click **Done**. If it asks you to choose one more for the mage, that's the extra one from A Good Memory: click any spell you like the look of, then **Done**.
+3. A page called "Before the first step" shows the spells and prayers you bring. The game has already chosen good ones, so click **Done**. If it asks you to choose one more for the mage, that's the extra one from A Good Memory: click any spell you like the look of, then **Done**.
 
 <p align="center"><img src="images/halls.png" width="720" alt="A hall under the abbey with a torch and old bones"></p>
 

@@ -827,6 +827,8 @@ function plate(x, y, s, mark, hot) {
   panel(x, y, w, 13, hot ? '#ffffff' : mark ? GOLD : '#7a6058', hot ? '#5a2c38' : '#1a1424');
   text(x + 5, y + 3, s, hot ? '#ffffff' : mark ? GOLD : CR);
 }
+/** At the inn, for whoever goes there before they have met Odile, with no more than the gold for the journey. */
+const OWED = 'Speak to Odile Marrick in the street first. She owes you 160 gold.';
 /** An arrow that hops above the place to go to next. */
 export function arrow(x, y) {
   const j = Math.round(Math.abs(pulse(ui.now / 240)) * 4);
@@ -1018,6 +1020,8 @@ export function drawTown(G) {
     const h = HOUSES[next.place];
     arrow(h.x + h.w / 2, h.tip);
   }
+  // That is not a place in the street, but a button below it.
+  if (next.place === 'talents') arrow(447, 226);
   header(G, 'The town of Vessen, in the middle of winter', next.t);
   const o = PLACES[hot] || PERSONS[hot];
   // The name lies where that line would be.
@@ -1113,7 +1117,6 @@ const footer = (s, c = CR) => {
 
 /** The advice that is too long for the line at the gate, in fewer words. */
 const LONG = {
-  chapel: 'Not everybody is well. Brother Anselm at the chapel can help.',
   odile: 'Odile Marrick knows what the town is short of.',
 };
 /** The top of every room: where this is, a line about it, and the way back. */
@@ -2046,11 +2049,15 @@ const INSIDE = {
       'The inn',
       slept
         ? 'You have all slept well, and everybody is rested.'
-        : Shop.alone(S)
-          ? 'Nobody goes into the abbey alone. You can hire companions here.'
-          : weary
-            ? 'Some of you are tired. A night here brings back spells and arrows.'
-            : 'It is warm in here. What would you like to do?',
+        : Shop.alone(S) && !S.flags.welcome
+          ? OWED
+          : Shop.alone(S)
+            ? 'Nobody goes into the abbey alone. You can hire companions here.'
+            : weary
+              ? 'Some of you are tired. A night here brings back spells and arrows.'
+              : !S.deepest && !free
+                ? 'Your party is complete. You can go back to town now.'
+                : 'It is warm in here. What would you like to do?',
     );
     glow(190, 104, 60, '#ffb050', 0.25);
     S.party.forEach((m, i) => {
@@ -2150,9 +2157,13 @@ const INSIDE = {
       'People for hire',
       ui.tip?.line
         ? 'In a fight, the first in line stands in front and has the first turn.'
-        : free
-          ? `Choose somebody, then "Hire". There is room for ${['', 'one', 'two', 'three'][free]} more.`
-          : 'The party is full. Choose somebody below to let them go.',
+        : free && !S.flags.welcome && Shop.alone(S)
+          ? OWED
+          : free
+            ? `Choose somebody, then "Hire". There is room for ${['', 'one', 'two', 'three'][free]} more.`
+            : S.deepest
+              ? 'The party is full. Choose somebody below to let them go.'
+              : 'Your party is complete. You can go back to the bar now.',
       'To the bar',
       toBar,
     );
@@ -2398,7 +2409,7 @@ const INSIDE = {
       task =
         open.length === 1 && S.flags.odile && !S.flags.prior
           ? 'Find the stairs to level 2. Defeat Prior Aldous there, and take his key.'
-          : goal.replace(/, then go down through the abbey gate/, '').replace(/^Go down through the abbey gate, and find/, 'Find');
+          : goal.replace(/^Go down through the abbey gate, and find/, 'Find');
     top(
       G,
       'The abbey gate',
@@ -2786,11 +2797,13 @@ function suggested(G) {
   top(
     G,
     'A suggested party',
-    Q.lacks.length
-      ? 'There is not enough gold for everybody. These come first.'
-      : Q.helps
-        ? `Joss pays ${Q.helps} gold of it himself, because it is your first party.`
-        : 'Every job is done by somebody. That is a good way to begin.',
+    Q.lacks.length && !G.S.flags.welcome
+      ? OWED
+      : Q.lacks.length
+        ? 'There is not enough gold for everybody. These come first.'
+        : Q.helps
+          ? `Joss pays ${Q.helps} gold of it himself, because it is your first party.`
+          : 'Every job is done by somebody. That is a good way to begin.',
     'To the others',
     close,
   );
