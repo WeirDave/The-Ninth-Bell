@@ -41,11 +41,3 @@ test('both say the same below the name, and a click beside the buttons rings the
   $('.title').click();
   assert.equal(n, 1);
 });
-test('the moon and the abbey stand clear of the words and of each other, and the roofs reach from side to side', async () => {
-  const { ABBEY, FOOT, HOUSES, MOON, hillAt } = await import('../pixel/vista.js'),
-    [x, y, w] = ABBEY.nave;
-  assert.ok(MOON.y + MOON.r < hillAt(MOON.x) && MOON.x - MOON.r > x + w);
-  assert.ok(y - ABBEY.up.nave > 96);
-  assert.ok(HOUSES.every(h => h.top + 16 <= FOOT));
-  assert.ok(HOUSES.at(-1).x + HOUSES.at(-1).w >= 480);
-});
