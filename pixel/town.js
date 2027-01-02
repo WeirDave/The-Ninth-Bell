@@ -267,38 +267,35 @@ const LAMPS = [
   ],
   POOLS = [
     [34, 168, 46, '#ff7a30'],
-    [118, 168, 54, '#ffb050'],
     [187, 168, 32, '#ffc060'],
     [264, 168, 34, '#ffc868'],
     [376, 168, 30, '#c090d0'],
     ...LAMPS.map(([x, y]) => [x, y + 6, 32, '#ffc060']),
   ];
-/** The windows and doors whose light falls on the street: the middle, half the width, how far it reaches, its colour, and where it begins, if something in front of the window keeps it from the ground close by. */
+/** The windows and open doors whose light falls on the street: the middle, half the width, where it ends, its colour, and where it begins. Everything is straight in front of its window, and the higher a window is, the further out its light falls. */
 const SPILLS = [
   [29, 15, 40, '#ffa458'],
   [58, 4, 24, '#ffd088'],
-  // The inn has two floors, and light from higher up falls further.
-  [88, 4, 56, '#ffd088'],
-  [98, 4, 56, '#ffd088'],
-  [138, 4, 56, '#ffd088'],
-  [149, 4, 56, '#ffd088'],
+  // the inn: the windows beside the door, and then the three upstairs in which there is light
+  ...[87.5, 98.5, 137.5, 148.5].map(x => [x, 4.5, 24, '#ffd088']),
+  ...[90.5, 112.5, 123.5].map(x => [x, 4, 48, '#ffd088', 23]),
   // As far as that of the forge, but the crates and the bottles keep it from the ground in front of them.
   [187, 13, 40, '#ffd088', 7],
-  [246, 5, 28, '#ffd088'],
+  [246, 4, 28, '#ffd088'],
   [264, 6, 34, '#ffd088'],
-  [283, 5, 28, '#ffd088'],
-  ...[355, 397].flatMap(x => ['#e86878', '#6c9cf0', '#f4c860', '#60c090'].map((c, i) => [x + i * 2.4, 1.2, 26, c])),
+  [281, 4, 28, '#ffd088'],
+  ...[356.4, 388.4].flatMap(x => ['#e86878', '#6c9cf0', '#f4c860', '#60c090'].map((c, i) => [x + i * 2.4, 1.2, 26, c])),
 ];
 function spill(x, y) {
   let most = 0,
     hue = '#ffd088';
   for (const [a, w, far, c, from = 0] of SPILLS) {
-    const k = (y - BASE - 2) / far;
+    const out = y - BASE - 2,
+      k = (out - from) / (far - from);
     if (k < 0 || k > 1) continue;
-    // It widens on its way, and leans away from the middle of the street.
-    const d = Math.abs(x - a - (a - 240) * 0.05 * k) - w * (1 + k * 0.7),
-      v =
-        Math.min(1, Math.max(0, 0.6 - d / (1.5 + k * 5))) * (1 - k) ** 1.1 * Math.max(0, Math.min(1, from ? (y - BASE - 2 - from) / 3 : 1));
+    // It widens a little on its way.
+    const d = Math.abs(x - a) - w * (1 + (out / far) * 0.3),
+      v = Math.min(1, Math.max(0, 0.6 - d / (1.5 + k * 2))) * (1 - k) ** 1.1 * (from ? Math.min(1, (out - from) / 3) : 1);
     if (v > most) {
       most = v;
       hue = c;
@@ -678,7 +675,6 @@ function frontLife(t, S) {
   smoke(213, 87, t + 500);
   const f = 0.7 + 0.15 * pulse(t / 90) + 0.1 * pulse(t / 37);
   glow(35, 150, 30, '#ff7020', f * 0.75);
-  glow(118, 146, 40, '#ff9030', 0.35);
   glow(264, 146, 24, '#ffa040', 0.3);
   glow(376, 118, 26, '#8060ff', 0.3);
   for (let i = 0; i < 6; i++) {
