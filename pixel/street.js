@@ -187,7 +187,7 @@ export const beam = (p, x, y, w, h) => {
       p(x + (flat ? l : t), y + (flat ? t : l), 0.5, 0.5, c);
     }
 };
-/** A roof seen from the front, narrower at the top, with rows of shingles. `sag` bends the ridge. */
+/** A roof seen from the front, narrower at the top, with rows of shingles. `sag` bends the ridge. The snow is as bright on one side as on the other. */
 function roof(p, x, y, w, h, inset, base = '#7a4048', sag = 1) {
   for (let j = 0; j < h; j += 0.5) {
     const t = j / (h - 1),
@@ -215,13 +215,8 @@ function roof(p, x, y, w, h, inset, base = '#7a4048', sag = 1) {
         at = deep - j;
       if (at > 0) {
         const soft = drift(i / 7, j / 3 + x),
-          s = Math.max(0, (u - 0.3) * 0.9) + (d > 2.4 ? 0.16 : 0) + (soft > 0.55 ? (soft - 0.55) * 0.5 : 0);
-        c =
-          at < 0.6
-            ? '#4c5e9c'
-            : at < 1.4
-              ? blend(u < 0.22 ? SNOW_LIT : SNOW, SNOW_DARK, 0.55 + s * 0.4)
-              : blend(u < 0.22 ? SNOW_LIT : SNOW, SNOW_DARK, Math.min(1, s));
+          s = 0.1 + (d > 2.4 ? 0.14 : 0) + (soft > 0.55 ? (soft - 0.55) * 0.5 : 0);
+        c = at < 0.6 ? '#4c5e9c' : at < 1.4 ? blend(SNOW_LIT, SNOW_DARK, 0.55 + s * 0.4) : blend(SNOW_LIT, SNOW_DARK, Math.min(1, s));
         if (at > 3 && noise(i * 3, j * 5) > 0.985) c = '#ffffff';
       }
       p(i, y + j + dip, 0.5, 0.5, c);
@@ -244,7 +239,7 @@ function roof(p, x, y, w, h, inset, base = '#7a4048', sag = 1) {
     const n = (drift(i / 8, x + 11) - 0.42) * 8;
     if (n < 0.5) continue;
     const up = Math.min(3.5, n);
-    p(x + i, y + h + 1 - up, 0.5, up, i / w < 0.6 ? SNOW : '#bccbee');
+    p(x + i, y + h + 1 - up, 0.5, up, SNOW);
     p(x + i, y + h + 1 - up, 0.5, 0.5, SNOW_LIT);
     p(x + i, y + h + 1, 0.5, 0.5, SNOW_DARK);
   }
@@ -265,8 +260,8 @@ function gable(p, x, y, w, h, wall, trim = '#7a4048') {
     p(x + w / 2 + a - 2, y + j, 0.5, 1, INK);
     p(x + w / 2 - a - 1, y + j - 1.5 - n, 3, 1 + n, SNOW);
     p(x + w / 2 - a - 1, y + j - 1.5 - n, 3, 0.5, SNOW_LIT);
-    p(x + w / 2 + a - 2, y + j - 1.5 - n, 3, 1 + n, SNOW_DARK);
-    p(x + w / 2 + a - 2, y + j - 1.5 - n, 3, 0.5, '#b4c4ea');
+    p(x + w / 2 + a - 2, y + j - 1.5 - n, 3, 1 + n, SNOW);
+    p(x + w / 2 + a - 2, y + j - 1.5 - n, 3, 0.5, SNOW_LIT);
   }
 }
 /** A window with light behind it, or a dark one. */
@@ -333,6 +328,40 @@ function chimney(p, x, y, w, h) {
   p(x, y - 1, w, 1, '#1c1424');
   cap(p, x - 1, y, 3);
   cap(p, x + w - 2, y, 3);
+}
+/** The seats in front of the inn. Nobody has sat there since the snow came, and it lies as thick as a cushion. All of them stand on `y`. */
+function bench(p, x, y, w) {
+  for (const i of [1, w - 3]) {
+    p(x + i, y - 12, 2, 12, '#3a2428');
+    p(x + i, y - 12, 0.5, 12, '#7a4c3c');
+  }
+  beam(p, x, y - 11.5, w, 2);
+  beam(p, x, y - 8.5, w, 2);
+  p(x, y - 5, w, 5, '#1c1428');
+  for (const i of [0.5, w - 2.5]) p(x + i, y - 4, 2, 4, '#5a3a30');
+  beam(p, x - 0.5, y - 5, w + 1, 2);
+  cap(p, x, y - 11.5, w, 2);
+  cap(p, x - 0.5, y - 5, w + 1, 3);
+}
+function table(p, x, y, w) {
+  for (const i of [1.5, w - 3.5]) {
+    p(x + i, y - 8, 2, 8, '#4a2e2c');
+    p(x + i, y - 8, 0.5, 8, '#8a5c44');
+  }
+  p(x + 2, y - 4, w - 4, 1, '#3a2428');
+  beam(p, x, y - 10, w, 2);
+  cap(p, x, y - 10, w, 3);
+}
+/** A chair beside the table, with its back to the left, or to the right if it is `turned`. */
+function chair(p, x, y, turned = false) {
+  const at = (i, w) => x + (turned ? 7 - i - w : i);
+  p(at(0, 1.5), y - 13, 1.5, 13, '#5a3a30');
+  p(at(0, 0.5), y - 13, 0.5, 13, '#8a5c44');
+  p(at(5, 1.5), y - 6, 1.5, 6, '#4a2e2c');
+  p(at(1, 5), y - 3, 5, 1, '#3a2428');
+  beam(p, x, y - 6.5, 7, 1.5);
+  cap(p, at(0, 2), y - 13, 2, 1.5);
+  cap(p, x, y - 6.5, 7, 2);
 }
 export function barrel(p, x, y) {
   for (let j = 0; j < 11; j += 0.5) {
@@ -571,10 +600,10 @@ export const HOUSES = {
         [33, 78, 24],
       ])
         cap(p, x, y, w);
-      barrel(p, 1, 93);
-      barrel(p, 81, 93);
-      cap(p, 1, 93, 8);
-      cap(p, 81, 93, 8);
+      bench(p, 7, 104, 25);
+      chair(p, 58, 104);
+      chair(p, 78, 104, true);
+      table(p, 65, 104, 13);
     },
   },
   shop: {
@@ -659,7 +688,7 @@ export const HOUSES = {
       p(30, 20, 2, 1, '#6a4a28');
       for (let j = 0; j < 9; j++) {
         p(31 - j, 3 + j, 1 + j * 2, 1, j > 6 ? '#4a5478' : SNOW);
-        p(31, 3 + j, 1 + j, 1, j > 6 ? '#2c2c4a' : SNOW_DARK);
+        p(31, 3 + j, 1 + j, 1, j > 6 ? '#2c2c4a' : SNOW);
         p(31 - j, 3 + j, 1, 1, SNOW_LIT);
       }
       p(31, 0, 1, 3, '#f0c050');
@@ -717,7 +746,7 @@ export const HOUSES = {
       p(29, 23, 4, 1, '#f0d080');
       for (let j = 0; j < 12; j++) p(31 - j * 0.72, j, Math.max(1, j * 1.44), 1, blend('#4a3e60', '#d08068', j % 3 ? 0 : 0.25));
       for (let j = 1; j < 12; j++) {
-        p(31 - j * 0.72, j, Math.max(1, j * 0.8), 1, j < 9 || j % 2 ? SNOW : SNOW_DARK);
+        p(31 - j * 0.72, j, Math.max(1, j * 1.44), 1, j < 9 || j % 2 ? SNOW : SNOW_DARK);
       }
       p(30, -4 + 4, 2, 1, '#f0c050');
       gable(

@@ -83,8 +83,9 @@ const PICTURES = [
   t => drawSilent(ui.now, t),
   () =>
     close(124, 164, 160, () => {
-      walks('skel', 104, 164);
-      walks('sworn', 126, 166, 1);
+      // One is at the door of the inn. Nobody hides the bench and the table beside it.
+      walks('skel', 167, 165);
+      walks('sworn', 118, 166, 1);
       walks('ghoul', 206, 165, 2);
       walks('skel', 34, 167, 3);
     }),

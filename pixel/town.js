@@ -265,36 +265,33 @@ const LAMPS = [
     [231, 176],
     [407, 178],
   ],
-  POOLS = [
-    [34, 168, 46, '#ff7a30'],
-    [118, 168, 54, '#ffb050'],
-    [187, 168, 32, '#ffc060'],
-    [264, 168, 34, '#ffc868'],
-    [376, 168, 30, '#c090d0'],
-    ...LAMPS.map(([x, y]) => [x, y + 6, 32, '#ffc060']),
-  ];
-/** The windows and doors whose light falls on the street: the middle, half the width, how far it reaches, and its colour. */
+  POOLS = LAMPS.map(([x, y]) => [x, y + 6, 32, '#ffc060']);
+/** The windows and open doors whose light falls on the street: the middle, half the width, where it ends, its colour, and where it begins. Everything is straight in front of its window. The wall below a window keeps the light from the ground beside the house, so the higher a window is, the further out its light begins. */
 const SPILLS = [
-  [29, 15, 40, '#ffa458'],
-  [58, 4, 24, '#ffd088'],
-  [88, 4, 26, '#ffd088'],
-  [98, 4, 26, '#ffd088'],
-  [138, 4, 26, '#ffd088'],
-  [149, 4, 26, '#ffd088'],
-  [246, 5, 28, '#ffd088'],
-  [264, 6, 34, '#ffd088'],
-  [283, 5, 28, '#ffd088'],
-  ...[355, 397].flatMap(x => ['#e86878', '#6c9cf0', '#f4c860', '#60c090'].map((c, i) => [x + i * 2.4, 1.2, 26, c])),
+  // the forge: the floor is open to the street, but the hearth stands on bricks, and only the fire on top of them shines
+  [19.5, 9, 40, '#ffa458'],
+  [37.5, 8.5, 40, '#ffa458', 10],
+  [58, 4, 28, '#ffd088', 10],
+  // the inn: the windows beside the door, and then the three upstairs in which there is light
+  ...[87.5, 98.5, 137.5, 148.5].map(x => [x, 4.5, 28, '#ffd088', 10]),
+  ...[90.5, 112.5, 123.5].map(x => [x, 4, 52, '#ffd088', 30]),
+  [187, 13, 40, '#ffd088', 11],
+  // the school, where Miss CJ stands in the open door
+  [246, 4, 30, '#ffd088', 10],
+  [264, 6, 34, '#ffd088', 10],
+  [281, 4, 30, '#ffd088', 10],
+  ...[356.4, 388.4].flatMap(x => ['#e86878', '#6c9cf0', '#f4c860', '#60c090'].map((c, i) => [x + i * 2.4, 1.2, 26, c, 5])),
 ];
 function spill(x, y) {
   let most = 0,
     hue = '#ffd088';
-  for (const [a, w, far, c] of SPILLS) {
-    const k = (y - BASE - 2) / far;
+  for (const [a, w, far, c, from = 0] of SPILLS) {
+    const out = y - BASE - 2,
+      k = (out - from) / (far - from);
     if (k < 0 || k > 1) continue;
-    // It widens on its way, and leans away from the middle of the street.
-    const d = Math.abs(x - a - (a - 240) * 0.05 * k) - w * (1 + k * 0.7),
-      v = Math.min(1, Math.max(0, 0.6 - d / (1.5 + k * 5))) * (1 - k) ** 1.1;
+    // It widens a little on its way.
+    const d = Math.abs(x - a) - w * (1 + (out / far) * 0.3),
+      v = Math.min(1, Math.max(0, 0.6 - d / (1.5 + k * 2))) * (1 - k) ** 1.1 * (from ? Math.min(1, (out - from) / 3) : 1);
     if (v > most) {
       most = v;
       hue = c;
@@ -633,12 +630,19 @@ function backLife(t) {
     rect(x + 2, y - (f ? 1 : -1), 2, 1, '#120c1e');
   }
 }
-/** Smoke from a chimney. */
+/** Smoke from a chimney, whose hole has its middle at `x` and its edge at `y`. There is snow on both sides of the hole, so a puff goes straight up at first, and the wind only takes it when it is out. */
 function smoke(x, y, t, n = 7) {
   for (let i = 0; i < n; i++) {
     const k = (t / 3600 + i / n) % 1,
       s = 2 + Math.round(k * 5);
-    rect(x + k * 16 + Math.sin(k * 7 + i) * 3 - s / 2, y - k * 34, s, s, k < 0.3 ? '#8a7084' : '#6a5878', 0.42 * (1 - k));
+    rect(
+      x + k ** 1.5 * 16 + Math.sin(k * 7 + i) * 3 * Math.min(1, Math.max(0, k - 0.06) * 4) - s / 2,
+      y - k * 34 - s,
+      s,
+      s,
+      k < 0.3 ? '#8a7084' : '#6a5878',
+      0.42 * (1 - k),
+    );
   }
 }
 /**
@@ -661,14 +665,13 @@ export function snowfall(t, k = 1, wind = 0, bottom = 228) {
 }
 /** Everything that moves in front of the houses. It snows on every visit: gently, thickly, or with a wind. */
 function frontLife(t, S) {
-  smoke(88, 59, t);
-  smoke(149, 62, t + 900);
-  smoke(54, 82, t, 9);
-  smoke(213, 86, t + 500);
+  smoke(88, 60, t);
+  smoke(148.5, 63, t + 900);
+  smoke(54, 84, t, 9);
+  smoke(213, 87, t + 500);
   const f = 0.7 + 0.15 * pulse(t / 90) + 0.1 * pulse(t / 37);
-  glow(35, 150, 30, '#ff7020', f * 0.75);
-  glow(118, 146, 40, '#ff9030', 0.35);
-  glow(264, 146, 24, '#ffa040', 0.3);
+  glow(33, 141, 20, '#ff7020', f * 0.75);
+  glow(264, 143, 17, '#ffa040', 0.3);
   glow(376, 118, 26, '#8060ff', 0.3);
   for (let i = 0; i < 6; i++) {
     const k = (t / 900 + i / 6 + noise(i)) % 1;
