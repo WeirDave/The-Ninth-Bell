@@ -1,35 +1,13 @@
-# Tests every push to main that touches the game, and publishes a release when
-# package.json has a version with no tag yet.
-# Nothing is published if the tests fail or the release note is missing.
+# Tests every push to main. When notes wait in docs/releases/next/, it also gives
+# the release its number, builds the game, commits both to main and publishes them.
+# A package.json with a version that has no tag yet is published as well.
+# Nothing is published if the tests fail. Pull requests never hold a version or a built
+# game, because every one of them would be in the way of all the others.
 name: Release
 
 on:
   push:
     branches: [main]
-    paths:
-      - pixel/**
-      - src/**
-      - build/**
-      - test/**
-      - docs/releases/**
-      - .github/workflows/**
-      - package.json
-      - package-lock.json
-      - LICENSE
-      - THIRD-PARTY-NOTICES.txt
-      - The Ninth Bell.html
-      - The Ninth Bell 3D.html
-      - Play The Ninth Bell.bat
-      - Play The Ninth Bell 3D.bat
-      - Play The Ninth Bell.command
-      - Play The Ninth Bell 3D.command
-      - Play The Ninth Bell.sh
-      - Play The Ninth Bell 3D.sh
-      - Update The Ninth Bell.bat
-      - Update The Ninth Bell.command
-      - Update The Ninth Bell.sh
-      - updater.ps1
-      - updater.sh
   # To run again after a failure.
   workflow_dispatch:
 
@@ -65,14 +43,20 @@ jobs:
             exit 1
           fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
-          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
-            echo "::notice::v$version is already released."
-            echo "needed=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
           if [[ "$locked" != "$version" ]]; then
             echo "::error::package-lock.json says $locked, package.json says $version"
             exit 1
+          fi
+          waiting="$(node build/release.mjs)"
+          if [[ "$waiting" -gt 0 ]]; then
+            echo "::notice::Notes that wait for a release: $waiting"
+            echo "needed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if git rev-parse -q --verify "refs/tags/v$version" >/dev/null; then
+            echo "::notice::v$version is already released, and no note waits."
+            echo "needed=false" >> "$GITHUB_OUTPUT"
+            exit 0
           fi
           if [[ ! -s "docs/releases/v$version.md" ]]; then
             echo "::error::Missing release note: docs/releases/v$version.md"
@@ -92,14 +76,64 @@ jobs:
     # Only this job publishes, so only this job can write to the repository.
     permissions:
       contents: write
+    outputs:
+      released: ${{ steps.main.outputs.pushed }}
+      version: ${{ steps.stamp.outputs.version }}
     env:
-      VERSION: ${{ needs.decide.outputs.version }}
+      VERSION: ${{ steps.stamp.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
 
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+
+      # Without the scripts of the packages, because this job can write to the repository.
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Give the release its number and build the game
+        id: stamp
+        run: |
+          node build/release.mjs stamp > "$RUNNER_TEMP/stamp.txt"
+          echo "version=$(sed -n 1p "$RUNNER_TEMP/stamp.txt")" >> "$GITHUB_OUTPUT"
+          echo "title=$(sed -n 2p "$RUNNER_TEMP/stamp.txt")" >> "$GITHUB_OUTPUT"
+          npm run build
+
+      # Only if main is still what was tested. Otherwise something else was merged in the
+      # meantime, and its own run tests all of it together and releases it as one version.
+      - name: Put the version and the built game on main
+        id: main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: ${{ steps.stamp.outputs.title }}
+        run: |
+          newest() { git ls-remote origin refs/heads/main | cut -f1; }
+          later() {
+            echo "::notice::main has moved on, so the run of the newest commit releases this. If that was the release commit of this run, start the workflow by hand."
+            echo "pushed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          }
+          [[ "$(newest)" == "$GITHUB_SHA" ]] || later
+          git add --all
+          if ! git diff --cached --quiet; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit --quiet -m "v$VERSION${TITLE:+ — $TITLE}"
+            gh auth setup-git
+            if ! git push origin HEAD:refs/heads/main; then
+              [[ "$(newest)" == "$GITHUB_SHA" ]] || later
+              exit 1
+            fi
+          fi
+          echo "pushed=true" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
       - name: Build the ZIP and its checksum
+        if: steps.main.outputs.pushed == 'true'
         run: |
           folder="dist/The Ninth Bell"
           mkdir -p "$folder"
@@ -112,11 +146,12 @@ jobs:
           zip -r "The-Ninth-Bell-$VERSION.zip" "The Ninth Bell"
           sha256sum "The-Ninth-Bell-$VERSION.zip" > "The-Ninth-Bell-$VERSION.zip.sha256"
 
-      # The tag goes on the commit that was tested, not on whatever main has
-      # moved on to since.
+      # The tag goes on the commit made above, not on whatever main has moved on to since.
       - name: Publish the release
+        if: steps.main.outputs.pushed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          COMMIT: ${{ steps.main.outputs.commit }}
         run: |
           # Two pushes close together can both find the version unreleased.
           if gh release view "v$VERSION" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
@@ -129,12 +164,14 @@ jobs:
           if ! gh release create "v$VERSION" \
             "dist/The-Ninth-Bell-$VERSION.zip" \
             "dist/The-Ninth-Bell-$VERSION.zip.sha256" \
-            --target "$GITHUB_SHA" \
+            --target "$COMMIT" \
             --title "The Ninth Bell v$VERSION" \
             --notes-file dist/note.md 2> dist/error.txt; then
             cat dist/error.txt
             if grep -q "Resource not accessible by integration" dist/error.txt; then
-              echo "::error::v$VERSION cannot be published. The files in .github/workflows changed on main while it was being tested, and GitHub refuses a tag on the older commit. Running this again does not help. Release the next version: it holds these changes, and this note is added to its own."
+              echo "::error::v$VERSION cannot be published. The files in .github/workflows changed on main just now, and GitHub refuses a tag on the older commit. Running this again does not help. The next version holds these changes, and this note is added to its own."
+            else
+              echo "::error::v$VERSION is on main, but it is not published. Start this workflow by hand on main to publish it."
             fi
             exit 1
           fi
@@ -147,7 +184,7 @@ jobs:
     needs: [decide, tests, publish]
     if: >-
       !cancelled() && github.event.repository.has_pages && needs.tests.result == 'success' &&
-      (needs.publish.result == 'success' || (needs.publish.result == 'skipped' && github.event_name == 'workflow_dispatch'))
+      ((needs.publish.result == 'success' && needs.publish.outputs.released == 'true') || (needs.publish.result == 'skipped' && github.event_name == 'workflow_dispatch'))
     runs-on: ubuntu-latest
     # Each try gives up after ten minutes at most.
     timeout-minutes: 35
@@ -165,7 +202,7 @@ jobs:
       # The tag, because main may already hold work that is not released.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: v${{ needs.decide.outputs.version }}
+          ref: v${{ needs.publish.outputs.version || needs.decide.outputs.version }}
           persist-credentials: false
 
       - name: Write the page

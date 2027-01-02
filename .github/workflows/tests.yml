@@ -31,6 +31,8 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          # With the commit before it, which for a pull request is main.
+          fetch-depth: 2
           persist-credentials: false
 
       - name: Set up Node
@@ -42,17 +44,22 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      # The built game is committed, and it is what players download. A source
-      # change pushed without a rebuild would otherwise never reach them.
-      - name: Check the built game matches the source
-        if: matrix.part == 1
+      # release.yml writes these after the merge. In a pull request they would be in the
+      # way of every other open one.
+      - name: Check that the version and the built game are left to the release
+        if: matrix.part == 1 && github.event_name == 'pull_request'
         run: |
-          npm run build
-          if [ -n "$(git status --porcelain)" ]; then
-            git status --short
-            echo "::error::The built files are out of date. Run npm run build and commit the result."
+          built="$(git diff --name-only HEAD^1 HEAD -- "The Ninth Bell.html" "The Ninth Bell 3D.html")"
+          version() { git show "$1:package.json" | node -p 'JSON.parse(require("fs").readFileSync(0)).version'; }
+          if [[ -n "$built" || "$(version HEAD^1)" != "$(version HEAD)" ]]; then
+            echo "::error::Leave the version and the built game as they are on main. Put the note into docs/releases/next/ instead. See Releases in docs/development.md."
             exit 1
           fi
+          node build/release.mjs
+
+      # The built game on main is the one of the last release.
+      - name: Build the game
+        run: npm run build
 
       - name: Look for mistakes and check the layout of the code
         if: matrix.part == 1
