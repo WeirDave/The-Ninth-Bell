@@ -263,10 +263,10 @@ test('what is bought goes into a bag, and is worn, handed over and sold for half
   assert.equal(M.sell(S, f.id, 0), false);
   assert.equal(M.takeOff(S, f.id, 'cinder'), false, 'a weapon is only changed for another');
   S.gold = 24;
-  assert.equal(M.buyPotion(S), false);
+  assert.equal(M.buyPotion(S, S.party[0].id), false);
   S.gold = 25;
   const n = S.potions;
-  assert.ok(M.buyPotion(S));
+  assert.ok(M.buyPotion(S, S.party[0].id));
   assert.equal(S.potions, n + 1);
   assert.equal(S.gold, 0);
 });
@@ -416,7 +416,7 @@ test('everything done with things in town can be taken back in turn, until the p
     m = S.party[0],
     shield = Object.keys(GEAR).find(k => GEAR[k].hand && M.fits(k, m));
   S.deepest = 5;
-  S.party.push({ ...copy(m), id: 'x1', name: 'Tam' });
+  S.party.push({ ...copy(m), id: 'x1', name: 'Tam', goods: undefined });
   S.stock = ['cinder', 'boots', 'cloak'];
   m.finds = [shield];
   m.shot = 3;
@@ -438,8 +438,8 @@ test('everything done with things in town can be taken back in turn, until the p
   step(() => M.temper(S, m.id, 'ember'));
   step(() => M.buy(S, 'cinder', 'x1'));
   step(() => M.handOver(S, 'x1', 0, m.id));
-  step(() => M.buyPotion(S));
-  step(() => M.buyCamp(S));
+  step(() => M.buyPotion(S, S.party[0].id));
+  step(() => M.buyCamp(S, S.party[0].id));
   const T = load(JSON.stringify(S));
   assert.ok(M.undo(T), 'also in a game that was saved and loaded');
   while (states.length) {

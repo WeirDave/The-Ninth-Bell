@@ -90,7 +90,7 @@ The game opens on the great bell, high above Vessen at night, with all of the bu
 | **Settings** | See [Settings](#settings). |
 | **Help** | The guides, where to report a problem, and "About". See [Help](#help). |
 | **Version … is out** | See [Updating](#updating). Shown below the buttons when there is a newer version. |
-| **Full screen** | Only with a mouse. Fills the screen at once. "New game" and "Continue" do so as well, unless the [setting](#settings) is off. "In a window" leads back, and turns the setting off. Shown only where the browser allows it. |
+| **Full screen (looks best)** | The gold button, only with a mouse. Fills the screen at once. We recommend it. "New game" and "Continue" do so as well, unless the [setting](#settings) is off. "In a window" leads back, and turns the setting off. Shown only where the browser allows it. |
 | **3D version** | Opens the other version. See [Changing between the versions](#changing-between-the-versions). |
 | **Quit** | Closes the window. Not shown on the web page. |
 
@@ -341,7 +341,7 @@ In a fight, the row shows [the portraits and your actions](#a-turn).
 
 Vessen is home. You hire, buy, heal and rest here, and nothing attacks you. The line at the top of the screen always says what to do next. An exclamation mark over a house or a person means that somebody there has something new to say.
 
-You start with 160 gold and two healing potions.
+You start with 160 gold, and two healing potions in your own character's bag.
 
 ### Where the arrow points
 
@@ -394,7 +394,7 @@ Bastien's forge and Pell's shop work the same way. On the left is the shopkeeper
 | **"Several..."** | At the forge, for weapons: choose how many each of your people gets, and pay for all of them at once. It says who can't use the weapon before you pay. |
 | **"Equip"** | Puts on something from the bag. What they had on goes into the bag. |
 | **"Take off"** | Puts something they're wearing into the bag. A weapon doesn't have this button: "Equip" another one instead. |
-| **"Give to..."** | Asks who should get it, and puts it into their bag. |
+| **"Give to..."** | Asks who should get it, and puts it into their bag. With several potions of a kind, "Give one" hands them round one by one, and "Give all" gives the whole stack. |
 | **"Sell"** | Sells something from the bag. Both shops buy everything. |
 | **"Undo"** | At the top, beside "Talk to". It takes back your last step, including an improvement or bronze. Everything you bought with one press counts as one step. Press it again for the one before. It works until you go down to the abbey. |
 
@@ -453,7 +453,9 @@ It works for casters too: a mage's bronze hits the enemy that a spell hurts most
 
 The price is under each thing. See [Buying, selling and sharing](#buying-selling-and-sharing) for how the buttons work.
 
-- **Healing potions**, 25 gold each. Don't go down without a few. Until your first trip down you get three for the price of two, if you buy them together.
+Potions and camping gear go into the bag of the person on the right, and Pell buys them back for half.
+
+- **Healing potions**, 25 gold each. Don't go down without a few, and see that everybody has one. Until your first trip down you get three for the price of two, if you buy them together.
 - **Six other potions**, for hard fights. They cost more, and one of each goes a long way. See [Potions](#potions).
 - **Camping gear**, 75 gold, and 20 more for each level you've reached. It lets you [rest](#resting) without walking home.
 - **Rings, necklaces and the Lantern of Small Hours**, when one of them is among the three [finds for sale](#the-forge). Often there's none. Weapons and armour are sold at the forge.
@@ -533,7 +535,7 @@ The stairs down are behind the last room of each level, and that room is harder 
 | **3** | The Bonesetters' Workshop | A Bone Giant, with two Bonesetters to mend it |
 | **5** | The Lamp Oil Cellar | A Slag Hulk, among barrels |
 
-**Old Marrow's Lair** is on level 4 as well, but not in front of the stairs, and you don't have to go in. The screen before the fight says whose door it is, so you can step back. He waits there with two gnolls, and guards something you can wear. His wounds close very fast, and only fire or acid stops that, for three rounds. If you have no fire, buy Burning Oil from Pell first. This matters most for a party of two.
+**Old Marrow's Lair** is on level 4 as well, but not in front of the stairs, and you don't have to go in. The screen before the fight says whose door it is, so you can step back. He waits there with two gnolls, and guards something you can wear. His wounds close very fast, and only fire or acid stops that, for three rounds. If you have no fire, buy two or three flasks of Burning Oil from Pell first, and [throw them](#burning-oil). This matters most for a party of two.
 
 If your level was made by a version of the game from before these rooms, it stays the way it is.
 
@@ -828,7 +830,6 @@ You don't have to learn them. Point at a portrait or a figure, and the game list
 | Pink heart | Aided |
 | Orange arrow | Great Strength (potion) |
 | Blue drop | Resists fire (potion) |
-| Orange drop | Burning weapon (Burning Oil) |
 | Green bottle | Antidote (potion) |
 | Blue hammer | Hammer |
 | Three figures | Mirror Image |
@@ -877,7 +878,9 @@ If you change your mind, "Move" (`W`) puts the choice away, and clicking a portr
 
 ### Potions
 
-Pell sells eight kinds. The whole party shares them, and anybody can drink one or give it to somebody on the next square. Either way it takes the action.
+Pell sells eight kinds. **Everybody carries their own.** They lie in the bag of whoever bought or found them, in stacks with a number, and in a fight you can only use what you carry yourself. You can drink one or give it to somebody on the next square to drink. Either way it takes the action. So hand them round before you go down: click a stack in the bag, then "Give one".
+
+Your own character starts with two healing potions. Presents go to whoever leads the party. After a fight, or from a chest, a line tells you whose bag the potions went into.
 
 | Potion | Gold | What it does |
 |---|---|---|
@@ -888,7 +891,7 @@ Pell sells eight kinds. The whole party shares them, and anybody can drink one o
 | **Invisibility** | 65 | Enemies can't see whoever drinks it until they attack, cast something or use anything. Pell has it once you've been on the second level. |
 | **Antidote** | 30 | Ends paralysis, slowness, poison and weakness at once: somebody paralysed gets their turn back. For the rest of the fight, nothing can cause any of them again. |
 | **Fire Resistance** | 50 | For the rest of the fight, fire does half its damage |
-| **Burning Oil** | 45 | For the rest of the fight, every hit with the weapon of whoever gets it burns for 1d4 more. Trolls and Old Marrow can't close a burned wound. Pell has it once you've been on the third level. |
+| **Burning Oil** | 30 | Not for drinking: you [throw it](#burning-oil). Trolls and Old Marrow can't close a burned wound. Pell has it once you've been on the third level. |
 
 A silver shield on a bottle means that it protects whoever drinks it, such as Fire Resistance. Burning Oil harms enemies, and has no shield.
 
@@ -896,9 +899,19 @@ These are Pell's usual prices. They change a little with what Vessen thinks of y
 
 **In the halls you can find all of them except Burning Oil,** in chests, in coffins, crates and the like, and among the rewards after a fight. Most potions down there are ordinary healing potions. Strong Healing gets more common the deeper you go, and Fire Resistance is rare above the third level. If you break a locked chest open, its potions are lost, whatever they are.
 
-**In a fight,** the button with the red bottle opens a row of all the kinds you have, each with its number. Choose one, and then the person it's for. If you only have healing potions, the button chooses one at once, as it always has. `Esc` puts the row away.
+**In a fight,** the button with the red bottle opens a row of all the kinds that this person carries, each with its number. Choose one, and then the person it's for. If they only have healing potions, the button chooses one at once, as it always has. `Esc` puts the row away.
 
-**In the halls,** only the two that heal are any use. The button there (`P`) drinks the ordinary ones first and the strong ones last. Point at it to see what else you're carrying.
+**In the halls,** only the two that heal are any use. The button there (`P`) counts what everybody carries together. It drinks the ordinary ones first and the strong ones last, from the bag of whoever is hurt if they have one, or else from somebody else's. Point at it to see what else you're carrying.
+
+#### Burning oil
+
+Choose the flask, then an enemy or a square up to five squares away.
+
+- **Dexterity decides whether it hits,** and not how well somebody fights. The chance starts at 60%, and goes up by 5% for every two points of Dexterity above 10. Thieves, rangers and mages get 10% more. Heavy armour takes away only 5%.
+- **A hit** does 2d6 fire damage, and 1d3 to whoever stands on the four squares beside it, your own people too.
+- **A miss** breaks on a square next to the target, and burns whoever is there.
+- It lights grease, webs, barrels and candles like any other fire.
+- **A burned troll doesn't heal in its next turn,** and Old Marrow doesn't for three. Two or three flasks are enough for him, so throw the next one when his wounds start to close again.
 
 ### The room
 
@@ -932,7 +945,8 @@ Enemies can lose heart. When half of them have fallen in a crypt, the game rolls
 ### After the fight
 
 - Your party heals a little, and anybody who fell gets up again.
-- You find half of the arrows, stones and knives you used.
+- You pick up every knife, dart and javelin you threw, and about half of the arrows, bolts and stones you shot.
+- Potions you used are gone from the bag of whoever used them.
 - **Usually you can take one of three things.** In a guarded room, all three are [finds](#magic-weapons-armour-and-other-finds). Now and then you get "Take it all" and keep everything.
 
 Each card says who the find is for, or what Pell pays for it if nobody can use it. Below that, you see what would change for that person if they wore it. A weapon always shows "Damage", "Hit" and "Reach". Green is better than now, and red is worse. Click a card or press its number to mark it, and then "Take it" (`F`).
@@ -944,7 +958,7 @@ From the fifth level on, there are finds that change how somebody fights. One pa
 You have two choices:
 
 - **Try the same fight again.**
-- **Be carried home.** That costs half of your gold, but it heals everybody, and the enemies in that room stay wounded.
+- **Be carried home.** That costs half of your gold, but it heals everybody, and the enemies in that room stay wounded. What you drank or threw in that fight is gone, and the knives, darts and javelins you threw stay behind. A night at the inn replaces them.
 
 If you can see that a fight is lost, you don't have to sit through it. Open "Menu", then "Give up the fight". It asks first, and counts as a loss.
 

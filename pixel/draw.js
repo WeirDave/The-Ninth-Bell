@@ -373,13 +373,19 @@ export function menuButton(fn, y = 3, x = 2) {
 /** The words on a button that F presses. */
 export const keyed = s => withKey('F', s);
 /** A key with a long name is left out where it has no room. */
-export function wideButton(x, y, w, s, fn, live = true, h = 23) {
+/** `gold` marks the one button of a screen that it recommends. */
+export function wideButton(x, y, w, s, fn, live = true, h = 23, gold = false) {
   const main = s.startsWith(`(${cap('F')})`),
     away = s.startsWith('(Esc)');
   if (tw(s) > w - 4) s = keyless(s);
   const on = live && inBox({ x, y, w, h });
-  panel(x, y, w, h, on ? GOLD : '#a88654', live ? (on ? '#7a3040' : '#5a2430') : '#2a2030');
-  mid(x + w / 2, y + (h >> 1) - 3, s, live ? CR : DIM);
+  if (gold) {
+    panel(x, y, w, h, on ? '#ffffff' : '#ffe9a0', on ? '#ffd860' : '#d9a441');
+    mid(x + w / 2, y + (h >> 1) - 3, s, '#1a1008', false);
+  } else {
+    panel(x, y, w, h, on ? GOLD : '#a88654', live ? (on ? '#7a3040' : '#5a2430') : '#2a2030');
+    mid(x + w / 2, y + (h >> 1) - 3, s, live ? CR : DIM);
+  }
   if (live) {
     button(x, y, w, h, fn);
     Object.assign(ui.hot.at(-1), { s, main, away });

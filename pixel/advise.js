@@ -19,6 +19,7 @@
 import { ABIL, GW, GH, POTION_HEALS, basicOf, boltsOf, cureOf, diceOf, harmOf, nameOf, rangeOf, reachOf } from './rules.js';
 import { armed } from './weapons.js';
 import { strikes } from './threat.js';
+import { has } from './goods.js';
 import { FOES } from './foes.js';
 
 const { abs, hypot, max, min, round } = Math;
@@ -26,7 +27,7 @@ const cheb = (a, b) => max(abs(a.x - b.x), abs(a.y - b.y)),
   far = (a, b) => hypot(a.x - b.x, a.y - b.y),
   sum = (L, f) => L.reduce((n, q) => n + f(q), 0),
   points = n => `${n} hit point${n === 1 ? '' : 's'}`,
-  the = t => (t.boss || t.like ? t.name : `the ${t.name}`),
+  the = t => (t.boss || t.like || t.kind === 'marrow' ? t.name : `the ${t.name}`),
   cap = s => s[0].toUpperCase() + s.slice(1);
 const AROUND = [-1, 0, 1].flatMap(a => [-1, 0, 1].map(b => [a, b]));
 const COUNT = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven'],
@@ -457,6 +458,34 @@ function many(C, ab, s, D, tiles = D.tiles) {
   if (burning) T.push([-backfire(C, tiles, s)]);
   return T;
 }
+/** Burning oil that is thrown at a square. It harms friends as well, and above all it stops wounds from closing. */
+function flung(C, s, D, c) {
+  const { F } = C,
+    { fire, splash } = ABIL.flameoil,
+    T = [];
+  let v = 0,
+    own = 0,
+    slow = null;
+  for (const h of D.hits) {
+    const f = F.unit(h.id);
+    if (f.side !== 'foe') continue;
+    if (f.charmed) return null;
+    if (f.fireproof) continue;
+    const Q = harm(h.hi > splash[0] * splash[1] ? [...fire, 0] : [...splash, 0], 1, f.hp),
+      p = h.p / 100;
+    v += p * blow(C, f, Q.n, Q.kill) - (f.asleep ? WAKING : 0);
+    // Whoever only gets a few hit points back each round is better fought with a weapon.
+    if (f.mend > 2 && !f.burned && !f.acid && f.hp < f.max && f.hp > Q.n && (!slow || f.mend > slow.f.mend)) slow = { f, p };
+  }
+  for (const h of inIt(C, D.tiles, s)) own += h.hp < 8 ? 12 : 3;
+  if (!v) return null;
+  const rounds = slow ? min(slow.f.sear || 1, slow.f.hp / 12) : 0;
+  if (slow) T.push([slow.p * slow.f.mend * 0.8 * rounds, () => `The wounds of ${the(slow.f)} close until something burns them`]);
+  T.push([v, () => `It does up to ${fire[0] * fire[1]} fire damage, and a little to whoever stands beside`]);
+  // It costs gold, and somebody has only a few of them.
+  T.push([-own - 5 - backfire(C, [[c.x, c.y]], s)]);
+  return T;
+}
 /** How much of its next turns an enemy loses, by the spell. The sentence is about all of them together. */
 const HINDERS = {
   sleep: {
@@ -552,12 +581,6 @@ function brewed(C, ab, h, near, on, long) {
   if (ab === 'invis')
     return h.hp < h.max * 0.45 && on ? [on * 1.3 + 3, () => `Enemies cannot see ${h.name}, who has only ${points(h.hp)} left`] : null;
   if (ab === 'fireward') return C.foes.some(f => f.ignites) ? [on * 0.3 * long, () => `Fire does ${h.name} only half its damage`] : null;
-  if (ab === 'flameoil') {
-    const f = C.foes.find(f => f.mend > 9);
-    return f && near < 7 && bestOf(h) && !h.fire && !F.up.some(q => q.fire || q.oiled)
-      ? [f.mend * 0.5 * long, () => `The wounds of ${f.name} close until something burns them`]
-      : null;
-  }
   if (h.held) return [bestOf(h) + 4, () => `${h.name} cannot move, and could then act at once`];
   return h.race !== 'elf' && C.foes.some(f => f.para && far(f, h) < 5) ? [3, () => `A touch can no longer paralyse ${h.name}`] : null;
 }
@@ -571,7 +594,7 @@ function helped(C, ab, h, s) {
     long = min(4, sum(C.foes, f => f.hp) / 12);
   if (ab === 'potion') {
     const T = healed(C, h, mean(POTION_HEALS));
-    return T && [...T, [F.potions > 2 ? -1 : -2.5]];
+    return T && [...T, [has(u, ab) > 2 ? -1 : -2.5]];
   }
   if (ABIL[ab].brew) {
     const T = brewed(C, ab, h, near, on, long);
@@ -659,7 +682,7 @@ function plansOf(C, only = false) {
     };
   let top = -1e9;
   const live = F.foes.filter(f => !f.charmed || !foes.length);
-  for (const ab of new Set([...u.bar, ...(u.bar.includes('potion') ? F.carried : []), ...(only ? [] : ['seal', 'wick', 'kick'])])) {
+  for (const ab of new Set([...u.bar, ...(u.bar.includes('potion') ? F.carried(me) : []), ...(only ? [] : ['seal', 'wick', 'kick'])])) {
     if (SAME[ab] || (only && !armed(ab) && ab !== 'dagger') || F.blocked(me, ab)) continue;
     const A = ABIL[ab];
     if (A.t === 'enemy' || (A.t === 'burn' && !only)) {
@@ -746,7 +769,7 @@ function plansOf(C, only = false) {
           const D = F.forecast(me, ab, x, y, c);
           if (!D.ok) continue;
           const out1 = { x: -9, y: -9 },
-            T = HINDERS[ab] ? hindered(C, ab, out1, D) : many(C, ab, out1, D);
+            T = ab === 'flameoil' ? flung(C, out1, D, c) : HINDERS[ab] ? hindered(C, ab, out1, D) : many(C, ab, out1, D);
           if (T) best.push([sum(T, t => t[0]) - far(c, live[0]) * 0.001, c]);
         }
       best.sort((a, b) => b[0] - a[0]);
@@ -756,7 +779,7 @@ function plansOf(C, only = false) {
           if (beyond(C, ab, A, c, s)) continue;
           const D = F.forecast(me, ab, c.x, c.y, s);
           if (!D.ok) continue;
-          const T = HINDERS[ab] ? hindered(C, ab, s, D) : many(C, ab, s, D);
+          const T = ab === 'flameoil' ? flung(C, s, D, c) : HINDERS[ab] ? hindered(C, ab, s, D) : many(C, ab, s, D);
           if (!T) continue;
           add(ab, [c.x, c.y], s, T, D);
           if (++n > 2) break;
@@ -912,6 +935,8 @@ function deed({ F, u }, { ab, at, s, D }, to) {
     return `use ${n} on the ${p === 'candle' ? 'candle' : p === 'barrel' ? 'barrel' : F.surf[at]?.k === 'web' ? 'web' : 'grease'}`;
   }
   const L = D ? D.hits.map(h => F.unit(h.id)).filter(f => f?.side === 'foe') : [];
+  if (ab === 'flameoil')
+    return `throw a ${n} at ${t && t.side === 'foe' ? (to ? 'it' : the(t)) : L.length === 1 ? the(L[0]) : `${count(L.length)} enemies`}`;
   if (['tile', 'line', 'cone'].includes(A.t)) return `use ${n} on ${L.length === 1 ? the(L[0]) : `${count(L.length)} enemies`}`;
   return `use ${n}${to ? '' : ` on ${the(t)}`}`;
 }

@@ -192,7 +192,7 @@ function lurking(L = ['thief', 'cleric'], bow = 'bow') {
   if (o) Object.assign(o, { x: 0, y: 0, hidden: 2 });
   const t = F.foe('guard', 8, 4);
   t.hp = t.max = 90;
-  F.potions = 3;
+  u.goods = { potion: 3 };
   assert.ok(F.use(u, 'hide'));
   assert.equal(u.hidden, 1);
   return { F, u, o, t };

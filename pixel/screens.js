@@ -226,7 +226,15 @@ export function drawTitle(G) {
   rect(0, MENU, W, 1, '#a88654');
   const other = beside();
   // Every button in one place, with the names and in the order of the 3D version: the games above, and everything else below.
+  // On a phone the game fills the screen by itself when it is begun.
+  const turn = canFill() && !touch && !filledAlready(),
+    switchTo = () => {
+      SFX.tick();
+      setFilling(!filled(), G);
+    };
   const games = [
+      // The game looks best like this, so it comes first and in gold until it is done.
+      turn && !filled() && ['Full screen (looks best)', switchTo, true],
       live ? ['Continue', () => G.goOn()] : over && ['The last page', () => G.goOn()],
       [
         'New game',
@@ -248,16 +256,7 @@ export function drawTitle(G) {
       ['How to play', () => howTo(true)],
       ['Settings', () => settings(true)],
       ['Help', () => helpPage(true)],
-      // On a phone the game fills the screen by itself when it is begun.
-      canFill() &&
-        !touch &&
-        !filledAlready() && [
-          filled() ? 'In a window' : 'Full screen',
-          () => {
-            SFX.tick();
-            setFilling(!filled(), G);
-          },
-        ],
+      turn && filled() && ['In a window', switchTo],
       other && [
         '3D version',
         () => {
@@ -279,7 +278,12 @@ export function drawTitle(G) {
     const L = row.filter(Boolean),
       // Many in a row have to be narrower.
       w = L.length > 5 ? 70 : L.length > 4 ? 86 : 108;
-    L.forEach(([s, f], i) => wideButton((W + 8 - L.length * (w + 8)) / 2 + i * (w + 8), MENU + 4 + r * 20, w, s, f, true, 17));
+    const wide = L.map(q => (q[2] ? 142 : w));
+    let x = (W + 8 - wide.reduce((a, n) => a + n + 8, 0)) / 2;
+    L.forEach(([s, f, gold], i) => {
+      wideButton(x, MENU + 4 + r * 20, wide[i], s, f, true, 17, gold);
+      x += wide[i] + 8;
+    });
     if (!r) ui.hot.at(-L.length).start = true;
   });
   // Still here a moment after "Quit": a browser does not let every tab close itself, so the way out is named.

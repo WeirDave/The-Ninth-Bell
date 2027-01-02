@@ -6,6 +6,7 @@ import { checkMod } from './party.js';
 import { LATE_FROM, CORES, CORE_COST, SECOND_COST, coresOf } from './late.js';
 import { ruled } from './extra-rules.js';
 import { BREWS } from './brews.js';
+import { gain, goodsIn, has, put, share, tally } from './goods.js';
 import { asked, feeFrom, heardOf } from './standing.js';
 import {
   dice,
@@ -17,7 +18,6 @@ import {
   wear,
   letGo,
   packOf,
-  stow,
   treasure,
   putDown,
   mayImprove,
@@ -182,6 +182,8 @@ export function dismiss(S, id) {
   const armed = at(m, 'weapon');
   // What they wore and carried stays with the party, in the bag of the first.
   packOf(S.party[0]).push(...m.finds, ...packOf(m));
+  for (const k in m.goods) put(S.party[0], k, m.goods[k]);
+  delete m.goods;
   if (armed) Object.assign(m, { wep: usual(m.cls), shot: 0 });
   delete m.low;
   m.finds = [];
@@ -352,7 +354,7 @@ export function sell(S, id, i) {
 }
 
 // Everything that is done with things in town can be taken back in turn, until the party goes down. Each step keeps what everybody had before it.
-const KEPT = ['wep', 'plus', 'traded', 'core', 'core2', 'shot', 'low', 'finds', 'pack'],
+const KEPT = ['wep', 'plus', 'traded', 'core', 'core2', 'shot', 'low', 'finds', 'pack', 'goods'],
   COUNTED = ['gold', 'potions', 'camps'],
   STEPS = 30,
   copy = q => JSON.parse(JSON.stringify(q));
@@ -360,8 +362,6 @@ const thingsOf = (S, ids) =>
   copy({
     stock: S.stock || [],
     parts: partsOf(S),
-    // Left out where there are none, so that steps from before version 4.130.0 can still be taken back.
-    ...(S.brews && { brews: S.brews }),
     party: (ids ? ids.map(id => member(S, id)).filter(Boolean) : S.party).map(m => ({
       id: m.id,
       ...Object.fromEntries(KEPT.map(k => [k, k === 'pack' ? packOf(m) : m[k]])),
@@ -374,6 +374,7 @@ function markOf(q) {
   return h;
 }
 function deal(S, t, fn) {
+  share(S);
   if (S.stage !== 'town') {
     fn();
     return true;
@@ -409,7 +410,6 @@ export function undo(S) {
   });
   const was = copy(q.was);
   S.stock = was.stock;
-  stow(S, was.brews);
   if (was.parts.length) S.parts = was.parts;
   else delete S.parts;
   for (const { id, ...o } of was.party) {
@@ -418,6 +418,7 @@ export function undo(S) {
       if (o[k] === undefined) delete m[k];
       else m[k] = o[k];
   }
+  tally(S);
   return true;
 }
 
@@ -444,37 +445,61 @@ export const freeOf = (S, k, n) => (k === 'potion' && threeForTwo(S) ? Math.floo
 /** What `n` of them cost in one purchase. */
 export const totalOf = (S, k, n = 1) => eachOf(S, k) * (n - freeOf(S, k, n));
 const many = n => Number.isInteger(n) && n > 0;
-/** Buys healing potions for somebody. */
-export function buyPotion(S, id, n = 1) {
-  const c = totalOf(S, 'potion', n);
-  if (!many(n) || S.gold < c || !sells(S, 'potion')) return false;
-  return deal(S, n > 1 ? `${n} healing potions` : 'a healing potion', () => {
-    pay(S, c);
-    S.potions += n;
+/** Pays for `n` of something that lies in stacks, and puts them into the bag of somebody. */
+function stack(S, id, k, n, t) {
+  const m = member(S, id);
+  if (!m || !many(n) || S.gold < totalOf(S, k, n)) return false;
+  return deal(S, t, () => {
+    pay(S, totalOf(S, k, n));
+    gain(S, k, n, m);
+  });
+}
+/** What a kind of goods is called in the bag of somebody who has `n` of it. */
+export const goodName = (k, n = 1) =>
+  k === 'camp'
+    ? n > 1
+      ? `${n} sets of camping gear`
+      : 'camping gear'
+    : n > 1
+      ? k === 'potion'
+        ? `${n} healing potions`
+        : `${n} ${BREWS[k].many || BREWS[k].n.replace(/^(Potion|Antidote)/, '$1s')}`
+      : k === 'potion'
+        ? 'a healing potion'
+        : BREWS[k].n;
+/** Buys `n` healing potions for the bag of `id`. */
+export const buyPotion = (S, id, n = 1) => sells(S, 'potion') && stack(S, id, 'potion', n, goodName('potion', n));
+/** What Pell pays for one. It is half of what he asks strangers, and for camping gear half of its lowest price, or keeping it for a while would be a trade. */
+export const goodWorth = k => Math.floor((k === 'potion' ? POTION : k === 'camp' ? CAMP : BREWS[k].price) / 2);
+export function sellGood(S, id, k, n = 1) {
+  const m = member(S, id);
+  if (!many(n) || has(m, k) < n) return false;
+  return deal(S, `the sale of ${goodName(k, n)}`, () => {
+    put(m, k, -n);
+    tally(S);
+    S.gold += goodWorth(k) * n;
+  });
+}
+/** From one bag into another. In town it can be taken back like everything else. */
+export function giveGood(S, id, k, to, n = 1) {
+  const a = member(S, id),
+    b = member(S, to);
+  if (!b || a === b || !many(n) || has(a, k) < n) return false;
+  return deal(S, `${a.name} gives ${goodName(k, n)} to ${b.name}`, () => {
+    put(a, k, -n);
+    put(b, k, n);
   });
 }
 
 /** The other potions that Pell has. An added rule keeps them out of the shop together with the first. */
 export const brewsFor = S => Object.keys(BREWS).filter(k => (S.deepest || 0) >= (BREWS[k].from || 0));
 export const brewCost = (S, k) => asked(S, BREWS[k].price);
-export function buyBrew(S, id, k, n = 1) {
-  if (!many(n) || !brewsFor(S).includes(k) || !sells(S, 'potion') || S.gold < totalOf(S, k, n)) return false;
-  return deal(S, n > 1 ? `${BREWS[k].n} (${n})` : BREWS[k].n, () => {
-    pay(S, totalOf(S, k, n));
-    stow(S, { ...S.brews, [k]: (S.brews?.[k] || 0) + n });
-  });
-}
+export const buyBrew = (S, id, k, n = 1) => brewsFor(S).includes(k) && sells(S, 'potion') && stack(S, id, k, n, goodName(k, n));
 
 /** Camping gear costs more with every new level reached, or it would be nothing to a party that comes back from the Foundry. */
-export const campCost = S => asked(S, 75 + 20 * (S.deepest || 0));
-export function buyCamp(S, id, n = 1) {
-  const c = totalOf(S, 'camp', n);
-  if (!many(n) || S.gold < c || !sells(S, 'camp')) return false;
-  return deal(S, n > 1 ? `camping gear (${n})` : 'camping gear', () => {
-    pay(S, c);
-    S.camps = (S.camps || 0) + n;
-  });
-}
+const CAMP = 75;
+export const campCost = S => asked(S, CAMP + 20 * (S.deepest || 0));
+export const buyCamp = (S, id, n = 1) => sells(S, 'camp') && stack(S, id, 'camp', n, goodName('camp', n));
 
 /** The parts of disarmed traps, as { k, n }: the kind of trap, and what Pell pays. They belong to the whole party and are good for nothing else, so he takes them all at once. */
 export const partsOf = S => S.parts || [];

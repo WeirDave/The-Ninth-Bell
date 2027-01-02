@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { SPELLBOOK, PRAYERBOOK, openTo } from '../../pixel/rules.js';
 import * as Saga from '../../pixel/saga.js';
 import * as Market from '../../pixel/market.js';
+import { finder } from '../../pixel/goods.js';
 import * as Thief from '../../pixel/thief.js';
 import * as Skills from '../../pixel/skills.js';
 import { score, TOP } from '../../pixel/locks.js';
@@ -155,9 +156,9 @@ export function town(S) {
     Saga.wake(S);
   }
   if (S.gold >= Market.healAllCost(S)) Market.healAll(S);
-  while (S.gold >= 100 && S.potions < 5) Market.buyPotion(S);
+  while (S.gold >= 100 && S.potions < 5) Market.buyPotion(S, finder(S).id);
   for (const s of ['w', 'a', 'w', 'a']) for (const m of S.party) if (S.gold > 100) Market.forge(S, m.id, s);
-  if (S.gold >= 400) Market.buyCamp(S);
+  if (S.gold >= 400) Market.buyCamp(S, S.party[0].id);
 }
 /** One game of the two is played with the first spells and prayers, and the other with the newer ones, as they open. */
 function choose(m, newer) {

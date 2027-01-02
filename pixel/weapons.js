@@ -6,7 +6,7 @@ import { PAIRS, partsOf, isPair } from './classes.js';
  * `bones` is more harm to skeletons, `plated` is steps to hit against armour class 4 or better, `fells` is the chance in a hundred to knock down,
  * `slows` halves what an enemy walks next, `crowded` is steps to hit beside an enemy, `throws` is how many are thrown at once, and `cd` is how long it
  * takes to be ready again. `light` weapons use Dexterity if it is better, `both` needs both hands, so there is no shield to bash with, and `shot` is the picture in the air.
- * `carry` is how many shots or throws somebody has between two rests, and `ammo` what they are called.
+ * `carry` is how many shots or throws somebody has between two rests, and `ammo` what they are called. What is `thrown` is a weapon itself, and all of it is picked up again after a fight that is won.
  * `keen` is the chance in a hundred of double damage, `snares` that of holding an enemy where it stands, and `holy` burns the undead for three rounds.
  * The ones with a `cost` are the rarer ones, which Bastien sells.
  * `d` is for choosing one, and `s` is what a fight says after "Strike an enemy beside you for 1d8+4."
@@ -118,6 +118,7 @@ export const WEAPONS = {
     n: 'Darts',
     carry: 16,
     ammo: 'darts',
+    thrown: 1,
     range: 5,
     dice: [1, 4],
     throws: 2,
@@ -129,6 +130,7 @@ export const WEAPONS = {
     n: 'Throwing Knives',
     carry: 8,
     ammo: 'knives',
+    thrown: 1,
     range: 5,
     dice: [2, 4],
     shot: 'knife',
@@ -258,6 +260,7 @@ export const WEAPONS = {
     n: 'Javelins',
     carry: 8,
     ammo: 'javelins',
+    thrown: 1,
     cost: 100,
     range: 7,
     dice: [1, 8],
@@ -301,7 +304,16 @@ export const WEAPONS = {
 export const SIDEARMS = {
   blade: { n: 'Hunting Blade', near: 1, dice: [1, 8], d: 'For whoever comes too close.' },
   daggers: { n: 'Daggers', near: 1, dice: [1, 6], d: 'For a Backstab.' },
-  knife: { n: 'Throwing Knife', carry: 4, ammo: 'knives', range: 4, dice: [1, 4], shot: 'knife', d: 'For whoever is out of reach.' },
+  knife: {
+    n: 'Throwing Knife',
+    carry: 4,
+    ammo: 'knives',
+    thrown: 1,
+    range: 4,
+    dice: [1, 4],
+    shot: 'knife',
+    d: 'For whoever is out of reach.',
+  },
 };
 export const armed = k => WEAPONS[k] || SIDEARMS[k];
 

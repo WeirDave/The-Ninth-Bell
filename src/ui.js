@@ -3099,7 +3099,33 @@ export class UI {
     w.innerHTML = `<h1>The Ninth Bell${VERSION_NOW ? ` <small>v${VERSION_NOW}</small>` : ''}</h1><p>Something is ringing under the abbey, and the dead are walking home.</p>`;
     // Everything that is not a button is the view, with the bell in it.
     w.onclick = e => !e.target.closest('button, .note') && this.ringBell?.(e.clientX, e.clientY);
-    const n = el('nav');
+    const n = el('nav'),
+      // The game looks best like this, so it comes first and marked until it is done.
+      wide = canFill() && !filledAlready(),
+      first = wide && !filled(),
+      turn = (t, c) =>
+        this.btn(
+          t,
+          () => {
+            this.g.opt.full = !filled();
+            this.saveOpt();
+            fill(!filled());
+            setTimeout(() => this.panel === 'title' && this.draw(), 300);
+          },
+          c,
+        );
+    // The mouse may still lie where a click opened this page. The button that happens to be there does not light up until it moves.
+    if (!this.moved) {
+      w.classList.add('still');
+      const go = e => {
+        if (!e.movementX && !e.movementY) return;
+        this.moved = true;
+        $('.title')?.classList.remove('still');
+        removeEventListener('pointermove', go);
+      };
+      addEventListener('pointermove', go);
+    }
+    if (first) n.append(turn('Full screen (looks best)', 'pri'));
     Game.pickAnother();
     const s = Game.peek(Game.name()),
       says = this.trouble || (Game.broken(Game.name()) ? 'The autosave cannot be read. "Load game" can save it to a file' : '');
@@ -3118,7 +3144,7 @@ export class UI {
             this.closeAll(true);
             this.loading(Game.name());
           },
-          'pri',
+          first ? '' : 'pri',
         ),
       );
     n.append(
@@ -3130,23 +3156,14 @@ export class UI {
           if (n) this.newGame(n);
           else this.open('again');
         },
-        s ? '' : 'pri',
+        s || first ? '' : 'pri',
       ),
       this.btn('Load game', () => this.open('saves', 'load')),
       this.btn('How to play', () => this.open('help')),
       this.btn('Settings', () => this.open('settings')),
       this.btn('Help', () => this.open('aid')),
       // The names and the order are those of the pixel version: see screens.js there.
-      ...(canFill() && !filledAlready()
-        ? [
-            this.btn(filled() ? 'In a window' : 'Full screen', () => {
-              this.g.opt.full = !filled();
-              this.saveOpt();
-              fill(!filled());
-              setTimeout(() => this.panel === 'title' && this.draw(), 300);
-            }),
-          ]
-        : []),
+      ...(wide && !first ? [turn('In a window')] : []),
       ...(this.beside ? [this.btn('Pixel version', () => this.leave(this.beside))] : []),
       ...(this.quits ? [this.btn('Quit', () => this.quit())] : []),
     );

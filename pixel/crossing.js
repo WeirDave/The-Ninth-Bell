@@ -33,7 +33,7 @@ function people(L, idOf, y) {
       q = sprite(id, palOf(id));
     enlarged(q, Math.round(x - q.width), y - q.height * 2, 2);
     mid(x, y + 6, short(m.name, 90), OR);
-    mid(x, y + 17, `${CLASSES[m.cls].name}, ${m.level}`, DIM);
+    mid(x, y + 17, `${CLASSES[m.cls].name} ${m.level}`, DIM);
   });
 }
 const lines = (t, y, c = CR) => {
@@ -54,12 +54,12 @@ function drawGoing(G) {
     why = G.stuck();
   big(W / 2, 10, 'To the 3D version', '#ffd860', 2);
   people(S.party, m => m.id, 104);
-  let y = lines(
-    'The party can go on in the 3D version, with its levels, talents, things and gold, and with what it has done so far. The levels under the abbey are built differently there.',
+  const y = lines(
+    'Your party can carry on in the 3D version, with its levels, talents, gear and gold. The halls under the abbey are laid out differently there.',
     134,
   );
-  y = lines('This game waits here. When the party comes back, it goes on with whatever it has gained.', y + 3, DIM);
-  if (why) lines(why, y + 4, BAD);
+  // Between here and the buttons there is room for two lines, so a reason why they cannot go stands in place of the rest.
+  lines(why || 'This game waits for you here. When your party comes back, it brings everything it has gained.', y + 6, why ? BAD : DIM);
   wideButton(
     W / 2 - 184,
     192,

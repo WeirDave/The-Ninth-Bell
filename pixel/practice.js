@@ -4,16 +4,16 @@ import { Fight } from './rules.js';
 import { fightersOf, speak } from './saga.js';
 import { ROOM, SECOND, SHOP, SMALL, WAYS, toughness } from './lesson.js';
 
-/** The fight, with one skeleton and another that comes in later. The party always moves first, and has at least one potion for it. */
+/** The fight, with one skeleton and another that comes in later. The party always moves first, and everybody has at least one potion for it. */
 export function battle(S) {
   const F = new Fight({
     seed: S.seed + S.made,
     pack: ['skel'],
     goal: 'slay',
     room: ROOM,
-    party: fightersOf(S),
+    // Everybody has a potion to try, even if they came without one.
+    party: fightersOf(S).map(m => ({ ...m, goods: { potion: 1, ...m.goods } })),
     grow: toughness(S.party.length),
-    potions: Math.max(1, S.potions),
   });
   F.where = 'shop';
   F.look = SHOP;

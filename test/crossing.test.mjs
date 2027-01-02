@@ -9,7 +9,8 @@ import { PIXEL, pack, unpack } from '../pixel/keep.js';
 
 document.documentElement = { dataset: { beside: '3d/' } };
 globalThis.location = { protocol: 'https:', hash: '', href: '' };
-const { crossing } = await import('../pixel/crossing.js'),
+const { crossing, drawCrossing } = await import('../pixel/crossing.js'),
+  { ui } = await import('../pixel/draw.js'),
   { pause, goOn } = await import('../pixel/pause.js');
 const B = await begin();
 const party = (seed, classes = ['fighter', 'cleric+mage']) => {
@@ -41,6 +42,27 @@ test('the party leaves with a record that the other version can read, and the ga
   assert.equal(crossing(), '');
 });
 
+test('no words lie under the buttons of the page, whatever keeps the party here', async () => {
+  for (const change of [{}, { stage: 'talk' }, { stage: 'shop' }, { depth: 1 }, { flags: { end_home: 1 } }]) {
+    const S = await playOn(party(5, ['fighter', 'cleric+mage', 'thief', 'mage']));
+    Object.assign(S, change);
+    crossing('go');
+    ui.words = [];
+    ui.hot = [];
+    drawCrossing({ S, stuck: () => Journey.mayLeave(S) });
+    const top = Math.min(...ui.hot.map(b => b.y));
+    const labels = ['Take the party along', 'Go without the party', 'Save the party to a file', 'Stay here'],
+      low = ui.words.filter(w => !labels.includes(w.s) && w.y + 9 > top);
+    assert.ok(ui.words.length > 8);
+    assert.deepEqual(
+      low.map(w => w.s),
+      [],
+      JSON.stringify(change),
+    );
+    crossing('');
+  }
+  ui.words = null;
+});
 test('nobody leaves from below the abbey, and the page says why', async () => {
   const S = await playOn(party(4));
   Saga.levelAt(S, 1);

@@ -600,8 +600,8 @@ test('extra rules are offered after an ending, hold for one game, and are rememb
   S.stage = 'town';
   S.gold = 500;
   Market.settle(S);
-  assert.equal(Market.buyPotion(S), false);
-  assert.ok(Market.buyCamp(S));
+  assert.equal(Market.buyPotion(S, S.party[0].id), false);
+  assert.ok(Market.buyCamp(S, S.party[0].id));
   assert.equal(Market.advice(S).place !== 'shop', true);
   openPlace('shop');
   for (const y of [111, 121]) {
