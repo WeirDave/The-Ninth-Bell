@@ -31,6 +31,7 @@ test('what to do now is on the screen from the first moment, changes with the st
   g.quest('main', 1);
   await run(0.5);
   assert.match($('#party .goal').textContent, /Hire some help at the inn/);
+  g.goldN = 200;
   g.hireBalanced();
   await run(0.5);
   assert.match($('#party .goal').textContent, /Help Pell Garrow/);

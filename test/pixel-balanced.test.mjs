@@ -11,6 +11,8 @@ function game(cls, seed) {
   const race = Object.keys(RACES).find(k => RACES[k].classes.includes(cls)),
     S = newGame(seed, makeMember({ name: 'Corvin', cls, race, ab: rollFor(cls, race, rng(seed)).ab }));
   S.stage = 'town';
+  // What Odile promised in her letter.
+  S.gold = 160;
   M.settle(S);
   return S;
 }

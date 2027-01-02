@@ -5,7 +5,7 @@ import { SCENES, extend } from './scenes.js';
 import { campfire } from './camp.js';
 import { extendRenown } from './renown.js';
 import { PRACTICE } from './drill.js';
-import { TALK, BOSS, NOTES, HALLS, LIVES, tell, with_, here } from './saga.js';
+import { TALK, BOSS, NOTES, HALLS, LIVES, tell, with_, here, welcome, unmet } from './saga.js';
 const note = (g, k) => g.note_(k);
 /** Sister Isaude is in the infirmary, and not with the party. */
 const home = g => !!g.flag('isaudeTown') && !g.inParty('isaude') && !lost(g, 'isaude');
@@ -106,6 +106,7 @@ export const NPCS = {
     ...with_(
       TALK.odile,
       {
+        on: { a: welcome },
         first: [
           [
             g => g.flag('ending') === 'rope',
@@ -115,6 +116,7 @@ export const NPCS = {
             g => g.flag('ended'),
             `Last night I lay awake waiting for the bell, and it never rang. The next thing I knew, it was morning, and I had slept the whole night through. I'd forgotten what that felt like.`,
           ],
+          unmet,
         ],
         more: [['Who else here could help us?', 'help', { if: g => g.q('main') > 0 && !sold(g) }]],
       },

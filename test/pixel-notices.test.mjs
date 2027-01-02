@@ -189,7 +189,7 @@ test('gold that is left over can be given to the town once the abbot has fallen,
     S = town(['fighter']).S;
   S.gold = 1200;
   S.deepest = 5;
-  S.flags = { odile: 1, prior: 1, corvane: 1, paid1: 1, paid2: 1 };
+  S.flags = { welcome: 1, odile: 1, prior: 1, corvane: 1, paid1: 1, paid2: 1 };
   Object.assign(S.party[0], { talents: [], points: 0, raise: 0, raised: [], core: 'ember', core2: 'toll', plus: { w: 9, a: 9 } });
   S.party.push(...['a', 'b', 'c'].map(id => ({ ...structuredClone(S.party[0]), id })));
   for (const m of S.party) m.hp = Saga.maxOf(m);

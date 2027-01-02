@@ -149,6 +149,8 @@ test('looking at the answers never pays, heals or posts anything', () => {
   const g = setup();
   g.quests.main = 2;
   g.flags.champs = [{ name: 'Rake', m: 'gnoll', at: 'l3', marks: ['swift'], dead: 1 }];
+  // The first meeting pays what her letter promised.
+  open(g, 'odile');
   const gold = g.goldN,
     b = JSON.stringify(g.flags.champs);
   for (let i = 0; i < 3; i++) open(g, 'odile');

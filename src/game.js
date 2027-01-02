@@ -1042,7 +1042,7 @@ export class Game {
     ch.maxHP = this.diff.maxHP;
     if (this.px) adopt(ch);
     this.seed = (Math.random() * 1e9) | 0;
-    this.goldN = 160;
+    this.goldN = 10;
     this.quests = { main: 0, tam: 0, isaude: 0, iron: 0, ysolde: 0 };
     this.flags = { lit: { town: 1 } };
     this.stats = { kills: 0, start: Date.now() };
@@ -1107,7 +1107,7 @@ export class Game {
     if (cantsFor(c)) ch.cant ||= cantsFor(c);
     if (isA(ch, 'mage') && !ch.known.length) ch.known = [...START_SPELLS.mage];
     this.learnPrayers(ch);
-    this.pack = [potion('heal', isA(ch, 'mage') ? 3 : 2), scroll('recall', SPELLS)];
+    this.pack = [...(isA(ch, 'mage') ? [potion('heal', 1)] : []), scroll('recall', SPELLS)];
     const h = new Actor(this, 'party', { ch, x: 0, z: 0 });
     this.party = [h];
     this.fullPrep(h);
