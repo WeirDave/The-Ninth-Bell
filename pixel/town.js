@@ -110,6 +110,7 @@ import {
   SNOW_DARK,
   outdoors,
 } from './street.js';
+import { afar, nightfall } from './abbey.js';
 
 // ---------- the view of the town
 /** The sign on the hill, laid out like the boards of the houses. */
@@ -117,7 +118,7 @@ const SIGN = { x: 298, w: 36, name: 'Abbey', board: 107 };
 /** The abbey is drawn as if it stood at 290, and `EAST` moves it over the gap between the school and the chapel. `LOW` moves it down. */
 const EAST = 30,
   LOW = 13,
-  hill = x => 132 + LOW - 62 * Math.exp(-(((x - 292 - EAST) / 58) ** 2)) - 14 * Math.exp(-(((x - 420) / 60) ** 2));
+  hill = x => 132 + LOW - 58 * Math.exp(-(((x - 300 - EAST) / 92) ** 4)) - 14 * Math.exp(-(((x - 420) / 60) ** 2));
 /** The way from the gate up to the abbey door. It passes behind the chapel, and the right side of the hill is left to it, because the sign stands on the left. */
 const PATH = (() => {
   const L = [
@@ -143,240 +144,39 @@ const PATH = (() => {
   return out;
 })();
 
-function paintSky(p) {
-  const stops = [
-    [0, '#0e0c26'],
-    [36, '#1e1844'],
-    [66, '#46285e'],
-    [92, '#8a3c60'],
-    [112, '#cc6650'],
-    [134, '#f0a458'],
-  ];
-  for (let y = 0; y < BASE; y += 0.5)
-    for (let x = 0; x < W; x += 0.5) {
-      const v = Math.max(0, Math.min(133, Math.round((y - Math.max(0, (x - 90) / 13) + dither(x, y) * 9) / 6) * 6)),
-        i = stops.findIndex(s => s[0] >= v),
-        b = stops[Math.max(1, i)],
-        a = stops[Math.max(1, i) - 1];
-      p(x, y, 0.5, 0.5, blend(a[1], b[1], (v - a[0]) / (b[0] - a[0])));
-    }
-  for (let i = 0; i < 70; i++) {
-    const x = noise(i, 1) * W,
-      y = noise(i, 2) * 62;
-    p(x, y, 1, 1, i % 5 ? '#8a80b8' : '#fff0d8');
-  }
-  // far hills, and nearer ones
-  for (let x = 0; x < W; x += 0.5) {
-    const a = 112 + Math.sin(x * 0.021 + 1) * 8 + Math.sin(x * 0.06) * 4 + Math.sin(x * 0.17) * 1.5,
-      b = 124 + Math.sin(x * 0.03 + 4) * 6 + Math.sin(x * 0.11) * 2;
-    p(x, a, 0.5, BASE - a, '#a8688c');
-    p(x, a, 0.5, 1 + drift(x / 4, 5) * 2, '#f0b8a8');
-    if (noise(x, 2) > 0.55) p(x, a + 3 + noise(x) * 6, 0.5, 1.5, '#6a3a66');
-    // The nearer hills are wooded, so that the white between the trees shows.
-    p(x, b, 0.5, BASE - b, '#7a5a90');
-    p(x, b, 0.5, 1, '#c89ab0');
-  }
-  for (let i = 0; i < 230; i++) {
-    const x = noise(i, 4) * W,
-      b = 125 + Math.sin(x * 0.03 + 4) * 6 + Math.sin(x * 0.11) * 2 + noise(i, 6) * 5,
-      h = 4 + noise(i, 7) * 5;
-    for (let j = 0; j < h; j += 0.5) {
-      const w = 0.5 + ((j % 2) + j) * 0.32;
-      p(x - w / 2, b - h + j, w, 0.5, noise(i, 5) > 0.5 ? '#42244a' : '#51305a');
-      if (j % 2 < 0.5 && j > 0.5) p(x - w / 2, b - h + j, w * 0.5, 0.5, '#a884b0');
-    }
-  }
-}
-/** The stained glass of the round window. */
-const GLASS = ['#d83848', '#3c78e8', '#f4b838', '#30a870'];
 function paintAbbey(p0) {
   let p = (x, y, w, h, c) => p0(x, y + LOW, w, h, c);
   const ground = x => hill(x) - LOW;
   for (let x = 170; x < W; x += 0.5) {
     const y = Math.round(ground(x) * 2) / 2;
     for (let j = y; j < BASE; j += 0.5) {
-      const n = noise(x, j),
-        v = Math.max(0, 1 - Math.hypot((x - 290 - EAST) / 60, (j - 76) / 50) + dither(x, j) * 0.2);
-      const deep = drift(x / 11, j / 5) * 0.85 + drift(x / 3, j / 1.8) * 0.15,
-        west = Math.max(0, Math.min(1, (330 + EAST - x) / 120));
-      const c =
-        deep > 0.3
-          ? blend('#5c5490', blend('#8c80b4', '#c8a4b8', west * 0.8), Math.round(Math.min(1, deep * 1.25 + dither(x, j) * 0.2) * 10) / 10)
-          : n > 0.5
-            ? '#40345e'
-            : '#352b54';
-      p(x, j, 0.5, 0.5, n > 0.985 ? '#2a2046' : n < 0.012 && deep > 0.3 ? '#e4d8ee' : blend(c, '#8a58d8', Math.round(v * 9) / 16));
+      const deep = j - y,
+        n = drift(x / 30 + 2, (j + Math.sin(x / 18) * 3) / 5) * 0.55 + drift(x / 7, j / 2.2) * 0.15 + deep / 130 + dither(x, j) * 0.08;
+      p(x, j, 0.5, 0.5, deep < 1 ? '#f8faff' : blend('#e4ecfc', '#5c70ac', Math.round(Math.max(0, Math.min(1, n + 0.05)) * 12) / 12));
     }
-    p(x, y, 0.5, 0.5, x < 292 + EAST ? '#fbd8c8' : '#c4b8e0');
-    p(x, y + 0.5, 0.5, 0.5, x < 292 + EAST ? '#e4b4b4' : '#a89ccc');
   }
   // the path from the gate to the abbey door
-  for (const [i, [x, y]] of PATH.entries()) {
-    const w = 7 - Math.round((i / PATH.length) * 4),
-      h = i < PATH.length * 0.7 ? 2 : 1;
-    p0(x - w / 2, y + h, w, 1, '#1a1230');
-    p0(x - w / 2, y, w, h, noise(i) > 0.4 ? '#5e4858' : '#7c6070');
-    if (i % 3 === 0) p0(x - w / 2 - 1, y, 1, 1, '#d8c4d8');
-  }
+  for (const [more, up, c] of [
+    [1.5, -0.5, '#f8fbff'],
+    [0.5, 0.5, '#5468a8'],
+    [0, 1, '#8c9ed2'],
+  ])
+    for (const [i, [x, y]] of PATH.entries()) {
+      const w = 4 - (i / PATH.length) * 2.4 + more;
+      for (let j = -w / 2; j <= w / 2; j += 0.5) {
+        const a = Math.round(w * Math.sqrt(Math.max(0, 1 - (j / (w / 2 + 0.2)) ** 2)) * 2) / 2;
+        p0(x - a, y + j + up, a * 2, 0.5, c);
+      }
+    }
+  for (const [i, [x, y]] of PATH.entries()) if (i % 4 === 0) p0(x + (i % 8 ? 0.5 : -1), y + 1, 1, 0.5, '#5468a8');
   // The sign says what stands up there. Without it the gate is the only thing with the name of the abbey on it.
   for (const x of [303, 327]) {
     p0(x, 119, 2, 9, '#4a2e2c');
     p0(x, 119, 1, 9, '#7a4c3c');
   }
   nameBoard((x, y, w, h, c) => p0(x + SIGN.x, y, w, h, c), SIGN);
+  afar(p0, 322, 92, 0.45);
   p = (x, y, w, h, c) => p0(x + EAST, y + LOW, w, h, c);
-  const wall = '#4c3e62',
-    lit = '#a86a6c',
-    shade = '#2a2042',
-    y0 = 73;
-  /** Masonry far away: courses of small stones between two edges, lighter on the left and darker on the right. */
-  const wallAt = (x, y, w, h, a = 0.16, b = 0.74, slope = null) => {
-    for (let j = 0; j < h; j += 0.5)
-      for (let i = 0; i < w; i += 0.5) {
-        if (slope && !slope(i, j)) continue;
-        const row = Math.floor(j / 2.5),
-          o = i + (row % 2) * 2,
-          k = Math.floor(o / 4),
-          n = noise(k + x, row + y),
-          u = i / w;
-        let c = blend(wall, n > 0.5 ? '#7a6484' : '#352a4c', Math.abs(n - 0.5) * 0.8);
-        if (j % 2.5 < 0.5 || o % 4 < 0.5) c = blend(c, shade, 0.55);
-        else if (j % 2.5 < 1) c = blend(c, lit, 0.16);
-        p(x + i, y + j, 0.5, 0.5, blend(c, u < a ? lit : shade, u < a ? 0.72 : u > b ? 0.62 : Math.max(0, (u - 0.3) * 0.5)));
-      }
-  };
-  /** A pointed window without glass, with a pale frame. */
-  const hole = (x, y, w, h) => {
-    for (let j = -1; j < h; j += 0.5) {
-      const t = j < w ? Math.sqrt(Math.max(0, 1 - ((w - j) / (w + 1)) ** 2)) : 1,
-        a = (w * t) / 2;
-      p(x + w / 2 - a - 0.5, y + j, a * 2 + 1, 0.5, '#8a7090');
-      if (j >= 0) p(x + w / 2 - a, y + j, a * 2, 0.5, '#120c1e');
-    }
-    p(x + w / 2 - 0.25, y + 1, 0.5, h - 1, '#5a4a6c');
-    p(x - 1, y + h, w + 2, 0.5, '#d0c0dc');
-  };
-  /** Slates with snow on them, `lean` further to the left in every row. */
-  const slates = (x, y, w, h, lean) => {
-    for (let j = 0; j < h; j += 0.5)
-      for (let i = 0; i < w; i += 0.5) {
-        const deep = 5 + drift(i / 5, 9) * 8 + drift(i / 1.6, 4) - j,
-          k = Math.floor((i + (Math.floor(j / 2) % 2) * 1.5) / 3),
-          n = noise(k, Math.floor(j / 2)),
-          low = j % 2 >= 1.5;
-        p(
-          x + i - j * lean,
-          y + j,
-          0.5,
-          0.5,
-          deep > 0.5
-            ? blend(i < 9 ? SNOW_LIT : '#cfc4e4', '#9488bc', (low ? 0.3 : 0) + drift(i / 4, j / 2) * 0.35)
-            : deep > 0
-              ? '#5c5084'
-              : low
-                ? '#1e1632'
-                : blend('#3c3056', n > 0.5 ? '#5a4870' : '#2a2042', Math.abs(n - 0.5)),
-        );
-      }
-  };
-  // the tower with its eight bells
-  wallAt(252, 24, 17, y0 - 20, 0.18, 0.7);
-  for (const x of [251, 268])
-    for (let j = 26; j < y0 + 4; j += 4) {
-      p(x, j, 2, 2, x < 260 ? '#c08a80' : '#3a2e54');
-      p(x, j, 2, 0.5, x < 260 ? '#e0b0a0' : '#5a4a70');
-    }
-  for (const y of [24, 40, 56]) {
-    p(250.5, y, 20, 2, '#6c5672');
-    p(250.5, y, 20, 0.5, '#d8cce4');
-    p(250.5, y + 0.5, 7, 0.5, '#d08a78');
-    p(250.5, y + 2, 20, 0.5, '#241a38');
-  }
-  for (const x of [256, 261.5])
-    for (const y of [29, 45]) {
-      hole(x, y, 3, 8);
-      if (y < 40) {
-        p(x + 0.5, y + 3, 2, 2, '#a87c3c');
-        p(x, y + 5, 3, 0.5, '#d8a850');
-        p(x + 0.5, y + 3, 0.5, 2, '#e8c878');
-      }
-    }
-  for (const x of [251, 256, 261, 266]) {
-    p(x, 20, 3, 4, x < 256 ? lit : wall);
-    p(x, 20, 0.5, 4, '#c89088');
-    p(x + 2.5, 20, 0.5, 4, shade);
-    p(x, 18.5, 3, 1.5, SNOW);
-    p(x, 18.5, 3, 0.5, SNOW_LIT);
-  }
-  p(260, 6, 1, 14, '#5a4a70');
-  p(258, 9, 5, 1, '#5a4a70');
-  p(258, 8.5, 5, 0.5, SNOW);
-  p(260, 5.5, 1, 0.5, SNOW);
-  for (let j = 0; j < 8; j += 0.5) {
-    const w = 1 + j * 1.6;
-    p(260 - j * 0.8, 12 + j, w, 0.5, '#362a50');
-    p(260 - j * 0.8, 12 + j, w * (j < 5 ? 0.75 : 0.6), 0.5, j % 2 < 0.5 ? '#c4b8dc' : j < 5 ? SNOW_LIT : SNOW);
-  }
-  // the church, whole in the west and broken open in the east
-  slates(270, 40, 40, 13, 0.25);
-  wallAt(268, 53, 44, y0 - 49, 0, 0.9);
-  p(268, 53, 44, 0.5, '#c4b4d4');
-  p(268, 53.5, 44, 1, '#6c5672');
-  for (let x = 271; x < 312; x += 9) {
-    hole(x, 57, 4, 11);
-    p(x + 6, 54.5, 2, 21, '#4c3e62');
-    p(x + 6, 54.5, 0.5, 21, '#80688a');
-    p(x + 7.5, 54.5, 0.5, 21, shade);
-    p(x + 5.5, 62, 3, 0.5, '#c4b4d4');
-    p(x + 6, 54, 2, 0.5, SNOW);
-  }
-  [18, 22, 14, 17, 10, 12, 6, 8, 4].forEach((h, i) => {
-    const top = q => h + drift((i * 3 + q) / 2.5, 7) - 0.5;
-    wallAt(312 + i * 3, y0 - 21, 3, 24, 0, 1.1, (q, j) => 21 + 3 - j <= top(q) + 3);
-    for (let q = 0; q < 3; q += 0.5) {
-      const y = y0 + 3 - Math.round((top(q) + 3) * 2) / 2;
-      p(312 + i * 3 + q, y - 1, 0.5, 1.5, SNOW);
-      p(312 + i * 3 + q, y - 1, 0.5, 0.5, SNOW_LIT);
-    }
-  });
-  hole(318, 62, 4, 8);
-  // the west front, with its round window and its door
-  wallAt(278, 34, 25, 14, 0, 0.8, (i, j) => Math.abs(i - 12.25) < j * 0.85);
-  wallAt(278, 48, 24, y0 - 43, 0.13, 0.82);
-  for (let j = 0; j < 14; j += 0.5) {
-    p(289 - j * 0.88, 33 + j, 2.5, 1.5, SNOW_LIT);
-    p(290 + j * 0.88, 33 + j, 2, 1.5, SNOW_DARK);
-    p(290 - j * 0.88 + 0.5, 34.5 + j, 1, 0.5, '#241838');
-  }
-  p(290, 28.5, 1, 5, '#7a6890');
-  p(288.5, 30, 4, 1, '#7a6890');
-  p(288.5, 29.5, 4, 0.5, SNOW);
-  for (let j = -6; j < 6; j += 0.5)
-    for (let i = -6; i < 6; i += 0.5) {
-      const d = Math.hypot(i + 0.25, j + 0.25),
-        a = Math.atan2(j + 0.25, i + 0.25),
-        rib = Math.abs((((a / Math.PI) * 4 + 8) % 1) - 0.5) > 0.42;
-      if (d < 5.6)
-        p(
-          290 + i,
-          52 + j,
-          0.5,
-          0.5,
-          d > 4.8
-            ? '#8a7090'
-            : rib || (d > 2.6 && d < 3)
-              ? '#2a1c38'
-              : d < 1.2
-                ? '#ffe8a0'
-                : GLASS[(Math.floor((a / Math.PI) * 4 + 8.5) + (d > 3 ? 1 : 0)) % 4],
-        );
-    }
-  for (let j = 0; j < 16; j += 0.5) {
-    const a = j < 5 ? 5 * Math.sqrt(Math.max(0, 1 - ((5 - j) / 5) ** 2)) : 5;
-    p(290.5 - a - 1, 61.5 + j, a * 2 + 2, 0.5, j % 3 < 0.5 ? '#6a5674' : '#90789a');
-    if (j > 0.5) p(290.5 - a, 62 + j, a * 2, 0.5, '#4a3a5c');
-    if (j > 1.5) p(290.5 - a * 0.72, 62 + j, a * 1.44, 0.5, '#1a0e30');
-  }
   for (const [x, h] of [
     [232, 7],
     [240, 5],
@@ -396,6 +196,32 @@ function paintAbbey(p0) {
     [364, 0.8],
   ])
     tree(p, x, ground(x + EAST) + 2, s, '#1c1430');
+  for (const [x, h] of [
+    [236, 17],
+    [247, 13],
+    [279, 15],
+    [288, 11],
+    [366, 13],
+    [412, 16],
+    [424, 21],
+  ])
+    pine(p0, x, hill(x) + 5, h);
+}
+/** A pine with snow on every branch. */
+function pine(p, x, y, h) {
+  p(x - 0.5, y - 2, 1.5, 3, '#1c1628');
+  for (let j = 0; j < h; j += 0.5) {
+    const row = j % 4,
+      w = (j / h) * h * 0.27 + row * 0.45 + 0.3;
+    for (let i = -w; i < w; i += 0.5)
+      p(
+        x + i,
+        y - h + j - 1,
+        0.5,
+        0.5,
+        row < 1.5 + noise(i * 2, j) ? (i < w * 0.3 ? '#e4ecfc' : '#a4b6e2') : i < 0 ? '#2c4460' : '#1c2c48',
+      );
+  }
 }
 /** A tree without leaves. */
 function tree(p, x, y, s, col) {
@@ -403,7 +229,7 @@ function tree(p, x, y, s, col) {
     for (let i = 0; i < len; i += 0.5) {
       const w = Math.max(0.5, n * 0.5 - (0.25 * i) / len);
       p(a + Math.cos(ang) * i, b + Math.sin(ang) * i, w, w, col);
-      if (n < 4 && noise(i + a, b) > 0.3) p(a + Math.cos(ang) * i, b + Math.sin(ang) * i - 0.5, 0.5, 0.5, '#c4b8dc');
+      if (n < 4 && noise(i + a, b) > 0.3) p(a + Math.cos(ang) * i, b + Math.sin(ang) * i - 0.5, 0.5, 0.5, '#b4c4ea');
     }
     if (n)
       for (const d of [-0.5, 0.42, ...(n > 2 ? [] : [-0.05])])
@@ -414,10 +240,10 @@ function tree(p, x, y, s, col) {
 /** Small houses between the hills and the street. */
 function paintRow(p) {
   for (const [x, w, h, c] of [
-    [-8, 26, 30, '#3a2844'],
-    [66, 30, 40, '#40294a'],
-    [178, 26, 38, '#3c2846'],
-    [398, 20, 26, '#34244a'],
+    [-8, 26, 30, '#28294a'],
+    [66, 30, 40, '#2c2c50'],
+    [178, 26, 38, '#292a4c'],
+    [398, 20, 26, '#25284a'],
   ]) {
     p(x, BASE - h + 10, w, h, c);
     for (let j = 0; j < 12; j++)
@@ -426,12 +252,12 @@ function paintRow(p) {
         BASE - h + j - 1,
         w + 4 - (12 - j) * 1.6,
         1,
-        j < 5 + noise(x, 6) * 4 ? (j < 2 ? '#d8bccc' : j % 3 === 2 ? '#7e74a8' : '#a094c4') : j % 3 === 2 ? '#1e1432' : '#2c1e3c',
+        j < 5 + noise(x, 6) * 4 ? (j < 2 ? '#d4e0f8' : j % 3 === 2 ? '#6478b0' : '#8ea2d6') : j % 3 === 2 ? '#161a38' : '#20244a',
       );
     p(x + 5, BASE - h + 15, 4, 5, '#ffb84c');
     p(x + w - 9, BASE - h + 15, 4, 5, x % 4 ? '#ffb84c' : '#1c1430');
-    p(x + w - 7, BASE - h - 5, 4, 8, '#2c1e3c');
-    p(x + w - 7, BASE - h - 6, 4, 1, '#c4b8dc');
+    p(x + w - 7, BASE - h - 5, 4, 8, '#20244a');
+    p(x + w - 7, BASE - h - 6, 4, 1, '#b4c4ea');
   }
 }
 const LAMPS = [
@@ -447,6 +273,35 @@ const LAMPS = [
     [376, 168, 30, '#c090d0'],
     ...LAMPS.map(([x, y]) => [x, y + 6, 32, '#ffc060']),
   ];
+/** The windows and doors whose light falls on the street: the middle, half the width, how far it reaches, and its colour. */
+const SPILLS = [
+  [29, 15, 40, '#ffa458'],
+  [58, 4, 24, '#ffd088'],
+  [88, 4, 26, '#ffd088'],
+  [98, 4, 26, '#ffd088'],
+  [138, 4, 26, '#ffd088'],
+  [149, 4, 26, '#ffd088'],
+  [246, 5, 28, '#ffd088'],
+  [264, 6, 34, '#ffd088'],
+  [283, 5, 28, '#ffd088'],
+  ...[355, 397].flatMap(x => ['#e86878', '#6c9cf0', '#f4c860', '#60c090'].map((c, i) => [x + i * 2.4, 1.2, 26, c])),
+];
+function spill(x, y) {
+  let most = 0,
+    hue = '#ffd088';
+  for (const [a, w, far, c] of SPILLS) {
+    const k = (y - BASE - 2) / far;
+    if (k < 0 || k > 1) continue;
+    // It widens on its way, and leans away from the middle of the street.
+    const d = Math.abs(x - a - (a - 240) * 0.05 * k) - w * (1 + k * 0.7),
+      v = Math.min(1, Math.max(0, 0.6 - d / (1.5 + k * 5))) * (1 - k) ** 1.1;
+    if (v > most) {
+      most = v;
+      hue = c;
+    }
+  }
+  return [most, hue];
+}
 function paintStreet(p) {
   for (let y = BASE; y < 228; y += 0.5) {
     const t = (y - BASE) / 68;
@@ -466,11 +321,11 @@ function paintStreet(p) {
         n = noise(k, row + 3),
         round = ((f - 0.5) / 0.47) ** 4 + ((inRow - 0.52) / 0.47) ** 4,
         edge = round > 1;
-      let c = blend('#4a3e5c', n > 0.5 ? '#7a6474' : '#2c2442', Math.abs(n - 0.5) * 0.9);
+      let c = blend('#434a6c', n > 0.5 ? '#6c7290' : '#262c4c', Math.abs(n - 0.5) * 0.9);
       if (edge) c = '#1e1730';
       else {
         const l = (0.52 - inRow) * 0.5 + (0.5 - f) * 0.16;
-        c = l > 0 ? blend(c, '#c8a4a4', l * 0.9 + (round > 0.5 && l > 0.1 ? 0.16 : 0)) : blend(c, '#1a1430', -l * 1.1);
+        c = l > 0 ? blend(c, '#a4b0d0', l * 0.9 + (round > 0.5 && l > 0.1 ? 0.16 : 0)) : blend(c, '#1a1430', -l * 1.1);
         if (noise(x, y) > 0.95) c = blend(c, INK, 0.25);
       }
       // Feet have kept the middle of the street clear. Everywhere else the snow lies as it fell.
@@ -484,9 +339,9 @@ function paintStreet(p) {
           (edge ? 0 : 0.015);
       if (deep > 0.4) {
         const v = drift(x / 17, y / 5) - drift(x / 17 - 0.16, y / 5 - 0.2);
-        c = blend('#5e5688', '#c4b8dc', Math.round(Math.min(1, Math.max(0, (deep - 0.4) * 2.5 + v * 1.4 + dither(x, y) * 0.12)) * 10) / 10);
+        c = blend('#44548c', '#b4c2e6', Math.round(Math.min(1, Math.max(0, (deep - 0.4) * 2.5 + v * 1.4 + dither(x, y) * 0.12)) * 10) / 10);
         if (noise(x * 3, y * 7) > 0.992) c = '#ffffff';
-      } else if (deep > 0.37) c = '#3a325c';
+      } else if (deep > 0.37) c = '#2c3866';
       let warm = 0,
         tint = '#ffb050';
       for (const [a, b, r, w] of POOLS) {
@@ -496,7 +351,9 @@ function paintStreet(p) {
           tint = w;
         }
       }
-      if (warm > 0) c = blend(c, tint, (Math.round((warm + dither(x, y) * 0.16) * 12) / 12) * (edge ? 0.16 : 0.42));
+      const [lit, hue] = spill(x, y);
+      if (lit > 0) c = blend(c, hue, (Math.round((lit + dither(x, y) * 0.14) * 12) / 12) * (edge ? 0.34 : 0.78));
+      if (warm > 0) c = blend(c, tint, (Math.round((warm + dither(x, y) * 0.16) * 12) / 12) * (edge ? 0.12 : 0.28));
       else if (t > 0.55) c = blend(c, '#120d20', Math.max(0, Math.min(0.6, (t - 0.55) * 1.1 + dither(x, y) * 0.08)));
       p(x, y, 0.5, 0.5, c);
     }
@@ -514,9 +371,9 @@ function paintStreet(p) {
   for (let x = 0; x < W; x += 0.5) {
     const h = drift(x / 13, 21) * 5 + drift(x / 2, 9) * 0.8;
     if (h > 0.6) {
-      p(x, BASE + 2 - h, 0.5, h + 1, '#a89ccc');
-      p(x, BASE + 2 - h, 0.5, 1, '#c8bce0');
-      p(x, BASE + 2 - h, 0.5, 0.5, '#f0e8f6');
+      p(x, BASE + 2 - h, 0.5, h + 1, '#8ea2d8');
+      p(x, BASE + 2 - h, 0.5, 1, '#b8c8ec');
+      p(x, BASE + 2 - h, 0.5, 0.5, '#f4f8ff');
     }
   }
   // where somebody has walked from door to door
@@ -580,7 +437,7 @@ function well(p, x, y) {
   p(x - 13, y - 30, 1, 26, '#8a5c44');
   p(x + 10, y - 30, 3, 26, '#4a2e2c');
   for (let j = 0; j < 9; j++)
-    p(x - 6 - j * 1.3, y - 39 + j, 12 + j * 2.6, 1, j < 6 ? (j % 3 === 2 ? '#b0a4cc' : SNOW) : j % 3 === 2 ? '#3a2434' : '#7a4650');
+    p(x - 6 - j * 1.3, y - 39 + j, 12 + j * 2.6, 1, j < 6 ? (j % 3 === 2 ? '#9cb0de' : SNOW) : j % 3 === 2 ? '#3a2434' : '#7a4650');
   cap(p, x - 15, y - 10, 5);
   cap(p, x + 9, y - 10, 5);
   p(x - 11, y - 25, 22, 2, '#6a4636');
@@ -628,7 +485,7 @@ function board(p, x, y) {
 function churchyard(p) {
   for (let x = 295; x < 346; x += 0.5)
     for (let y = 139 + Math.round(drift(x / 7, 5) * 3); y < BASE; y += 0.5)
-      p(x, y, 0.5, 0.5, drift(x / 6, y / 3) > 0.45 ? '#b4a8d0' : drift(x / 6, y / 3) > 0.3 ? '#9488b8' : '#7a6ea4');
+      p(x, y, 0.5, 0.5, drift(x / 6, y / 3) > 0.45 ? '#a8b8e0' : drift(x / 6, y / 3) > 0.3 ? '#8496c8' : '#6678ae');
   for (const [x, y, k] of [
     [300, 146, 0],
     [311, 143, 1],
@@ -678,7 +535,7 @@ function churchyard(p) {
 
 const scene = () =>
   once('scene', W, 228, p => {
-    paintSky(p);
+    nightfall(p);
     paintAbbey(p);
     paintRow(p);
     paintStreet(p);
@@ -750,22 +607,12 @@ function backLife(t) {
     const w = 60 + i * 17,
       x = ((t / (150 + i * 40) + i * 131) % (W + w * 2)) - w,
       y = 26 + i * 13;
-    for (let j = 0; j < 3; j++) rect(x + j * 9, y + j * 2, w - j * 16, 2, i > 3 ? '#e08860' : '#7a4470', 0.22);
+    for (let j = 0; j < 3; j++) rect(x + j * 9, y + j * 2, w - j * 16, 2, i > 3 ? '#7c88bc' : '#3c4a80', 0.22);
   }
   const ring = Math.max(0, pulse(t / 1500)),
     beat = 0.35 + 0.4 * ring;
-  glow(290 + EAST, 66 + LOW, 58, '#8040e0', beat);
-  glow(290 + EAST, 72 + LOW, 20, '#c080ff', beat + 0.2);
-  rect(288 + EAST, 64 + LOW, 5, 13, '#c090ff', 0.5 + 0.4 * ring);
-  rect(289 + EAST, 66 + LOW, 3, 11, '#f0d8ff', 0.4 + 0.5 * ring);
-  for (const [x, y] of [
-    [287, 50],
-    [290, 49],
-    [292, 52],
-    [288, 53],
-    [290, 52],
-  ])
-    rect(x + EAST, y + LOW, 2, 2, '#b880ff', 0.4 + 0.5 * ring);
+  glow(322, 97, 46, '#8040e0', beat * 0.8);
+  glow(322, 69, 12, '#ffb060', 0.35);
   // rings of sound: the upper half of those from under the hill
   for (let i = 0; i < 3; i++) {
     const k = (t / 3200 + i / 3) % 1;
@@ -1316,7 +1163,7 @@ function evening(p, x, y) {
         0.5,
         i === 10 || i === 11 || j === 12
           ? '#3a2428'
-          : blend('#3a2a64', '#d87858', Math.max(0, Math.min(1, (j - 6) / 26 + dither(i, j) * 0.15))),
+          : blend('#141c48', '#5a6eb0', Math.max(0, Math.min(1, (j - 6) / 26 + dither(i, j) * 0.15))),
       );
   // Snow has settled in the corners of the glass.
   for (let i = 0; i < 22; i++)
@@ -1326,7 +1173,7 @@ function evening(p, x, y) {
         [12, 2],
       ]) {
         const h = Math.round(1 + drift(i / 4, x) * n);
-        p(x + i, y + low - h, 1, h, i % 11 < 4 ? '#c8bce0' : '#a498c8');
+        p(x + i, y + low - h, 1, h, i % 11 < 4 ? '#c4d2f2' : '#98a8d8');
       }
   p(x - 3, y + 28, 28, 2, '#a87850');
 }

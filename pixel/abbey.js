@@ -572,3 +572,57 @@ export function drawSilent(t, ms) {
   }
   snowfall(t, 1.5, 0.15, TALL);
 }
+
+/** The evening behind the town, with the moon over the chapel. */
+export const nightfall = p => sky((x, y, w, h, c) => p(x, y + 16, w, h, c), true);
+/** The same abbey from far away: painted whole, and then made `k` times as large, with its door at (x, y). */
+export function afar(p, x, y, k) {
+  const w = W * 2,
+    h = (FOOT + 20) * 2,
+    D = new Float32Array(w * h * 4);
+  building((a, b, c, d, col) => {
+    const v = [1, 3, 5].map(i => parseInt(col.slice(i, i + 2), 16)),
+      x0 = Math.max(0, Math.round(a * 2)),
+      y0 = Math.max(0, Math.round((b + DOWN) * 2)),
+      x1 = Math.min(w, Math.round((a + c) * 2)),
+      y1 = Math.min(h, Math.round((b + DOWN + d) * 2));
+    for (let j = y0; j < y1; j++)
+      for (let i = x0; i < x1; i++) {
+        const o = (j * w + i) * 4;
+        D[o] = v[0];
+        D[o + 1] = v[1];
+        D[o + 2] = v[2];
+        D[o + 3] = 1;
+      }
+  }, true);
+  const foot = (FOOT + 3 + DOWN) * 2;
+  for (let j = -Math.round(foot * k); j < 0; j++)
+    for (let i = -Math.round(MID * 2 * k); i < (W - MID) * 2 * k; i++) {
+      const q = [0, 0, 0, 0];
+      let n = 0;
+      for (let b = Math.floor(foot + j / k); b < foot + (j + 1) / k; b++)
+        for (let a = Math.floor(MID * 2 + i / k); a < MID * 2 + (i + 1) / k; a++) {
+          const o = (b * w + a) * 4;
+          n++;
+          if (b >= 0 && D[o + 3]) for (let z = 0; z < 4; z++) q[z] += D[o + z];
+        }
+      if (q[3] < n * 0.5) continue;
+      // A little stronger than the average, or so small a picture would be grey.
+      const m = q.slice(0, 3).map(v => v / q[3]),
+        mean = (m[0] + m[1] + m[2]) / 3;
+      p(
+        x + i / 2,
+        y + j / 2,
+        0.5,
+        0.5,
+        '#' +
+          m
+            .map(v =>
+              Math.max(0, Math.min(255, Math.round((mean + (v - mean) * 1.35) * 1.12)))
+                .toString(16)
+                .padStart(2, '0'),
+            )
+            .join(''),
+      );
+    }
+}
