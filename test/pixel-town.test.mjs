@@ -394,7 +394,7 @@ test('everything done with things in town can be taken back in turn, until the p
     m = S.party[0],
     shield = Object.keys(GEAR).find(k => GEAR[k].hand && M.fits(k, m));
   S.deepest = 5;
-  S.party.push({ ...copy(m), id: 'x1', name: 'Tam' });
+  S.party.push({ ...copy(m), id: 'x1', name: 'Tam', goods: undefined });
   S.stock = ['cinder', 'boots', 'cloak'];
   m.finds = [shield];
   m.shot = 3;
