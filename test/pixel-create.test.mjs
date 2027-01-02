@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { asked, begin, button, click, frame, key, playOn, push, saved, see, settle, tap, words } from './pixel-screen.mjs';
+import { asked, begin, button, click, frame, hover, key, playOn, push, saved, see, settle, tap, words } from './pixel-screen.mjs';
 const B = await begin(),
   { nameable, shape } = await import('../pixel/letters.js'),
   { fits, made } = await import('../pixel/create.js'),
@@ -304,4 +304,52 @@ test('after a second lost fight "Enemies" can be changed on the spot', async () 
   assert.ok(!see('nemies:'));
   assert.ok(Saga.load(JSON.stringify(B.S)).losses === 2);
   opt.tough = ORDINARY;
+});
+test('whatever is pointed at, its description stays inside the panel, and the classes inside their buttons', async () => {
+  await fresh();
+  await settle();
+  const PANEL = { x: 4, y: 101, w: 348, h: 80 },
+    within = (q, b) => q.y >= b.y && q.y < b.y + b.h,
+    told = () => ui.words.filter(q => q.s.trim() && q.x < PANEL.x + PANEL.w && within(q, PANEL)),
+    bad = new Set(),
+    look = async (x, y) => {
+      await hover(x, y);
+      for (const q of told()) if (q.x < PANEL.x + 4 || q.x + q.w > PANEL.x + PANEL.w - 4 || q.y + 8 > PANEL.y + PANEL.h - 2) bad.add(q.s);
+    },
+    at = async s => {
+      const b = button(q => q.s === s);
+      await look(b.x + 3, b.y + 3);
+      return b;
+    };
+  for (const s of ['Hit points', 'Armour class', 'Hit number', 'Saves', 'Squares a turn']) {
+    const q = ui.words.find(q => q.s === s && q.x > PANEL.x + PANEL.w);
+    await look(q.x + 2, q.y + 2);
+    assert.ok(told().length, s);
+  }
+  for (const s of ['Strength', 'Dexterity', 'Constitution', 'Intelligence', 'Wisdom', 'Charisma']) {
+    const q = ui.words.find(q => q.s === s && q.y > PANEL.y + PANEL.h);
+    await look(q.x + 2, q.y + 2);
+    assert.ok(
+      told().some(q => q.s.startsWith(s)),
+      s,
+    );
+  }
+  for (const race in RACES) {
+    const b = await at(RACES[race].name);
+    await click(b.x + 3, b.y + 3);
+    for (const cls of RACES[race].classes) {
+      const two = cls.includes('+');
+      if (two && button('Multi-class')) await push('Multi-class');
+      if (!two && button('Single class')) await push('Single class');
+      const c = await at(CLASSES[cls].name),
+        q = ui.words.find(q => q.s === CLASSES[cls].name && q.y >= c.y && q.y < c.y + c.h);
+      assert.ok(q.x >= c.x + 2 && q.x + q.w <= c.x + c.w - 2 && c.x + c.w <= PANEL.x + PANEL.w, `"${q.s}" lies on its edge`);
+      await click(c.x + 3, c.y + 3);
+      // What the class can do is described as well when it is pointed at.
+      await hover(1, 1);
+      for (const q of told()) await look(q.x + 2, q.y + 2);
+    }
+    if (button('Single class')) await push('Single class');
+  }
+  assert.deepEqual([...bad], []);
 });
