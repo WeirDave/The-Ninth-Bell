@@ -194,7 +194,7 @@ test('the gravedigger stands in the Undercroft, gives up his ring without a figh
   talk(g, 'edda');
   pick(g, /the ring/);
   pick(g, /straight/);
-  pick(g, /Good night/);
+  pick(g, /Goodbye/);
   assert.equal(g.q('tam'), 3);
   assert.ok(g.pack.some(i => i.key === 'stout'));
   assert.ok(!g.hasItem('ringq'));
