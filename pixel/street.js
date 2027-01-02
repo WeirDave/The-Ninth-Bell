@@ -101,18 +101,14 @@ export const outdoors = v => {
 export const SNOW = '#dce6fa',
   SNOW_LIT = '#f8fbff',
   SNOW_DARK = '#788cc6';
-/** How much moonlight is left at `u`, from 1 at the left end of something to 0 where `end` is. It fades in small steps, because a sudden change looks like a line drawn through the snow. */
-const fading = (u, end, x, y) => Math.max(0, Math.min(1, Math.round((1 - u / end + dither(x, y) * 0.2) * 10) / 10));
-/** The snow at `u` on something that is lit from the left. */
-const snowAt = (u, x, y) => blend('#bccbee', SNOW, fading(u, 1, x, y));
 /** Snow lying on a flat edge whose top is at `y`. */
 export function cap(p, x, y, w, h = 2) {
   for (let i = 0; i < w; i += 0.5) {
     const e = Math.min(i + 0.5, w - i),
       up = Math.max(0.5, Math.min(1, e * 0.7) * h - (e > 1 ? drift((x + i) / 2.4, y) * 0.9 : 0)),
       side = i / w;
-    for (let j = -up; j < 0.5; j += 0.5) p(x + i, y + j, 0.5, 0.5, snowAt(side, x + i, y + j));
-    p(x + i, y - up, 0.5, 0.5, blend(SNOW, SNOW_LIT, fading(side, 1.2, x + i, y)));
+    p(x + i, y - up, 0.5, up + 0.5, side < 0.5 ? SNOW : '#bccbee');
+    p(x + i, y - up, 0.5, 0.5, side < 0.6 ? SNOW_LIT : SNOW);
     p(x + i, y, 0.5, 0.5, SNOW_DARK);
     if (drift((x + i) / 1.6, y + 3) > 0.62) p(x + i, y + 0.5, 0.5, 0.5, side < 0.5 ? SNOW : SNOW_DARK);
   }
@@ -162,7 +158,7 @@ export function stone(p, x, y, w, h, base = '#6a5a74', big = 7) {
         y + j,
         0.5,
         0.5,
-        !sunset ? c : blend(blend(c, '#9cb0e4', 0.18 * fading(i / w, 0.4, i, j)), '#141838', Math.max(0, (i / w - 0.55) * 0.4)),
+        !sunset ? c : blend(c, i < w * 0.16 ? '#9cb0e4' : '#141838', i < w * 0.16 ? 0.16 : Math.max(0, (i / w - 0.55) * 0.4)),
       );
     }
 }
@@ -191,7 +187,7 @@ export const beam = (p, x, y, w, h) => {
       p(x + (flat ? l : t), y + (flat ? t : l), 0.5, 0.5, c);
     }
 };
-/** A roof seen from the front, narrower at the top, with rows of shingles. `sag` bends the ridge. */
+/** A roof seen from the front, narrower at the top, with rows of shingles. `sag` bends the ridge. The snow is as bright on one side as on the other. */
 function roof(p, x, y, w, h, inset, base = '#7a4048', sag = 1) {
   for (let j = 0; j < h; j += 0.5) {
     const t = j / (h - 1),
@@ -213,15 +209,14 @@ function roof(p, x, y, w, h, inset, base = '#7a4048', sag = 1) {
       else if (d > low - 0.6) c = blend(c, '#ffc8a0', 0.2);
       else if (d < 0.5) c = blend(c, INK, 0.22);
       const u = (i - x) / w;
-      c = blend(blend(c, '#90a8e4', 0.18 * fading(u, 0.45, i, j)), '#141838', Math.max(0, (u - 0.4) * 0.5));
+      c = blend(c, u < 0.2 ? '#90a8e4' : '#141838', u < 0.2 ? 0.16 : Math.max(0, (u - 0.4) * 0.5));
       // Snow covers the upper part and has slid off the lower one in places.
       const deep = h * (0.64 + 0.4 * drift(i / 9, x + 3)) + drift(i / 1.7, 8) * 1.6,
         at = deep - j;
       if (at > 0) {
         const soft = drift(i / 7, j / 3 + x),
-          snow = blend(SNOW, SNOW_LIT, fading(u, 0.6, i, j)),
-          s = Math.max(0, (u - 0.3) * 0.9) + (d > 2.4 ? 0.16 : 0) + (soft > 0.55 ? (soft - 0.55) * 0.5 : 0);
-        c = at < 0.6 ? '#4c5e9c' : at < 1.4 ? blend(snow, SNOW_DARK, 0.55 + s * 0.4) : blend(snow, SNOW_DARK, Math.min(1, s));
+          s = 0.1 + (d > 2.4 ? 0.14 : 0) + (soft > 0.55 ? (soft - 0.55) * 0.5 : 0);
+        c = at < 0.6 ? '#4c5e9c' : at < 1.4 ? blend(SNOW_LIT, SNOW_DARK, 0.55 + s * 0.4) : blend(SNOW_LIT, SNOW_DARK, Math.min(1, s));
         if (at > 3 && noise(i * 3, j * 5) > 0.985) c = '#ffffff';
       }
       p(i, y + j + dip, 0.5, 0.5, c);
@@ -244,7 +239,7 @@ function roof(p, x, y, w, h, inset, base = '#7a4048', sag = 1) {
     const n = (drift(i / 8, x + 11) - 0.42) * 8;
     if (n < 0.5) continue;
     const up = Math.min(3.5, n);
-    for (let j = 1 - up; j < 1; j += 0.5) p(x + i, y + h + j, 0.5, 0.5, snowAt(i / w, x + i, y + j));
+    p(x + i, y + h + 1 - up, 0.5, up, SNOW);
     p(x + i, y + h + 1 - up, 0.5, 0.5, SNOW_LIT);
     p(x + i, y + h + 1, 0.5, 0.5, SNOW_DARK);
   }
@@ -265,8 +260,8 @@ function gable(p, x, y, w, h, wall, trim = '#7a4048') {
     p(x + w / 2 + a - 2, y + j, 0.5, 1, INK);
     p(x + w / 2 - a - 1, y + j - 1.5 - n, 3, 1 + n, SNOW);
     p(x + w / 2 - a - 1, y + j - 1.5 - n, 3, 0.5, SNOW_LIT);
-    p(x + w / 2 + a - 2, y + j - 1.5 - n, 3, 1 + n, SNOW_DARK);
-    p(x + w / 2 + a - 2, y + j - 1.5 - n, 3, 0.5, '#b4c4ea');
+    p(x + w / 2 + a - 2, y + j - 1.5 - n, 3, 1 + n, SNOW);
+    p(x + w / 2 + a - 2, y + j - 1.5 - n, 3, 0.5, SNOW_LIT);
   }
 }
 /** A window with light behind it, or a dark one. */
@@ -659,7 +654,7 @@ export const HOUSES = {
       p(30, 20, 2, 1, '#6a4a28');
       for (let j = 0; j < 9; j++) {
         p(31 - j, 3 + j, 1 + j * 2, 1, j > 6 ? '#4a5478' : SNOW);
-        p(31, 3 + j, 1 + j, 1, j > 6 ? '#2c2c4a' : SNOW_DARK);
+        p(31, 3 + j, 1 + j, 1, j > 6 ? '#2c2c4a' : SNOW);
         p(31 - j, 3 + j, 1, 1, SNOW_LIT);
       }
       p(31, 0, 1, 3, '#f0c050');
@@ -717,7 +712,7 @@ export const HOUSES = {
       p(29, 23, 4, 1, '#f0d080');
       for (let j = 0; j < 12; j++) p(31 - j * 0.72, j, Math.max(1, j * 1.44), 1, blend('#4a3e60', '#d08068', j % 3 ? 0 : 0.25));
       for (let j = 1; j < 12; j++) {
-        p(31 - j * 0.72, j, Math.max(1, j * 0.8), 1, j < 9 || j % 2 ? SNOW : SNOW_DARK);
+        p(31 - j * 0.72, j, Math.max(1, j * 1.44), 1, j < 9 || j % 2 ? SNOW : SNOW_DARK);
       }
       p(30, -4 + 4, 2, 1, '#f0c050');
       gable(
