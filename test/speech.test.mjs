@@ -136,14 +136,14 @@ test('a greeting is given once, then a short line, and in full again when the st
 test('what has been asked is kept in the saved game, and an older save simply starts again', () => {
   const g = setup();
   open(g, 'odile');
-  take(g, /What is happening/);
+  take(g, /Only what was in your letter/);
   assert.ok(g.save('3'));
   const q = setup();
   assert.ok(q.load('3'));
-  assert.ok(!/fifth letter/.test(open(q, 'odile').t));
+  assert.ok(!/I wrote that letter/.test(open(q, 'odile').t));
   assert.ok(q.ui.at.o.find(o => /What is happening/.test(o.op[0])).asked);
   delete q.flags.heard;
-  assert.match(open(q, 'odile').t, /fifth letter/);
+  assert.match(open(q, 'odile').t, /I wrote that letter/);
 });
 test('looking at the answers never pays, heals or posts anything', () => {
   const g = setup();

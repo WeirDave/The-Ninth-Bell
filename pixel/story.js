@@ -135,15 +135,21 @@ export const TALK = {
           },
           // Whoever goes to the inn first does not come to her alone. It is the same greeting, so it is not said again to a party that has grown since.
           {
+            re: 'what',
             k: '5',
             if: { many: 1 },
-            t: `So somebody did answer the fifth letter, and brought the money along with it. I asked for anybody at all, and I hoped for one person. Now there are several of you! Forgive me if I seem confused. I have not slept through a night since the bell began.`,
+            t: `You came! Welcome to Vessen. I'm Odile Marrick, and I wrote that letter. Four others went out asking for soldiers, and nobody answered. You did, you didn't take the money and run, and you've even found company. I had a whole speech ready. Sorry. Nobody here has slept since the bell started. How much do you already know?`,
+            b: `There you are. So, how much do you already know?`,
           },
           {
-            t: `So somebody did answer the fifth letter, and brought the money along with it. I had hoped there would be more of you. Forgive me, that was unkind. I have not slept through a night since the bell began, and I no longer notice when I am being rude.`,
+            re: 'what',
+            t: `You came! Welcome to Vessen. I'm Odile Marrick, and I wrote that letter. Four others went out asking for soldiers, and nobody answered. You did, and you didn't take the money and run. I had a whole speech ready, and I can't remember a word of it. Sorry. Nobody here has slept since the bell started. How much do you already know?`,
+            b: `There you are. So, how much do you already know?`,
           },
         ],
         o: [
+          { re: 'what', n: 'Only what was in your letter.', to: 'what' },
+          { re: 'what', n: 'The dead are walking, and a bell nobody can find is ringing.', to: 'task' },
           { re: 'father', n: 'It is her father she is waiting for.', to: 'father' },
           { re: 'deep', n: 'It is hot down there, and very loud.', to: 'deep' },
           { re: 'count', n: 'Count us again tomorrow.', to: 'count' },
@@ -157,11 +163,11 @@ export const TALK = {
             if: { flag: ['founder', 'kind'], not: 'stillkind' },
             fx: { flag: 'stillkind' },
           },
-          { n: 'What should we do?', to: 'task', if: { not: 'odile' } },
+          { n: 'What needs to be done?', to: 'task', if: { not: 'odile' } },
           { n: 'What is happening here?', to: 'what', if: { not: 'corvane' } },
           { n: 'How is the town?', to: 'town', if: { flag: 'odile' } },
           { n: 'We have gold to spare. What does the town need?', to: 'needs', if: { flag: 'corvane' } },
-          { n: 'We should go.', to: null, later: 1 },
+          { n: 'Goodbye for now.', to: null, later: 1 },
         ],
       },
       gate: {
@@ -181,18 +187,18 @@ export const TALK = {
         o: [{ n: 'We will go to her.', to: 'a' }],
       },
       what: {
-        t: `When that bell rings, everybody who is buried within the sound of it gets up. They go home and knock. My uncle sat down in his old chair and looked at me as if I ought to say something. On the second night he broke the chair. The sound carries further every time, and there are other towns.`,
+        t: `Forty nights ago, a bell began to ring under the abbey, and nobody knew that there was one. When it rings, everybody who is buried near enough to hear it gets up, goes home and knocks. My uncle did. We buried him nine years ago. The sound carries further every night, and there are other towns.`,
         o: [
-          { n: 'What should we do?', to: 'task', if: { not: 'odile' } },
+          { n: 'How can it be stopped?', to: 'task', if: { not: 'odile' } },
           { n: 'What happened to the monks?', to: 'monks' },
-          { n: 'We have heard enough.', to: null, later: 1 },
+          { n: 'Goodbye for now.', to: null, later: 1 },
         ],
       },
       monks: {
         t: `Abbot Corvane took fifty-two of them down with him on the first night, to look for the ninth bell. Nine came back, and Brother Anselm at the chapel is one. And here is an odd thing. The eight bells in the abbey tower rang every day of my life. They stopped on the night when the ninth began, and nobody has rung them since.`,
         o: [
-          { n: 'What should we do?', to: 'task', if: { not: 'odile' } },
-          { n: 'We will ask Brother Anselm about it.', to: 'a' },
+          { n: 'How can it be stopped?', to: 'task', if: { not: 'odile' } },
+          { n: 'Brother Anselm may know more about that.', to: 'a' },
         ],
       },
       // Nobody has to see Odile first, and several bosses can fall between two visits. She may not send anybody to one who has fallen.
@@ -207,20 +213,20 @@ export const TALK = {
             t: `Silence the ninth bell. You have the key to the lower stairs already, and that is more than I had dared to hope for. Abbot Corvane is somewhere down there. Small bells hang in the rooms and pass the sound up to us. Strike one three times, and it stops.`,
           },
           {
-            t: `Silence the ninth bell. The way down starts at the abbey gate. Prior Aldous has the key to the lower stairs, and he is on the second level. Abbot Corvane is somewhere below him. Small bells hang in the rooms and pass the sound up to us. Strike one three times, and it stops.`,
+            t: `Somebody has to go down and silence it. Prior Aldous has the key to the lower stairs. He died down there and got up again, and he is on the second level. Abbot Corvane is somewhere below him. You'll also find small bells in the rooms, which pass the sound up to us. Strike one three times, and it stops.`,
           },
         ],
         o: [
-          { n: 'We will do it.', to: 'go', if: { not: 'odile' } },
+          { n: 'Agreed. That bell has to stop.', to: 'go', if: { not: 'odile' } },
           { n: 'What does it pay?', to: 'pay', if: { not: 'odile' } },
         ],
       },
       pay: {
-        t: `Everything that is left in the town chest. I will not call it generous. It is simply what there is, and I will pay it in parts, so that you have a reason to come back up. If the bell keeps ringing, there will be nobody here to spend it.`,
+        t: `Gold, from the town chest. Everybody in Vessen pays into it, for roofs and grain and bad winters, and this is a bad winter. You get the first part when Prior Aldous is laid to rest, and the rest when Abbot Corvane is. It isn't much, but it's all that we have.`,
         o: [
-          { n: 'That will do.', to: 'go', if: { not: 'odile' } },
+          { n: 'That is fair.', to: 'go', if: { not: 'odile' } },
           {
-            n: 'Keep half. Winter ends, and you will need seed in spring.',
+            n: 'Keep half of it. You will need seed in the spring.',
             to: 'kind',
             if: { not: 'odile' },
             fx: { flag: 'kind', fame: 2 },
@@ -259,20 +265,20 @@ export const TALK = {
           {
             k: '1',
             if: { many: 1 },
-            t: `Then take 40 gold pieces more, and a healing potion from Brother Anselm. You have been to the inn already, I see. Half the people there came to get rich, and the other half to get away from something, and I will not ask which of you is which. Stay together. The abbey gate is past the chapel.`,
+            t: `Then take 40 gold pieces more, and a healing potion from Brother Anselm at the chapel. You've been to the inn already, I see. Good. Stay together down there, and look after each other. The abbey gate is at the end of the street, past the chapel.`,
           },
           {
             k: '1',
-            t: `Then take 40 gold pieces more, and a healing potion from Brother Anselm. Put the gold with what came in the parcel, and hire help at the inn. Do not go down alone. Half the people there came to get rich, and the other half to get away from something. Either sort will do. The abbey gate is past the chapel.`,
+            t: `Then take 40 gold pieces more, and a healing potion from Brother Anselm at the chapel. Put the gold with the money from the letter, go and see Joss, and hire help at the inn. Do not go down alone. Nobody who did has come back. When you have a party, the abbey gate is at the end of the street, past the chapel.`,
           },
         ],
         o: [
           {
-            n: 'We will come back.',
+            n: 'Thank you, Odile.',
             to: null,
             if: { not: 'odile' },
             ok: {
-              say: `She hands everything over at once. "I will hold you to that," says Odile. Other people have promised her the same, and they did not come back.`,
+              say: `She hands everything over at once. "Come back and tell me what you find," says Odile. "I would like somebody to come back."`,
               fx: { flag: 'odile', gold: 40, potion: 1 },
             },
           },

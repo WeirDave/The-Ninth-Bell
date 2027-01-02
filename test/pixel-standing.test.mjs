@@ -129,7 +129,8 @@ test('people in town and in the street show what they think, and so do the journ
     for (const [id, T] of Object.entries(TALK)) {
       if (id === 'ysolde') continue;
       assert.equal(T[k].length, 2, id);
-      talk(S, id, []);
+      // Odile asks what the party knows until she has an answer.
+      talk(S, id, id === 'odile' ? ['Only what was in your letter'] : []);
       S.talk = null;
       Market.openTalk(S, T);
       assert.equal(textOf(T.nodes.a, S), T[k][0].replace('{hero}', 'Wren'), id);

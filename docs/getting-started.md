@@ -114,9 +114,9 @@ This is Vessen, and it's safe. Nothing attacks you here.
 Right now it says to speak to Odile Marrick. She runs the town, and she sent the letter that brought you here.
 
 1. Click **Odile**, the woman in green under the yellow arrow.
-2. Click **"What should we do?"**
-3. Click **"We will do it."**
-4. Click **"We will come back."**
+2. Click **"What needs to be done?"**
+3. Click **"Agreed. That bell has to stop."**
+4. Click **"Thank you, Odile."**
 
 She gives you **40 more gold and another healing potion**. That's why you talk to her before you spend anything.
 
