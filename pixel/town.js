@@ -1117,7 +1117,6 @@ const footer = (s, c = CR) => {
 
 /** The advice that is too long for the line at the gate, in fewer words. */
 const LONG = {
-  chapel: 'Not everybody is well. Brother Anselm at the chapel can help.',
   odile: 'Odile Marrick knows what the town is short of.',
 };
 /** The top of every room: where this is, a line about it, and the way back. */

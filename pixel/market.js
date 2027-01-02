@@ -615,7 +615,7 @@ const GIFTS = ['giftdoors', 'giftgrain', 'giftschool'],
 const PEOPLE = { odile: 'odile', 'miss cj': 'school', edda: 'edda' };
 /** The place that a sentence from GOALS() in story.js sends the party to: where the person is that it names, or else the inn or the gate. */
 export const goalPlace = t =>
-  PEOPLE[Object.keys(PEOPLE).find(k => t.toLowerCase().includes(k))] || (/ at the inn/.test(t) ? 'inn' : 'gate');
+  PEOPLE[Object.keys(PEOPLE).find(k => t.toLowerCase().includes(k))] || (/ (at|to) the inn/.test(t) ? 'inn' : 'gate');
 /** Remembers that the party has been to the forge since it came back up. `S.made` tells one visit to the town from the next. */
 export function sawForge(S) {
   S.smith = S.made;
@@ -654,8 +654,7 @@ export function advice(S) {
   const r = S.party.find(canRaise);
   if (r) return { place: 'talents', t: `${r.name} can raise an ability score. Choose "Talents" below.` };
   // Without the gold for it the chapel can do nothing more, and the advice would never change.
-  if (hurt(0.8) && S.gold >= healAllCost(S))
-    return { place: 'chapel', t: 'Not everybody is well. Brother Anselm at the chapel heals wounds.' };
+  if (hurt(0.8) && S.gold >= healAllCost(S)) return { place: 'chapel', t: 'Not everybody is well. Brother Anselm at the chapel can help.' };
   // There is nearly always gold for one more improvement, so the forge is only named until the party has been there on this visit.
   const smith = S.smith !== S.made;
   if (
