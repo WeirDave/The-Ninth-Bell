@@ -276,9 +276,12 @@ export function drawTitle(G) {
     ];
   [games, rest].forEach((row, r) => {
     const L = row.filter(Boolean),
+      first = L.some(q => q[2]),
       // Many in a row have to be narrower.
-      w = L.length > 5 ? 70 : L.length > 4 ? 86 : 108;
-    const wide = L.map(q => (q[2] ? 142 : w));
+      w = L.length > 5 ? 70 : L.length > 4 ? 86 : first && L.length > 3 ? 98 : 108;
+    // With five there is no room for why.
+    if (first && L.length > 4) L[0][0] = 'Full screen';
+    const wide = L.map(q => (q[2] && L.length < 5 ? 142 : w));
     let x = (W + 8 - wide.reduce((a, n) => a + n + 8, 0)) / 2;
     L.forEach(([s, f, gold], i) => {
       wideButton(x, MENU + 4 + r * 20, wide[i], s, f, true, 17, gold);
