@@ -273,7 +273,7 @@ const LAMPS = [
     [376, 168, 30, '#c090d0'],
     ...LAMPS.map(([x, y]) => [x, y + 6, 32, '#ffc060']),
   ];
-/** The windows and doors whose light falls on the street: the middle, half the width, how far it reaches, and its colour. */
+/** The windows and doors whose light falls on the street: the middle, half the width, how far it reaches, its colour, and where it begins, if something in front of the window keeps it from the ground close by. */
 const SPILLS = [
   [29, 15, 40, '#ffa458'],
   [58, 4, 24, '#ffd088'],
@@ -281,6 +281,8 @@ const SPILLS = [
   [98, 4, 26, '#ffd088'],
   [138, 4, 26, '#ffd088'],
   [149, 4, 26, '#ffd088'],
+  // Over the bottles and the crates of the shop.
+  [187, 13, 42, '#ffd088', 6],
   [246, 5, 28, '#ffd088'],
   [264, 6, 34, '#ffd088'],
   [283, 5, 28, '#ffd088'],
@@ -289,12 +291,12 @@ const SPILLS = [
 function spill(x, y) {
   let most = 0,
     hue = '#ffd088';
-  for (const [a, w, far, c] of SPILLS) {
-    const k = (y - BASE - 2) / far;
+  for (const [a, w, far, c, from = 0] of SPILLS) {
+    const k = (y - BASE - 2 - from) / far;
     if (k < 0 || k > 1) continue;
     // It widens on its way, and leans away from the middle of the street.
     const d = Math.abs(x - a - (a - 240) * 0.05 * k) - w * (1 + k * 0.7),
-      v = Math.min(1, Math.max(0, 0.6 - d / (1.5 + k * 5))) * (1 - k) ** 1.1;
+      v = Math.min(1, Math.max(0, 0.6 - d / (1.5 + k * 5))) * (1 - k) ** (from ? 0.6 : 1.1) * (from ? Math.min(1, k * 6) : 1);
     if (v > most) {
       most = v;
       hue = c;
