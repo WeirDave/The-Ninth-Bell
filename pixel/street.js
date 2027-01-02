@@ -329,6 +329,40 @@ function chimney(p, x, y, w, h) {
   cap(p, x - 1, y, 3);
   cap(p, x + w - 2, y, 3);
 }
+/** The seats in front of the inn. Nobody has sat there since the snow came, and it lies as thick as a cushion. All of them stand on `y`. */
+function bench(p, x, y, w) {
+  for (const i of [1, w - 3]) {
+    p(x + i, y - 12, 2, 12, '#3a2428');
+    p(x + i, y - 12, 0.5, 12, '#7a4c3c');
+  }
+  beam(p, x, y - 11.5, w, 2);
+  beam(p, x, y - 8.5, w, 2);
+  p(x, y - 5, w, 5, '#1c1428');
+  for (const i of [0.5, w - 2.5]) p(x + i, y - 4, 2, 4, '#5a3a30');
+  beam(p, x - 0.5, y - 5, w + 1, 2);
+  cap(p, x, y - 11.5, w, 2);
+  cap(p, x - 0.5, y - 5, w + 1, 3);
+}
+function table(p, x, y, w) {
+  for (const i of [1.5, w - 3.5]) {
+    p(x + i, y - 8, 2, 8, '#4a2e2c');
+    p(x + i, y - 8, 0.5, 8, '#8a5c44');
+  }
+  p(x + 2, y - 4, w - 4, 1, '#3a2428');
+  beam(p, x, y - 10, w, 2);
+  cap(p, x, y - 10, w, 3);
+}
+/** A chair beside the table, with its back to the left, or to the right if it is `turned`. */
+function chair(p, x, y, turned = false) {
+  const at = (i, w) => x + (turned ? 7 - i - w : i);
+  p(at(0, 1.5), y - 13, 1.5, 13, '#5a3a30');
+  p(at(0, 0.5), y - 13, 0.5, 13, '#8a5c44');
+  p(at(5, 1.5), y - 6, 1.5, 6, '#4a2e2c');
+  p(at(1, 5), y - 3, 5, 1, '#3a2428');
+  beam(p, x, y - 6.5, 7, 1.5);
+  cap(p, at(0, 2), y - 13, 2, 1.5);
+  cap(p, x, y - 6.5, 7, 2);
+}
 export function barrel(p, x, y) {
   for (let j = 0; j < 11; j += 0.5) {
     const b = 1.2 * Math.sin(((j + 0.5) / 11.5) * Math.PI);
@@ -566,10 +600,10 @@ export const HOUSES = {
         [33, 78, 24],
       ])
         cap(p, x, y, w);
-      barrel(p, 1, 93);
-      barrel(p, 81, 93);
-      cap(p, 1, 93, 8);
-      cap(p, 81, 93, 8);
+      bench(p, 7, 104, 25);
+      chair(p, 58, 104);
+      chair(p, 78, 104, true);
+      table(p, 65, 104, 13);
     },
   },
   shop: {

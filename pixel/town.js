@@ -633,12 +633,19 @@ function backLife(t) {
     rect(x + 2, y - (f ? 1 : -1), 2, 1, '#120c1e');
   }
 }
-/** Smoke from a chimney. */
+/** Smoke from a chimney, whose hole has its middle at `x` and its edge at `y`. There is snow on both sides of the hole, so a puff goes straight up at first, and the wind only takes it when it is out. */
 function smoke(x, y, t, n = 7) {
   for (let i = 0; i < n; i++) {
     const k = (t / 3600 + i / n) % 1,
       s = 2 + Math.round(k * 5);
-    rect(x + k * 16 + Math.sin(k * 7 + i) * 3 - s / 2, y - k * 34, s, s, k < 0.3 ? '#8a7084' : '#6a5878', 0.42 * (1 - k));
+    rect(
+      x + k ** 1.5 * 16 + Math.sin(k * 7 + i) * 3 * Math.min(1, Math.max(0, k - 0.06) * 4) - s / 2,
+      y - k * 34 - s,
+      s,
+      s,
+      k < 0.3 ? '#8a7084' : '#6a5878',
+      0.42 * (1 - k),
+    );
   }
 }
 /**
@@ -661,10 +668,10 @@ export function snowfall(t, k = 1, wind = 0, bottom = 228) {
 }
 /** Everything that moves in front of the houses. It snows on every visit: gently, thickly, or with a wind. */
 function frontLife(t, S) {
-  smoke(88, 59, t);
-  smoke(149, 62, t + 900);
-  smoke(54, 82, t, 9);
-  smoke(213, 86, t + 500);
+  smoke(88, 60, t);
+  smoke(148.5, 63, t + 900);
+  smoke(54, 84, t, 9);
+  smoke(213, 87, t + 500);
   const f = 0.7 + 0.15 * pulse(t / 90) + 0.1 * pulse(t / 37);
   glow(35, 150, 30, '#ff7020', f * 0.75);
   glow(118, 146, 40, '#ff9030', 0.35);
