@@ -2139,7 +2139,9 @@ test('the story is told before the dice, and the arrival accounts for the gold a
   frame(G, () => drawSaga(G, 0));
   ui.hot.find(b => b.x === 400).fn();
   assert.ok(!O.telling(), 'it can be skipped');
-  for (const t of INTRO) assert.ok(wrap(t, 430).length <= 5, t);
+  // Six lines fit on the paper, and on the last page the sixth is for her name.
+  INTRO.forEach((t, i) => assert.ok(wrap(t, 430).length <= (i === INTRO.length - 1 ? 5 : 6), t));
+  assert.match(INTRO.at(-1), new RegExp(`${S.gold} gold pieces.* two healing potions`));
   G.making = false;
   assert.equal(S.stage, 'intro');
   frame(G, () => drawSaga(G, 0));

@@ -1,5 +1,5 @@
-// The story before the game: four pictures of Vessen in the snow that lead up to the new character, and the arrival that follows it.
-import { INTRO, ARRIVAL, say } from './story.js';
+// The story before the game: the letter that Odile Marrick sent, with four pictures of what she writes about, and the arrival of the one who answers it.
+import { INTRO, SIGNED, ARRIVAL, say } from './story.js';
 import {
   g,
   W,
@@ -22,6 +22,7 @@ import {
   uses,
   keyed,
   menuButton,
+  signature,
 } from './draw.js';
 import { SFX } from './sound.js';
 import { drawFar } from './town.js';
@@ -94,10 +95,20 @@ function words(s, w = 430) {
   wrap(s, w).forEach((l, i) => text((W - 430) / 2, LOW + 9 + i * 12, l));
 }
 
+/** A page of the letter: ink on paper, like the notes that are found in the abbey. */
+function letter(s, signed) {
+  rect(0, LOW, W, H - LOW, '#0d0a14');
+  panel(15, LOW - 2, 450, 76, '#a8895a', '#d8c69a');
+  rect(17, LOW, 446, 2, '#e8d8b0');
+  rect(17, LOW + 70, 446, 2, '#b8a272');
+  wrap(s, 430).forEach((l, i) => text(25, LOW + 5 + i * 11, l, '#33241c', false));
+  if (signed) signature(455, LOW + 67, SIGNED, '#4a2c20');
+}
+
 export function drawOpening(G) {
   PICTURES[page](ui.now - since);
-  words(INTRO[page]);
-  for (let i = 0; i < INTRO.length; i++) rect(W / 2 - INTRO.length * 5 + i * 10, 234, 4, 4, i === page ? GOLD : '#4a4058');
+  letter(INTRO[page], page === INTRO.length - 1);
+  for (let i = 0; i < INTRO.length; i++) rect(W / 2 - INTRO.length * 5 + i * 10, 235, 4, 4, i === page ? GOLD : '#4a4058');
   const last = page === INTRO.length - 1;
   wideButton(W / 2 - 70, 242, 140, keyed(last ? 'Create a character' : 'Go on'), next);
   const h = inBox({ x: 400, y: 244, w: 60, h: 18 });

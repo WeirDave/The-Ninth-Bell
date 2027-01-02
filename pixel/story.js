@@ -47,14 +47,17 @@ import { TALES, taleIn, ownerOf, named, talesAfter } from './tales.js';
 import { PAST, waiting, named as withPast } from './past.js';
 import { LESSON, calls } from './lesson.js';
 
+/** The fifth letter, in Odile's own words, one page for each picture. She wrote it days before anybody came, so it does not count the nights. */
 export const INTRO = [
-  `For three hundred years, the eight bells of the Abbey of Saint Orrin told the town of Vessen when to get up, when to pray and when to go to bed. Nobody ever asked why there were so many of them, or why they were so loud.`,
-  `Forty nights ago, on the night of the first snow, the eight bells fell silent, and a ninth bell began to ring. There is no ninth bell in the tower. The sound came from deep under the ground.`,
-  `The abbot and his monks went down to look for it, and hardly any came back. Then the dead got up. They walked to the houses where they used to live, and they knocked. On the second night they knocked harder.`,
-  `Odile Marrick, the reeve of Vessen, wrote five letters. Four of them asked for soldiers, and no soldiers came. The fifth asked for anybody at all. Now it is the middle of winter, and the river is frozen from bank to bank. This evening, one person came in through the gate, out of the snow, with that letter. Who was it?`,
+  `To anybody who will come,\nMy name is Odile Marrick, and I look after the town of Vessen. For three hundred years, the eight bells of our abbey have told us when to get up, when to pray and when to go to bed. I never asked why there were so many of them, or why they had to be so loud. I wish I had.`,
+  `On the night of the first snow, all eight bells fell silent, and a ninth bell began to ring. There is no ninth bell in our tower. The sound comes from deep under the ground, and it has not stopped since.`,
+  `The abbot and his monks went down to look for it, and hardly any of them came back. Then the dead got up. They walk to the houses where they used to live, and they knock. On the second night they knocked harder. I know how this sounds. I would not believe it either.`,
+  `I have written four letters to ask for soldiers, and no soldiers have come. So this one is for anybody at all. In the parcel are 160 gold pieces, which I collected from door to door, and two healing potions from our chapel. The money is for hiring help. If you haven't run off with it, you are the person we need. Please hurry. It is the middle of winter, and nobody here sleeps.`,
 ];
-/** Told once there is somebody to tell it about. It accounts for the gold and the potions that a new game begins with. */
-export const ARRIVAL = `{hero} has carried the fifth letter through the snow for three days. It came in a parcel, with 160 gold pieces that were collected from door to door, and two healing potions from the chapel. "This is for hiring help," Odile Marrick had written. "If you have not run off with it, you are the person we need."`;
+/** Who signs the last page. */
+export const SIGNED = 'Odile Marrick';
+/** Told once there is somebody to tell it about. The letter has said what came with it, and here it is still all there. */
+export const ARRIVAL = `{hero} has carried that letter through the snow for three days, and the parcel with it. All 160 gold pieces are still in it, and so are the two healing potions. It is getting dark when the gate of Vessen comes into sight. Somewhere under the ground, a bell is ringing.`;
 
 export const AREAS = {
   undercroft: { n: 'The Undercroft', d: 'Where the abbey buried its monks, its neighbours and its secrets.' },
