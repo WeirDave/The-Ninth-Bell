@@ -276,6 +276,38 @@ test('the button for potions opens a shelf when there is more than one kind', as
   await tile(B.sel.x, B.sel.y);
   assert.deepEqual(B.F.unit(u.id).goods, { antidote: 1 });
 });
+test('a chosen bottle can be handed over instead, with a click or with P, also after the action', async () => {
+  await fight();
+  const u = B.sel,
+    v = B.F.heroes.find(h => h !== u),
+    k = String(u.bar.indexOf('potion') + 1),
+    other = () => ui.hot.findLast(b => b.tipKey?.other);
+  Object.assign(v, { x: u.x + 1, y: u.y, hp: v.max });
+  B.F.props = {};
+  B.F.h = B.F.h.map(r => r.map(() => 0));
+  u.goods = { potion: 2 };
+  delete v.goods;
+  await frame(2);
+  assert.ok(!other());
+  await press(k);
+  assert.equal(other().tipKey.ab, 'give_potion');
+  await push(other());
+  assert.equal(B.ab, 'give_potion');
+  await press('p');
+  assert.equal(B.ab, 'potion');
+  await press('p');
+  await press(k);
+  assert.ok(!B.ab, 'chosen again, it is put away');
+  await press(k);
+  await press('p');
+  await tile(v.x, v.y);
+  assert.deepEqual([B.F.unit(u.id).goods, B.F.unit(v.id).goods, B.F.unit(u.id).acted], [{ potion: 1 }, { potion: 1 }, false]);
+  Object.assign(B.F.unit(u.id), { handed: 0, acted: true });
+  await frame(2);
+  await press(k);
+  assert.equal(B.ab, 'give_potion', 'after the action only this is left');
+  assert.ok(!other());
+});
 test('every line of the help has two lines at most, and stands between "Log" and the goal', () => {
   const u = { name: 'Wilhelmina', left: 5 };
   for (const goal of ['seal', 'slay', 'prior', 'candles', 'glass', 'hold'])

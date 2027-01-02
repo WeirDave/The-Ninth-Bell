@@ -14,7 +14,7 @@ export const USES = [
   ['Space', 'Jump. Fight: end the turn'],
   ['KeyM', 'Map'],
   ['Tab', 'Next one'],
-  ['KeyP', 'Drink a potion'],
+  ['KeyP', 'Drink. Fight: hand it over'],
   ['KeyH', 'Heal with a spell'],
   ['KeyR', 'Set up camp'],
   ['KeyT', 'Talents'],

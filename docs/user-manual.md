@@ -186,7 +186,7 @@ You can play the whole game with the mouse, or the whole game with the keys. Mix
 | `F` or `Enter` | Use what is in front, put a note away, open a door, look at a lock or a trap |
 | `M` or `Tab` | Open or close the map |
 | Click on the open map | Walk to that place, if the way there has been explored |
-| `P` | Drink a healing potion, when somebody is hurt |
+| `P` | Drink a healing potion, when somebody is hurt. In a fight, with a bottle chosen: [hand it over](#potions) |
 | `H` | Cast Cure Wounds, when somebody is hurt. After the last one, Mend Deep Wounds, and then a paladin's Lay on Hands |
 | `R` | Set up camp, with camping gear |
 | Click | Walk there, jumping any wire on the way that a thief has found |
@@ -886,7 +886,11 @@ If you change your mind, "Move" (`W`) puts the choice away, and clicking a portr
 
 ### Potions
 
-Pell sells eight kinds. **Everybody carries their own.** They lie in the bag of whoever bought or found them, in stacks with a number, and in a fight you can only use what you carry yourself. You can drink one or give it to somebody on the next square to drink. Either way it takes the action. So hand them round before you go down: click a stack in the bag, then "Give one".
+Pell sells eight kinds. **Everybody carries their own.** They lie in the bag of whoever bought or found them, in stacks with a number, and in a fight you can only use what you carry yourself. You can drink one or give it to somebody on the next square to drink. Either way it takes the action.
+
+**You can also hand a bottle to somebody, who keeps it.** That takes no action, so you can do it before or after attacking, but only once in a turn. Choose the bottle, click "Hand it over" above it (or press `P`), and then click somebody on the next square. It's a good way to get a flask of Burning Oil to your best thrower. Nobody can take one while they're down or paralysed.
+
+It's easier to hand them round before you go down: click a stack in the bag, then "Give one".
 
 Your own character starts with two healing potions. Presents go to whoever leads the party. After a fight, or from a chest, a line tells you whose bag the potions went into.
 

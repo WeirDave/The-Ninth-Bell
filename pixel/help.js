@@ -79,7 +79,8 @@ const MEANT = {
 };
 /** The line while an action is chosen. No square to walk to is marked then. */
 function chosen(ab, keys) {
-  const { n, t } = ABIL[ab];
+  const { t, give, brief } = ABIL[ab],
+    n = give ? brief : ABIL[ab].n;
   if (t === 'self') return `${touch ? 'Tap it again' : 'Press its key again'} to use ${n}.${touch ? '' : ' Esc puts it away.'}`;
   const at = (MEANT[t] || 'a square') + (MEANT[t] === 'an ally' && !keys ? ' or a portrait' : '');
   return keys
