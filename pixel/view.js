@@ -1,5 +1,6 @@
 // The fight on the screen, the pointer and keys, and the clock. The rules are in rules.js; this file only plays back what they report.
 import { drawThrow, drawFirst, drawNerve, READ, FIRST } from './die.js';
+import { has as carries } from './goods.js';
 import { Fight, needOf, ABIL, about, basicOf, aboutBarrel, nameOf, rangeOf, shotsOf, GW, GH } from './rules.js';
 import * as Saga from './saga.js';
 import * as Past from './past.js';
@@ -469,7 +470,7 @@ async function show(e) {
       }
       const [x, y] = foot(a),
         s = { x, y: y - 14, kind: e.kind, from: [x, y - 14] },
-        big = ['fireball', 'web', 'grease', 'dust', 'slow', 'hold'].includes(e.kind),
+        big = ['fireball', 'flask', 'web', 'grease', 'dust', 'slow', 'hold'].includes(e.kind),
         d = Math.hypot(to[0] - s.x, to[1] - s.y),
         miss = e.hit ? 0 : 9,
         [go, land] = CALLS[e.kind] || [];
@@ -870,7 +871,7 @@ function settle(gave = 0) {
     if (!visit) graduate(S);
   } else {
     SFX.lost();
-    Saga.lose(S);
+    Saga.lose(S, F);
     S.gaveUp = gave;
   }
   outfit();
@@ -2098,22 +2099,21 @@ const walkMode = () => {
   } else SFX.tick();
 };
 /** `atOnce` is for a click with the mouse: what needs no target is done at once, as pointing at it has shown what it does. A key or a finger shows it first. */
-/** The shelf over the button for potions, as { snap, sel } while it is open. It only comes up where the party has more than one kind, and is put away by whatever happens next. */
+/** The shelf over the button for potions, as { snap, sel } while it is open. It only comes up for somebody who has more than one kind, and is put away by whatever happens next. */
 let rack = null;
 const shelved = () => {
   if (rack && (rack.snap !== snap || rack.sel !== sel || busy || F.over)) rack = null;
   return rack;
 };
-const bottles = () => ['potion', ...F.carried];
+const bottles = () => ['potion', ...F.carried(sel)];
 const isDrink = k => k === 'potion' || !!ABIL[k]?.brew;
-/** How many there are of a kind. The button on the bar counts all of them. */
-const drinksOf = (k, all = false) =>
-  all ? bottles().reduce((n, q) => n + drinksOf(q), 0) : k === 'potion' ? F.potions : isDrink(k) ? F.brews[k] || 0 : undefined;
+/** How many of a kind somebody carries. The button on the bar counts all of them. */
+const drinksOf = (k, all = false) => (all ? bottles().reduce((n, q) => n + drinksOf(q), 0) : isDrink(k) ? carries(sel, k) : undefined);
 /** Why a button on the bar cannot be used now. The one for potions can be, as long as there is one of any kind. */
-const barred = k => F.blocked(sel, k === 'potion' && !F.potions && F.carried.length ? F.carried[0] : k);
+const barred = k => F.blocked(sel, k === 'potion' && !carries(sel, k) && F.carried(sel).length ? F.carried(sel)[0] : k);
 const choose = (k, atOnce = false, taken = false) => {
   if (busy || !sel) return;
-  if (k === 'potion' && !taken && F.carried.length && !barred(k)) {
+  if (k === 'potion' && !taken && F.carried(sel).length && !barred(k)) {
     SFX.tick();
     const open = shelved() || isDrink(ab);
     rack = open ? null : { snap, sel };
@@ -2413,7 +2413,6 @@ const QUIET = [
   'Aided',
   'Great Strength',
   'Resists fire',
-  'Burning weapon',
   'Antidote',
   'Hammer',
   'Mirror Image',
@@ -2928,8 +2927,8 @@ function drawHud(ready, P) {
       sel &&
       (tip?.move
         ? ['Move', `${touch ? 'Tap' : 'Click'} a blue square to walk there. ${rooted(sel) || `Steps left: ${Math.floor(sel.left)}`}.`]
-        : tip?.ab === 'potion' && !tip.taken && F.carried.length
-          ? ['Potions', `Healing, and other kinds that the party has. ${touch ? 'Tap' : 'Click'} here to choose one.`]
+        : tip?.ab === 'potion' && !tip.taken && F.carried(sel).length
+          ? ['Potions', `Healing, and other kinds that ${sel.name} carries. ${touch ? 'Tap' : 'Click'} here to choose one.`]
           : tip?.end
             ? !waiting().length
               ? ['End round', 'Everybody is finished. The enemies move next.']
@@ -3034,14 +3033,25 @@ function drawHud(ready, P) {
         text(px + 6, 194, n === 1 ? '1 enemy' : n ? `${n} enemies` : 'No enemies');
         const h = D.hits[0];
         right(px + 108, 194, `${h.lo}-${h.hi}`, '#ffffff');
-        text(px + 6, 204, ABIL[k].cd ? 'Each may be missed' : A.sure ? 'Nobody can resist' : 'Half if they save', DIM);
+        text(
+          px + 6,
+          204,
+          ABIL[k].cd
+            ? 'Each may be missed'
+            : A.splash
+              ? `Beside it: ${A.splash[0]}-${A.splash[0] * A.splash[1]}`
+              : A.sure
+                ? 'Nobody can resist'
+                : 'Half if they save',
+          DIM,
+        );
         if (bad) {
           rect(px + 4, 213, 106, 9, '#6a1428');
           const { name } = F.unit(bad.id),
             all = `${name} ${burns ? 'will burn' : 'is in the way'}!`;
           mid(px + 57, 214, tw(all) > 104 ? `Hits ${short(name, 104 - tw('Hits !'))}!` : all, '#ffe8dc', false);
         } else if (burns && k !== 'light' && D.tiles.some(p => F.props[p] === 'barrel')) text(px + 6, 214, 'Sets off the oil', OR);
-        else if (!A.sure) text(px + 6, 214, ABIL[k].cd ? '% is the chance to hit' : '% is for full damage', DIM);
+        else if (!A.sure) text(px + 6, 214, ABIL[k].cd || A.splash ? '% is the chance to hit' : '% is for full damage', DIM);
       } else L.forEach((l, i) => text(px + 6, 194 - up + i * 10, l, DIM));
       if (A.t === 'self' && ab === k) right(W - 6, 167 - up, finger ? 'Tap again to do it' : 'Press the key again to do it', GOLD);
       else if (touch && D?.ok && armed) right(W - 6, 167 - up, 'Tap again to do it', GOLD);
@@ -3167,7 +3177,7 @@ function drawHud(ready, P) {
   else drawHelp(ready, warn ? 12 : 0);
   if (ready && sel && !opened && !paused() && advised() && !shelved()) drawSuggestion();
 }
-/** Every kind of potion that the party has, in a row over the button that opens it. */
+/** Every kind of potion that somebody carries, in a row over the button that opens it. */
 function drawShelf(B) {
   const L = bottles(),
     y = B[0].y - (touch ? 46 : 42),

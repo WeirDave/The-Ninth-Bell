@@ -1133,7 +1133,7 @@ export const TALK = {
         ],
       },
       troll: {
-        t: `"That will be a troll," says Miss CJ. "Their wounds close almost as fast as you can make them, and the oldest of them are the worst. Only fire or acid stops it. A mage can see to that. If you have none, rub burning oil on a blade. They sell it here in the town, next to the potions."`,
+        t: `"That will be a troll," says Miss CJ. "Their wounds close almost as fast as you can make them, and the oldest of them are the worst. Only fire or acid stops it. A mage can see to that. If you have none, take burning oil with you. They sell it here in the town, next to the potions."`,
         o: [{ n: 'We will bring fire.', to: 'a' }],
       },
       step: {

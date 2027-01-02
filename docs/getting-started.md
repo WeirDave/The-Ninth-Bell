@@ -263,7 +263,7 @@ You already know how to do this. It's the same as at Pell's: walk, act, end the 
 
 If you clicked the wrong square, **"Take back"** undoes a step, as long as nothing came of it.
 
-**If somebody falls:** choose a healing potion or "Cure Wounds", then click that person's portrait. They get up, and can move again in the next round. For a potion you have to stand next to them. "Cure Wounds" works from up to five squares away. If you win while they're still down, they get up by themselves.
+**If somebody falls:** choose a healing potion or "Cure Wounds", then click that person's portrait. They get up, and can move again in the next round. For a potion you have to stand next to them, and carry one yourself. "Cure Wounds" works from up to five squares away. If you win while they're still down, they get up by themselves.
 
 **If everybody falls:** try again. It happens.
 
@@ -377,7 +377,7 @@ Two more classes turn up at the inn. They cost more to hire.
 ### Shopping
 
 - Clicking something in a shop only shows you what it is. You can't buy anything by accident.
-- What you buy goes into the bag of the person shown on the right. Click "Equip" to put it on.
+- What you buy goes into the bag of the person shown on the right, potions too. Click "Equip" to put it on. In a fight, people can only use the potions in their own bag, so click one and "Give one" to share them out.
 - "Undo" takes back a mistake until you go down.
 - Before their first trip, everybody can swap their weapon once at the Forge for nothing. Click a weapon on the left, then "Exchange, for nothing". After that, an ordinary weapon costs 50 gold.
 - At the inn, "Compare everybody" shows everybody for hire in one list.

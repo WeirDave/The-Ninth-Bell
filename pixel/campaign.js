@@ -1145,8 +1145,8 @@ function drawReward(G) {
             t: o.n > 1 ? `${o.n} Healing Potions` : 'Healing Potion',
             d:
               o.n > 1
-                ? 'Anybody can drink one, or give it to somebody beside them.'
-                : 'Anybody can drink it, or give it to somebody beside them.',
+                ? 'They go into one bag. Whoever has them can drink one, or give it to somebody beside them.'
+                : 'It goes into one bag. Whoever has it can drink it, or give it to somebody beside them.',
             icon: 'potion',
             glow: '#c83a3a',
             f,

@@ -15,7 +15,8 @@ import { STRENGTHS, ORDINARY } from './danger.js';
 import { coresOf } from './late.js';
 import { check } from './check.js';
 import { brewsIn } from './brews.js';
-import { newGame, levelAt, maxOf, restock, settled, stow, DEEPEST } from './saga.js';
+import { share } from './goods.js';
+import { newGame, levelAt, maxOf, restock, settled, DEEPEST } from './saga.js';
 
 /** What a file with a party in it is called for `pack` in keep.js. */
 export const PARTY = 'party';
@@ -319,7 +320,9 @@ function enter(R, S, seed) {
     delete m.part;
     const id = m.tid === hero.tid ? 'm1' : same(m)?.id || (m.id && !taken.has(m.id) ? m.id : 'm' + ++S.made);
     taken.add(id);
-    return { ...m, id };
+    // The record only tells how much there is of everything. Whoever had something here gets it back, as far as it is still there.
+    const { goods } = old.find(o => o.tid === m.tid) || {};
+    return { ...m, id, ...(goods && { goods }) };
   });
   const here = q => S.party.some(m => m.tid === q.tid || m.id === q.id);
   S.friends = (S.friends || []).filter(q => !here(q));
@@ -328,11 +331,12 @@ function enter(R, S, seed) {
   for (const m of old)
     if (!here(m)) {
       if (m.finds.some(k => GEAR[k].arm)) Object.assign(m, { wep: usual(m.cls), shot: 0 });
-      for (const k of ['pack', 'low', 'asks', 'paid', 'since']) delete m[k];
+      for (const k of ['pack', 'goods', 'low', 'asks', 'paid', 'since']) delete m[k];
       S.friends.push(Object.assign(m, { finds: [], fee: 0 }));
     }
-  Object.assign(S, { gold: R.gold, potions: R.potions, journey: R.journey, next: R.story.next });
-  stow(S, R.brews);
+  Object.assign(S, { gold: R.gold, potions: R.potions, brews: R.brews, journey: R.journey, next: R.story.next });
+  if (!Object.keys(R.brews).length) delete S.brews;
+  share(S);
   if (R.story.fame || S.fame) S.fame = R.story.fame;
   for (const k in S.flags) if (!lasting(k)) delete S.flags[k];
   Object.assign(S.flags, R.story.flags);

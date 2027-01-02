@@ -65,6 +65,7 @@ export const CALLS = {
   grease: ['slick', 'pour'],
   spirit: ['swing', 'clang'],
   fireball: ['whoosh'],
+  flask: ['whoosh', 'crash'],
 };
 /** What is seen where it strikes. `feet` is for what lies on the floor and not at the height of the chest. */
 export const LANDS = {
@@ -83,6 +84,7 @@ export const LANDS = {
   web: { fx: 'threads', feet: 1, r: 46 },
   grease: { fx: 'slick', feet: 1, r: 44 },
   spirit: { fx: 'clang' },
+  flask: { fx: 'lick', feet: 1 },
 };
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)),
@@ -2118,6 +2120,15 @@ const FLY = {
     g.restore();
   },
   ember: (s, now) => comet(s, now, 3.5),
+  /** A bottle that turns over in the air, with its wick alight. */
+  flask: (s, now) => {
+    comet(s, now, 2.5);
+    g.save();
+    g.translate(s.x, s.y);
+    g.rotate(now / 70);
+    icon('flameoil', -8, -8);
+    g.restore();
+  },
   fireball: (s, now) => comet(s, now, 7),
 };
 /** A ball of fire with a tail of flames that turn to smoke. */

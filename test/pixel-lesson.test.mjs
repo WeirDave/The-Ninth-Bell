@@ -30,7 +30,8 @@ const town = (classes = FOUR, seed = 1) => {
 /** What nothing in the lesson may change. */
 const kept = S =>
   JSON.stringify({
-    party: S.party,
+    // Pell's potion is the only thing that anybody has more of.
+    party: S.party.map(({ goods, ...m }) => m),
     gold: S.gold,
     potions: S.potions,
     tally: S.tally,
@@ -197,7 +198,7 @@ test('the lesson is played on the real screen, line after line, and nothing is l
   assert.ok(seen.size >= 5, [...seen].join());
   assert.equal(B.F.units.filter(u => u.side === 'foe').length, 2, 'the second one has come in');
   assert.equal(B.F.unit(foe.id).dead, false);
-  B.F.potions = 0;
+  for (const h of B.F.heroes) delete h.goods;
   B.F.heroes[1].hp = 0;
   B.F.heroes[1].down = true;
   await finish(true);
@@ -351,7 +352,7 @@ test('every lesson has its moment, and one that does not fit is left out', () =>
   assert.match(seen.heal.t, /Cure Wounds/);
   assert.equal(say(F, fighter, o), 'heal');
   assert.match(seen.heal.t, /potion/);
-  F.potions = 0;
+  for (const h of F.heroes) delete h.goods;
   assert.equal(say(F, fighter, o), 'challenge', 'nothing to heal with');
   fighter.hp = fighter.max;
   const R = beside(['ranger', 'fighter']);

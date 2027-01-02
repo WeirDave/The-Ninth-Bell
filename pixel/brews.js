@@ -1,4 +1,4 @@
-// The potions that Pell sells besides the one that heals. The party carries them together, and drinks them in a fight. No drawing.
+// The potions that Pell sells besides the one that heals. Everybody carries their own (see goods.js), and drinks them in a fight. No drawing.
 // `price` is what the 3D version asks, in the measure of this one, `there` is their name in that version, and `from` is the level that the party
 // has to have reached before Pell has any. `gives` is the mark that a potion leaves on whoever drinks it, until the fight is over.
 // `hue` is the colour of what is in the bottle.
@@ -66,19 +66,25 @@ export const BREWS = {
     d: 'Fire does only half its damage until the end of the fight.',
     says: 'Fire does only half its damage to whoever drinks it, until the end of a fight.',
   }),
-  // Not a drink, but it goes the same way. It is only sold, so the dice for what is found fall as they did.
-  flameoil: drink({
+  // Not a drink: it is thrown. `fire` is the harm where it breaks, and `splash` that on the four squares beside. It is only sold, so the dice for what is found fall as they did.
+  flameoil: {
+    brew: 1,
+    t: 'tile',
+    range: 5,
+    rad: 1,
+    fire: [2, 6],
+    splash: [1, 3],
     n: 'Flask of Burning Oil',
     many: 'Flasks of Burning Oil',
     brief: 'Burning Oil',
-    price: 45,
+    // It is gone with one throw, and two or three of them see Old Marrow off.
+    price: 30,
     there: 'oil',
     hue: '#ff9a3c',
     from: 3,
-    gives: 'oiled',
-    d: 'Until the end of the fight, the weapon of whoever gets it burns for 1d4 more. Burned wounds do not close.',
-    says: 'Until the end of a fight, a weapon burns for 1 to 4 more with every hit. Trolls and their like cannot close a burned wound.',
-  }),
+    d: 'Throw it at an enemy: 2d6 fire, and 1d3 on the squares beside. Trolls and Old Marrow stop healing while they burn. A miss lands close by.',
+    says: 'Throw it up to five squares: 2 to 12 fire damage, and a little to those beside. Trolls and Old Marrow cannot heal a burned wound.',
+  },
 };
 const whole = n => (Number.isFinite(n) && n > 0 ? Math.min(1e6, Math.floor(n)) : 0);
 /** The potions out of something that may come from anywhere, as { kind: how many }, without those that there are none of. */

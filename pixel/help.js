@@ -301,7 +301,7 @@ const PAGES = [
     () => [
       ['Inn', 'Hire companions, and sleep.'],
       ['Forge', 'Buy and improve weapons and armour. Before the first trip, everybody can exchange a weapon for nothing.'],
-      ["Pell's", 'Buy potions and camping gear, and sell what you find.'],
+      ["Pell's", 'Buy potions and camping gear, and sell what you find. In a fight, people only have what is in their own bag.'],
       ['Chapel', 'Heal wounds. The inn does not.'],
       ['School', 'Ask about the old stories.'],
       ['Abbey Gate', 'The way down. It opens for two people or more.'],

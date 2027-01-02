@@ -10,7 +10,8 @@ import * as Feats from './feats.js';
 import * as Mirror from './mirror.js';
 import { LATE_GEAR } from './late.js';
 import { ROLLED } from './treasure.js';
-import { BREWS, brewsIn } from './brews.js';
+import { BREWS } from './brews.js';
+import { BOTTLES, allOf, goodsIn, has, put } from './goods.js';
 export const GW = 11,
   GH = 10;
 /** What a healing potion costs in both kinds of game, and what it heals: how many dice, their sides, and what is added. */
@@ -696,22 +697,9 @@ const UNHEARD = { sing: 0, knit: 0, call: '', rally: 0 };
 const HURLED = ['hands', 'cone', 'ice', 'flames', 'acid', 'fireball', 'bolt', 'web', 'grease'];
 const tallAt = p => p === 'pillar' || p === 'wall';
 export class Fight {
-  /** `goal` is what has to be done here: see goals.js. `party`, `blessed` and `casts` are for `enter`. */
+  /** `goal` is what has to be done here: see goals.js. `party`, `blessed` and `casts` are for `enter`. `potions` and `brews` are for the first of the party, where nobody has any `goods`. */
   constructor(o = {}) {
-    const {
-      seed = 1,
-      depth = 0,
-      pack = null,
-      goal = 'seal',
-      potions = 0,
-      brews = null,
-      room = null,
-      risen = 'skel',
-      grow = 1,
-      fierce = 0,
-      edge = null,
-      kit = 0,
-    } = o;
+    const { seed = 1, depth = 0, pack = null, goal = 'seal', room = null, risen = 'skel', grow = 1, fierce = 0, edge = null, kit = 0 } = o;
     this.fierce = fierce ? 1 : 0;
     if (edge) this.edge = edge;
     if (kit) this.kit = kit;
@@ -720,8 +708,6 @@ export class Fight {
       s: seed >>> 0,
       depth,
       goal,
-      potions,
-      brews: brewsIn(brews),
       events: [],
       units: [],
       surf: {},
@@ -746,10 +732,26 @@ export class Fight {
       this.pack.length = Math.min(this.pack.length, this.lairs.length);
     } else for (let k = 0; k < 400; k++) if (this.lay()) break;
     this.enter(o);
+    this.hand(o.potions, o.brews);
     this.pack.forEach((k, i) => {
       const [x, y] = this.lairs[i];
       this.foe(k, x, y, i);
     });
+  }
+  /** Gives the first of the party what belonged to all of them in older fights. */
+  hand(potion, brews) {
+    const G = goodsIn({ ...brews, potion }, BOTTLES),
+      u = this.heroes.find(h => h.kind === 'm1') || this.heroes[0];
+    if (u && Object.keys(G).length && !this.heroes.some(h => h.goods)) u.goods = G;
+  }
+  /** How many healing potions everybody has together, and how many of the other kinds. */
+  get potions() {
+    return allOf(this.heroes).potion || 0;
+  }
+  get brews() {
+    const G = allOf(this.heroes);
+    delete G.potion;
+    return G;
   }
   /** Puts the party where it comes in. `blessed` begins the fight with Bless, and `casts` gives everybody that many more of each spell. */
   enter({ party, blessed = 0, casts = 0 }) {
@@ -796,8 +798,10 @@ export class Fight {
   }
   /** A saved fight, as it was. */
   static from(o) {
-    const F = Object.assign(Object.create(Fight.prototype), structuredClone(o), { events: [] });
-    F.brews ||= {};
+    const { potions, brews, ...rest } = o,
+      F = Object.assign(Object.create(Fight.prototype), structuredClone(rest), { events: [] });
+    // Before version 4.143.0 nobody had bottles of their own.
+    F.hand(potions, brews);
     // Before version 4.15.0 nobody could defend themselves.
     for (const u of F.units) if (u.side === 'hero' && !u.bar.includes('defend')) u.bar.push('defend');
     return F;
@@ -1139,9 +1143,9 @@ export class Fight {
           Math.abs(this.h[y][X] - this.h[y][x]) <= 8))
     );
   }
-  /** The kinds of potion that the party has besides those that only heal. */
-  get carried() {
-    return Object.keys(BREWS).filter(k => this.brews[k] > 0);
+  /** The kinds of potion that somebody carries besides those that only heal. */
+  carried(u) {
+    return Object.keys(BREWS).filter(k => has(u, k));
   }
   // ---- record of what happened ----
   emit(e, o = {}) {
@@ -1151,8 +1155,6 @@ export class Fight {
     return {
       surf: structuredClone(this.surf),
       doom: this.doom && this.doom.tiles,
-      potions: this.potions,
-      brews: { ...this.brews },
       props: { ...this.props },
       seal: this.seal,
       round: this.round,
@@ -1205,7 +1207,6 @@ export class Fight {
       u.aided && 'Aided',
       u.mighty && 'Great Strength',
       u.cooled && 'Resists fire',
-      u.oiled && 'Burning weapon',
       u.proof && 'Antidote',
       u.hammer && 'Hammer',
       u.images && 'Mirror Image',
@@ -1398,9 +1399,9 @@ export class Fight {
                 ? 'Used up'
                 : shotsOf(u, ab) === 0
                   ? `No ${weaponIn(u, ab).ammo} left`
-                  : ab === 'potion' && !this.potions
-                    ? 'No potions'
-                    : A?.brew && !this.brews[ab]
+                  : ab === 'potion' && !has(u, ab)
+                    ? 'Carries no potions'
+                    : A?.brew && !has(u, ab)
                       ? 'None left'
                       : u.cd?.[ab]
                         ? `Ready in ${u.cd[ab]} round${u.cd[ab] > 1 ? 's' : ''}`
@@ -1644,6 +1645,26 @@ export class Fight {
             );
         }
         if (!F.hits.length) return no('No enemies there');
+      } else if (ab === 'flameoil') {
+        // A barrel that it breaks on goes up, and that is all that matters there.
+        const cask = this.props[[x, y]] === 'barrel',
+          [n, s] = cask ? [3, 6] : A.fire,
+          [m, q] = A.splash,
+          aim = t && !t.down ? this.aim(u, t) : null;
+        F.tiles = this.area(c, cask ? 1.5 : A.rad);
+        if (aim) {
+          F.hits.push({ id: t.id, p: aim.p, lo: n, hi: n * s, ally: t.side === u.side });
+          F.notes = aim.notes;
+        }
+        for (const p of F.tiles) {
+          const o = this.at(...p);
+          if (o && o !== t && !o.down)
+            F.hits.push(
+              cask
+                ? { id: o.id, p: 100 - this.save(o, null, 'breath'), lo: n, hi: n * s, avg: 10, ally: o.side === u.side }
+                : { id: o.id, p: 100, lo: m, hi: m * q, ally: o.side === u.side },
+            );
+        }
       } else if (A.only) {
         F.tiles = this.area(c, A.rad);
         let s = '';
@@ -1771,7 +1792,6 @@ export class Fight {
       'stone',
       'mighty',
       'cooled',
-      'oiled',
       'proof',
     ])
       t[k] = 0;
@@ -2018,8 +2038,6 @@ export class Fight {
       if (!t.dead) this.hurt(t, this.roll(1, 6), 'fire');
       this.ignite([[t.x, t.y]]);
     }
-    // The oil only burns what it hits, and not the floor. On a weapon that burns already it does nothing.
-    if (a.oiled && !a.fire && !t.dead && (melee ? ab !== 'smite' : W && W === armed(a.arms.lead))) this.hurt(t, this.roll(1, 4), 'fire');
     if (ab === 'ember') {
       this.ignite([[t.x, t.y]]);
     }
@@ -2291,6 +2309,48 @@ export class Fight {
     }
     return L.sort((a, b) => b.s - a.s).map(q => ({ ...q, path: R.path(q.x, q.y) }));
   }
+  /** The chance to hit somebody with a thrown flask. It takes a sure hand and no skill with weapons, and armour hardly helps against fire. */
+  aim(u, t) {
+    const N = [],
+      add = (n, s) => {
+        if (n) N.push([s, n]);
+        return n;
+      };
+    if (this.helpless(t)) return { p: 100, notes: [['Helpless', 0]] };
+    const p =
+      60 +
+      add(5 * Math.trunc(((u.dex ?? 10) - 10) / 2), 'Dexterity') +
+      add(isA(u, 'thief', 'ranger', 'mage') ? 10 : 0, 'Sure hand') +
+      add(t.ac <= 4 ? -5 : 0, 'Heavy armour') +
+      add(t.prone || t.stuck ? 20 : 0, t.prone ? 'Knocked down' : 'Stuck') +
+      add(u.blessed ? 10 : 0, 'Blessed') +
+      add(u.weak ? -10 : 0, 'Weakened');
+    return { p: Math.max(5, Math.min(95, p)), notes: N.sort((a, b) => Math.abs(b[1]) - Math.abs(a[1])) };
+  }
+  /** Throws burning oil. A miss breaks on one of the squares around, and burns whoever is there. */
+  toss(u, x, y) {
+    const { fire, splash, rad } = BREWS.flameoil,
+      q = this.at(x, y),
+      p = q && !q.down ? this.aim(u, q).p : 100,
+      die = p < 100 ? this.d20() : 20,
+      need = needOf(p),
+      hit = p === 100 || die >= need;
+    let to = [x, y];
+    if (!hit) {
+      const L = N8.map(([a, b]) => [x + a, y + b]).filter(([a, b]) => inside(a, b) && !tallAt(this.props[[a, b]]));
+      to = L[this.int(L.length)] || to;
+    }
+    this.emit('shot', { u: u.id, to, hit: 1, kind: 'flask', roll: p < 100 ? { n: die, need } : null });
+    if (!hit) this.emit('txt', { t: q.id, s: 'Miss', c: 'dim' });
+    this.emit('flare', { tiles: [to] });
+    const near = this.area({ x: to[0], y: to[1] }, rad)
+        .map(s => this.at(...s))
+        .filter(o => o && !o.down && !o.dead),
+      at = this.at(...to);
+    if (at && !at.down) this.hurt(at, this.roll(...fire), 'fire');
+    for (const o of near) if (o !== at && !o.down && !o.dead) this.hurt(o, this.roll(...splash), 'fire');
+    this.ignite([to]);
+  }
   /** A spell that is thrown at a square, or at `t`, by either side. `tiles` are the squares that it covers. */
   hurl(u, ab, x, y, tiles, t) {
     const A = ABIL[ab];
@@ -2345,7 +2405,7 @@ export class Fight {
     if (A.cd && !(Feats.endless(u) && armed(ab))) u.cd[ab] = A.cd;
     if (!A.free) u.acted = true;
     const own = !!armed(ab);
-    if (A.brew && !--this.brews[ab]) delete this.brews[ab];
+    if (A.brew || ab === 'potion') put(u, ab, -1);
     if (!own && !byMind(ab) && !QUIET.includes(ab) && !Feats.FEATS[ab]) u.hidden = 0;
     if (own || ['dagger', 'pin', 'smite', 'spark', 'rime', 'dazzle', 'orb'].includes(ab)) {
       this.strike(u, t, ab);
@@ -2415,7 +2475,6 @@ export class Fight {
       say(u, 'Hidden');
     } else if (ab === 'lay') this.mend(t, this.roll(...cureOf(ab, 0, u.pray, u.tal)), 'lay', u, 'lay');
     else if (ab === 'cure' || ab === 'serious' || ab === 'potion') {
-      if (ab === 'potion') this.potions--;
       const n = ab === 'potion' ? this.roll(...POTION_HEALS) : this.roll(...cureOf(ab, u.plus, u.pray, u.tal));
       this.mend(t, n, ab === 'potion' ? '' : ab, u);
       if (ab !== 'potion' && this.knows(u, 'circle'))
@@ -2434,9 +2493,7 @@ export class Fight {
       this.emit('aura', { u: u.id, t: t.id, c: 'ffb060', fx: 'protect', s: 'glass' });
       say(t, 'Resists fire');
     } else if (ab === 'flameoil') {
-      t.oiled = 1;
-      this.emit('aura', { u: u.id, t: t.id, c: 'ff9a3c', fx: 'protect', s: 'glass' });
-      say(t, 'Burning weapon');
+      this.toss(u, x, y);
     } else if (ab === 'antidote') {
       t.proof = 1;
       t.chill = t.venom = t.weak = 0;

@@ -37,6 +37,7 @@ import { stone, dither, glow } from './street.js';
 import { SFX } from './sound.js';
 import { ring } from './focus.js';
 import { BREWS } from './brews.js';
+import { GOODS, goodsIn, has } from './goods.js';
 import * as Shop from './market.js';
 
 export const LEFT = { x: 6, w: 230 };
@@ -48,7 +49,7 @@ const RIGHT = { x: 242, y: 32, w: 232, h: 193 },
   BAG_Y = 171,
   RED = '#ff9a7a';
 
-/** Whose doll is shown, what is marked — { spot }, { pack } or { good } — and whether the box asks who should get it. */
+/** Whose doll is shown, what is marked — { spot }, { pack }, { own } or { good } — and whether the box asks who should get it. `own` is a kind of potion or camping gear in the bag, `good` is for sale, and `giving` can be how many. */
 export const held = { who: null, sel: null, giving: false, page: 0 };
 export function mark(sel) {
   held.sel = sel;
@@ -123,7 +124,7 @@ const shadeOf = it => (it.k ? shade(it.plus) : shade(numberOf(it), it));
 const plusOf = it => (it.k ? it.plus : numberOf(it));
 
 /** One picture in its frame. `n` is how large it is, `no` marks what this person cannot use, and `faint` shows what belongs in an empty place. */
-export function cell(x, y, n, pic, { plus = 0, tone = [], on, hot, no, faint, fits } = {}) {
+export function cell(x, y, n, pic, { plus = 0, many = 0, tone = [], on, hot, no, faint, fits } = {}) {
   const [edge, back] = tone,
     size = n > 40 ? 2 : 1,
     d = (n - 16 * size) >> 1;
@@ -136,6 +137,7 @@ export function cell(x, y, n, pic, { plus = 0, tone = [], on, hot, no, faint, fi
   icon(pic, x + d, y + d, size);
   g.globalAlpha = 1;
   if (plus) right(x + n - 1, y + n - 9, '+' + plus, '#ffffff');
+  if (many) right(x + n - 1, y + n - 9, many, '#ffffff');
   if (no) {
     rect(x + 2, y + 2, 5, 5, '#08060c');
     rect(x + 3, y + 3, 3, 3, '#e05040');
@@ -206,6 +208,11 @@ function putOn(G, m, i) {
     L = SPOTS.filter(o => o.place === Shop.placeFor(it));
   mark({ spot: (L.find(o => at(w, o).id === it) || L[0]).i });
 }
+/** The potions, the flasks and the camping gear in somebody's bag, by kind. In a fight these are what is left now. */
+export function stacksOf(S, m) {
+  const u = S.stage === 'fight' && S.fight?.units?.find(q => q.side === 'hero' && q.kind === m.id);
+  return u ? { ...goodsIn(u.goods), ...(has(m, 'camp') && { camp: has(m, 'camp') }) } : goodsIn(m.goods);
+}
 /** The last click in a bag: whose, on which thing, and when. */
 let tapped = null;
 const DOUBLE = 500;
@@ -224,6 +231,9 @@ export function drawDoll(G, m) {
     tip = ui.tip,
     sel = held.sel,
     pack = Shop.packOf(m),
+    goods = stacksOf(S, m),
+    // Gear comes first, so that a thing and its place in the bag have the same number.
+    bag = [...pack, ...GOODS.filter(k => goods[k]).map(own => ({ own }))],
     now = tip?.spot ?? (sel && sel.spot);
   panel(x, y, w, h, '#a88654', '#17121f');
   g.drawImage(alcove(HUE[m.cls.split('+')[0]]), 0, 0);
@@ -262,9 +272,9 @@ export function drawDoll(G, m) {
       { place: o.place, spot: o.i },
     );
   }
-  const pages = Math.max(1, Math.ceil(pack.length / ROOM)),
+  const pages = Math.max(1, Math.ceil(bag.length / ROOM)),
     pg = Math.min(held.page, pages - 1);
-  text(x + 6, 161, pack.length ? `Bag (${pack.length})` : 'Bag: empty', GOLD);
+  text(x + 6, 161, bag.length ? `Bag (${bag.length})` : 'Bag: empty', GOLD);
   // They belong to nobody in particular, so they are named beside every bag.
   if (Shop.partsOf(S).length) (pages > 1 ? mid : right)(pages > 1 ? x + 98 : x + w - 6, 161, `Trap parts: ${Shop.partsWorth(S)} gold`, DIM);
   if (pages > 1) {
@@ -277,12 +287,27 @@ export function drawDoll(G, m) {
   }
   for (let j = 0; j < ROOM; j++) {
     const i = pg * ROOM + j,
-      it = pack[i],
+      it = bag[i],
       X = x + 5 + (j % COLS) * 22.4,
       Y = BAG_Y + Math.floor(j / COLS) * 25,
       cx = Math.round(X);
     if (it === undefined) {
       cell(cx, Y, CELL, null);
+      continue;
+    }
+    if (it.own) {
+      cell(cx, Y, CELL, it.own, { many: goods[it.own], on: sel?.own === it.own, hot: tip?.own === it.own });
+      button(
+        cx,
+        Y,
+        CELL,
+        CELL,
+        () => {
+          SFX.tick();
+          mark({ own: it.own });
+        },
+        { own: it.own },
+      );
       continue;
     }
     const no = Shop.whyWear(it, m);
@@ -333,20 +358,36 @@ const wordsOf = (it, m) => {
   if (!rolled) return `${WEAPONS[arm].n}. ${d}`;
   return [WEAPONS[arm].d, power, m && isA(m, 'mage') && `Spells are ${5 * hit}% harder to resist.`].filter(Boolean).join(' ');
 };
+/** How many of a kind somebody carries, and the whole party. */
+const carriedBy = (S, m, k) => {
+  const all = S.party.reduce((n, q) => n + has(q, k), 0),
+    n = has(m, k);
+  return `${m.name} carries ${n || 'none'}${all > n ? `, and the party has ${all}` : ''}.`;
+};
 /** Everything the box says about a thing: its name, what it does, a note, and the numbers that it changes. */
 function explain(S, m, q) {
+  if (q.own) {
+    const n = stacksOf(S, m)[q.own];
+    if (!n) return null;
+    const e = explain(S, m, { good: q.own });
+    return {
+      ...e,
+      n: n > 1 ? `${e.n} (${n})` : e.n,
+      note: q.own === 'camp' ? '"Set up camp" is in the halls.' : `In a fight, only ${m.name} can use ${n > 1 ? 'these' : 'this'}.`,
+    };
+  }
   if (q.good === 'potion')
     return {
       n: 'Healing Potion',
       d: 'Heals 8 to 14 hit points, and gets the fallen up. It also works on a neighbour.',
-      note: `The party has ${S.potions}.`,
+      note: carriedBy(S, m, 'potion'),
     };
-  if (BREWS[q.good]) return { n: BREWS[q.good].n, d: BREWS[q.good].says, note: `The party has ${S.brews?.[q.good] || 0}.` };
+  if (BREWS[q.good]) return { n: BREWS[q.good].n, d: BREWS[q.good].says, note: carriedBy(S, m, q.good) };
   if (q.good === 'camp')
     return {
       n: 'Camping gear',
       d: 'One rest, anywhere in the halls. It heals everybody and brings back all spells.',
-      note: S.camps ? `The party has ${S.camps}. "Set up camp" is in the halls.` : 'It costs more with every new level reached.',
+      note: S.camps ? `${carriedBy(S, m, 'camp')} "Set up camp" is in the halls.` : 'It costs more with every new level reached.',
     };
   if (q.spot === undefined) {
     const it = q.good === undefined ? Shop.packOf(m)[q.pack] : goodOf(q.good);
@@ -433,7 +474,7 @@ function acts(G, m, q, e, shop) {
       else
         L.push([
           S.gold < c ? `Needs ${c} gold` : `Buy: ${c} gold`,
-          do_(k === 'camp' ? Shop.buyCamp : k === 'potion' ? Shop.buyPotion : s => Shop.buyBrew(s, k), SFX.coins),
+          do_(s => (k === 'camp' ? Shop.buyCamp(s, m.id) : k === 'potion' ? Shop.buyPotion(s, m.id) : Shop.buyBrew(s, m.id, k)), SFX.coins),
           S.gold >= c,
         ]);
       return L;
@@ -454,6 +495,29 @@ function acts(G, m, q, e, shop) {
       do_(s => (e.it.k ? Shop.buyWeapon(s, m.id, k) : Shop.buy(s, k, m.id)), SFX.coins, last(m.id)),
       S.gold >= c,
     ]);
+    return L;
+  }
+  if (q.own) {
+    const n = has(m, q.own),
+      give = (s, many) => [
+        s,
+        () => {
+          SFX.tick();
+          held.giving = many;
+        },
+        true,
+      ];
+    if (S.party.length > 1) L.push(give(n > 1 ? 'Give one' : 'Give to...', 1), ...(n > 1 ? [give(`Give all ${n}`, n)] : []));
+    if (shop === 'shop')
+      L.push([
+        `Sell: ${Shop.goodWorth(q.own)} gold`,
+        do_(
+          s => Shop.sellGood(s, m.id, q.own),
+          SFX.coins,
+          () => has(Shop.member(G.S, m.id), q.own) || none(),
+        ),
+        true,
+      ]);
     return L;
   }
   if (q.pack !== undefined) {
@@ -486,6 +550,8 @@ function acts(G, m, q, e, shop) {
 }
 /** The box at the lower left. `idle` is what it says while nothing is marked or pointed at, and `ask` are the buttons under a question in `over`. Returns what the key does, or null. */
 export function drawBox(G, m, { shop = null, idle, over = null, ask = null, top = BOX.y } = {}) {
+  // The last one of a stack may have been used or handed on.
+  if (held.sel?.own && !stacksOf(G.S, m)[held.sel.own]) mark(null);
   const S = G.S,
     { x, w } = LEFT,
     // With the keys, the ring goes past everything else on its way to the buttons of what is marked, and they have to stay.
@@ -496,10 +562,12 @@ export function drawBox(G, m, { shop = null, idle, over = null, ask = null, top 
         ? { spot: tip.spot }
         : tip?.pack !== undefined
           ? { pack: tip.pack }
-          : tip?.good !== undefined
-            ? { good: tip.good }
-            : null,
-    same = pointed && held.sel && ['spot', 'pack', 'good'].every(k => pointed[k] === held.sel[k]),
+          : tip?.own !== undefined
+            ? { own: tip.own }
+            : tip?.good !== undefined
+              ? { good: tip.good }
+              : null,
+    same = pointed && held.sel && ['spot', 'pack', 'own', 'good'].every(k => pointed[k] === held.sel[k]),
     q = held.giving ? held.sel : pointed || held.sel,
     e = over || (tip?.number && aboutNumber(m, tip.number)) || (q && explain(S, m, q)) || idle;
   panel(x, top, w, BOX.y + BOX.h - top, '#a88654', '#17121f');
@@ -517,20 +585,25 @@ export function drawBox(G, m, { shop = null, idle, over = null, ask = null, top 
   });
   if (held.giving && marked) {
     const to = S.party.find(q => q.id === ui.tip?.give),
-      why = to && Shop.whyWear(e.it, to);
+      own = held.sel.own,
+      why = to && !own && Shop.whyWear(e.it, to);
     text(
       x + 6,
       194,
       !to
-        ? 'Who should get it?'
-        : short(why ? `${to.name} can only carry it for others.` : `${to.name} can use it. Has now: ${wornBy(to, e.it)}.`, w - 12),
+        ? own && held.giving > 1
+          ? `Who should get all ${held.giving}?`
+          : 'Who should get it?'
+        : own
+          ? carriedBy(S, to, own)
+          : short(why ? `${to.name} can only carry it for others.` : `${to.name} can use it. Has now: ${wornBy(to, e.it)}.`, w - 12),
       why ? RED : '#ffe9a0',
     );
     const P = S.party.filter(q => q !== m),
       n = (w - 8) / (P.length + 1);
     P.forEach((q, i) => {
       const b = { x: Math.round(x + 4 + i * n), y: 204, w: Math.floor(n) - 3, h: 19 },
-        no = Shop.whyWear(e.it, q),
+        no = !own && Shop.whyWear(e.it, q),
         hot = inBox(b);
       panel(b.x, b.y, b.w, b.h, hot ? GOLD : '#a88654', hot ? '#7a3040' : '#5a2430');
       bust(q, b.x + 2, b.y + 2, 15);
@@ -541,9 +614,11 @@ export function drawBox(G, m, { shop = null, idle, over = null, ask = null, top 
         b.w,
         b.h,
         () => {
-          if (!G.act(s => Shop.handOver(s, m.id, held.sel.pack, q.id))) return;
+          const n = held.giving;
+          if (!G.act(s => (own ? Shop.giveGood(s, m.id, own, q.id, n) : Shop.handOver(s, m.id, held.sel.pack, q.id)))) return;
           SFX.heal();
-          mark(null);
+          // While there are more of them, the question stays, so that they can be handed round one by one.
+          if (!own || !has(Shop.member(G.S, m.id), own)) mark(null);
         },
         { give: q.id },
       );

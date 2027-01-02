@@ -67,7 +67,7 @@ export function verdictOf(S, hpOf = m => m.hp) {
 /** Everything that somebody has, with what they shoot or throw at the end. A cantrip has no numbers. */
 export function listOf(m) {
   const Q = stockOf(m);
-  return [...knownOf(m), ...(Q ? [{ k: 'ammo', n: Q.n, left: Q.left, s: upper(Q.ammo) }] : [])];
+  return [...knownOf(m), ...(Q ? [{ k: 'ammo', n: Q.n, left: Q.left, thrown: Q.thrown, s: upper(Q.ammo) }] : [])];
 }
 function drawOne(G, m, i, on) {
   const x = 8 + (i % 2) * (WIDTH + 2),
@@ -105,7 +105,9 @@ function pointed(S) {
   if (q.k !== 'ammo') return aboutKnown(m, q);
   return {
     n: `${q.s} of ${m.name}`,
-    d: 'What is shot or thrown in a fight. A rest brings all of it back.',
+    d: q.thrown
+      ? 'After a won fight, all of it is picked up again. If the party has to leave it behind, a night in town replaces it.'
+      : 'What is shot in a fight. Half of it is found again, and a rest brings back all of it.',
     note: `${q.left} of ${q.n} left`,
   };
 }
