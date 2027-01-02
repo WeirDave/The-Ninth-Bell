@@ -1115,21 +1115,6 @@ export const goneOf = S => {
   // One more cast of each for the next fight means that there are spells after all.
   return gone('sp') && !S.next?.casts ? 'spells' : gone('pr') ? 'prayers' : '';
 };
-/** How much is left of the spells ('sp') or the prayers ('pr') of the whole party, as { left, n }, with what the next fight adds. */
-export function reserveOf(S, kind) {
-  const L = S.party.flatMap(castsLeft).filter(q => ABIL[q.k][kind]),
-    more = kind === 'sp' ? S.next?.casts || 0 : 0;
-  return { left: L.reduce((a, q) => a + q.left + more, 0), n: L.reduce((a, q) => a + q.n, 0) };
-}
-/** How well the party is prepared for another fight: 'fresh', 'ready', 'low' or 'rest', when it should rest first. Wounds are another matter, because the inn heals nobody. */
-export function readyOf(S) {
-  const Q = [reserveOf(S, 'sp'), reserveOf(S, 'pr')].filter(q => q.n),
-    least = Math.min(1, ...Q.map(q => q.left / q.n)),
-    dry = S.party.some(m => stockOf(m)?.left === 0);
-  if (goneOf(S) || least <= 1 / 3 || dry) return 'rest';
-  if (least <= 2 / 3 || shortOf(S).length) return 'low';
-  return wearyOf(S).length || S.party.some(m => m.shot > 0) ? 'ready' : 'fresh';
-}
 /** Mages choose their spells and clerics their prayers when the party has rested, in a camp or at the inn, and at no other time. */
 export const choosersOf = S => S.party.filter(m => isA(m, 'mage', 'cleric'));
 /** How many more spells and prayers somebody could take. */

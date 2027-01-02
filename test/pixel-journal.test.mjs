@@ -427,8 +427,6 @@ test('nobody walks and nothing else happens behind the open journal', async () =
     ['a', 'KeyA'],
     ['Tab', 'Tab'],
     ['r', 'KeyR'],
-    ['c', 'KeyC'],
-    ['t', 'KeyT'],
     [' ', 'Space'],
   ]) {
     press(k, { code });

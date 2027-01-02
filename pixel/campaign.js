@@ -137,8 +137,8 @@ function party(G, supplies) {
       : undefined,
     quiet: tree.open,
     plain: rising(G.S) || (G.S.stage === 'reward' && G.S.rises?.length > 0),
-    shut: tree.open,
-    button: tree.open ? { n: 'Done', f: () => tree(false), start: !G.S.party.some(Saga.pointsOf) } : undefined,
+    page: tree.open ? 'talents' : undefined,
+    close: () => tree(false),
   });
 }
 

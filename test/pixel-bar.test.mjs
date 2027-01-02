@@ -1,7 +1,7 @@
 // The row at the bottom: who is shown larger, what a click on a portrait does, what can be used from there, and that nothing in it lies on anything else.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { begin, button, click, frame, key, named, playOn, rest, see, system } from './pixel-screen.mjs';
+import { begin, button, click, frame, key, named, playOn, rest, see, spy, system } from './pixel-screen.mjs';
 import { game } from './sim/games.mjs';
 import * as Saga from '../pixel/saga.js';
 system.touch = false;
@@ -10,7 +10,10 @@ const B = await begin(),
   { bigger, placeOf, WIDE } = await import('../pixel/bar.js'),
   { sheet } = await import('../pixel/character.js'),
   { mapShown } = await import('../pixel/walk.js'),
-  { tree } = await import('../pixel/screens.js');
+  { tree } = await import('../pixel/screens.js'),
+  { journal } = await import('../pixel/journal.js'),
+  { inPlace, openPlace } = await import('../pixel/town.js'),
+  Shop = await import('../pixel/market.js');
 const FOUR = ['fighter', 'thief', 'cleric', 'mage'],
   on = b => click(b.x + b.w / 2, b.y + b.h / 2),
   portrait = i => on(placeOf(i)),
@@ -65,6 +68,77 @@ test('somebody who has left is no longer shown', async () => {
   await key('c');
   assert.equal(sheet.id, S.party[0].id);
   await key('Escape');
+});
+test('every page leads to every other one, and its own button or key closes it where the party was', async () => {
+  const S = await playOn(game(1, FOUR, 100)),
+    shown = () =>
+      [sheet.id && !sheet.book && 'bag', sheet.id && sheet.book && 'spells', tree.open && 'talents', journal.open && 'journal'].filter(
+        Boolean,
+      ),
+    ways = { bag: ['c', '(C) Bag'], spells: ['b', '(B) Spells'], talents: ['t', '(T)alents'], journal: ['j', '(J)ournal'] };
+  for (const from of ['', 'shop', 'forge', 'inn'])
+    for (const a in ways)
+      for (const b in ways) {
+        openPlace(from || undefined);
+        await frame(2);
+        await on(named(ways[a][1]));
+        assert.deepEqual(shown(), [a], `${from}: ${a}`);
+        if (a !== b) await on(a === 'journal' ? named(ways[b][1].replace(/^\(\w\) /, '').replace(/[()]/g, '')) : named(ways[b][1]));
+        assert.deepEqual(shown(), [b], `${from}: ${a} to ${b}`);
+        // The journal has no row, and its cross closes it.
+        if (b === 'journal') await on(button(q => q.tipKey?.back));
+        else await on(named(ways[b][1]));
+        assert.deepEqual(shown(), [], `${from}: ${b} is closed`);
+        assert.equal(!!inPlace(), !!from);
+        await key(ways[a][0]);
+        await key(ways[b][0]);
+        assert.deepEqual(shown(), a === b ? [] : [b], `${from}: the keys for ${a} and ${b}`);
+        if (a !== b) await key(ways[b][0]);
+        assert.deepEqual(shown(), []);
+        assert.equal(!!inPlace(), !!from);
+      }
+  openPlace();
+  assert.equal(S.stage, 'town');
+});
+test('"Talents" flashes only once everything that comes first in a new game is done, and never while somebody speaks', async () => {
+  const S = game(1, FOUR, 100);
+  Object.assign(S, { deepest: 0, flags: {}, party: S.party });
+  for (const m of S.party) m.points = 1;
+  await playOn(S);
+  const q = B.S,
+    rest3 = q.party.splice(1),
+    flashes = async () => {
+      let seen = false;
+      for (let i = 0; i < 20; i++) {
+        spy.paint = (k, a, pen) => {
+          // The upper edge of the gold frame round that button.
+          if (k === 'fillRect' && a[0] === 419 && a[1] === 232 && a[2] === 57 && a[3] === 2 && /ffd860/i.test(pen.fillStyle)) seen = true;
+        };
+        await frame(1, 60);
+      }
+      spy.paint = null;
+      return seen;
+    };
+  q.recruits = [];
+  assert.equal(Shop.advice(q).place, 'odile');
+  assert.ok(!(await flashes()), 'before Odile');
+  q.flags.odile = 1;
+  assert.equal(Shop.advice(q).place, 'inn');
+  assert.ok(!(await flashes()), 'alone');
+  q.party.push(...rest3);
+  assert.equal(Shop.advice(q).place, 'shop');
+  assert.ok(!(await flashes()), 'before the lesson');
+  q.flags.drill = 1;
+  assert.equal(Shop.advice(q).place, 'talents');
+  assert.ok(await flashes(), 'now it is the next thing to do');
+  B.game.talk('odile');
+  assert.ok(!(await flashes()), 'in a conversation');
+  q.talk = null;
+  q.stage = 'town';
+  for (const m of q.party) m.points = 0;
+  await frame(2);
+  assert.ok(!(await flashes()), 'nothing to spend');
+  assert.equal(Shop.advice(q).place, 'gate');
 });
 test('on the page with the talents a portrait leads to the talents of that person', async () => {
   const S = await playOn(game(1, FOUR, 100));

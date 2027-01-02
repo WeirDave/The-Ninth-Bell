@@ -361,7 +361,7 @@ const KEYS = [
     [
       ['J', 'Journal'],
       ['C', 'Person'],
-      ['B', 'Spells left'],
+      ['B', 'Spells'],
       ['T', 'Talents'],
       ['Home', 'Menu'],
       ['Esc', 'Back'],
