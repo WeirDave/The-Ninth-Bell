@@ -79,8 +79,6 @@ jobs:
     outputs:
       released: ${{ steps.main.outputs.pushed }}
       version: ${{ steps.stamp.outputs.version }}
-    env:
-      VERSION: ${{ steps.stamp.outputs.version }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -100,6 +98,8 @@ jobs:
         run: |
           node build/release.mjs stamp > "$RUNNER_TEMP/stamp.txt"
           echo "version=$(sed -n 1p "$RUNNER_TEMP/stamp.txt")" >> "$GITHUB_OUTPUT"
+          # For the steps after this one.
+          echo "VERSION=$(sed -n 1p "$RUNNER_TEMP/stamp.txt")" >> "$GITHUB_ENV"
           echo "title=$(sed -n 2p "$RUNNER_TEMP/stamp.txt")" >> "$GITHUB_OUTPUT"
           npm run build
 
