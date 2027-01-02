@@ -5,6 +5,7 @@ import { Fight, needOf, ABIL, about, basicOf, aboutBarrel, nameOf, rangeOf, shot
 import * as Saga from './saga.js';
 import * as Past from './past.js';
 import * as Journey from './journey.js';
+import { newSeed } from './chance.js';
 import { PIXEL, backupName, holdOn, outcome, pack, save, unpack } from './keep.js';
 import { rescue, rescued, closeRescue, watcher } from './rescue.js';
 import { startFresh } from './fresh.js';
@@ -1470,7 +1471,7 @@ const game = {
     if (!title || visit) return 'Not now.';
     if (!this.choose(n)) return 'The game chosen now could not be saved, so it stays.';
     const was = S,
-      q = Journey.arrive(r, same ? structuredClone(S) : null, (Math.random() * 1e9) | 0);
+      q = Journey.arrive(r, same ? structuredClone(S) : null, newSeed());
     if (!q) return 'This party cannot be read.';
     setAside();
     otherGame();
@@ -1539,7 +1540,7 @@ const game = {
     }
     title = false;
     otherGame();
-    S = Saga.newGame((Math.random() * 1e9) | 0, hero, grim, opt.past ? Past.bequest(readBook()) : null, {
+    S = Saga.newGame(newSeed(), hero, grim, opt.past ? Past.bequest(readBook()) : null, {
       extra,
       seen: Past.met(readBook()),
     });

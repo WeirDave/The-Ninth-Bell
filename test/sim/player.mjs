@@ -2,11 +2,12 @@
 // Usage: node test/sim/player.mjs [seed] [steps]. Everything it did last is printed with each finding.
 import { begin, button, click, frame, key, rest, words, playOn } from '../pixel-screen.mjs';
 import { game, rnd, settle } from './games.mjs';
+import { seeded } from '../seeded.mjs';
 
 const seed = Number(process.argv[2] || 1),
   STEPS = Number(process.argv[3] || 1500),
   r = rnd(seed);
-Math.random = r;
+seeded(r);
 const B = await begin(),
   D = await import('../../pixel/draw.js'),
   { before } = await import('../../pixel/visit.js'),
