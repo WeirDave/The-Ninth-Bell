@@ -867,7 +867,7 @@ If you change your mind, "Move" (`W`) puts the choice away, and clicking a portr
 
 Pell sells eight kinds. **Everybody carries their own.** They lie in the bag of whoever bought or found them, in stacks with a number, and in a fight you can only use what you carry yourself. You can drink one or give it to somebody on the next square to drink. Either way it takes the action. So hand them round before you go down: click a stack in the bag, then "Give one".
 
-Whoever leads the party starts with the first two, and also gets what people give you as a present. After a fight, or from a chest, a line tells you whose bag the potions went into.
+Your own character starts with two healing potions. Presents go to whoever leads the party. After a fight, or from a chest, a line tells you whose bag the potions went into.
 
 | Potion | Gold | What it does |
 |---|---|---|
