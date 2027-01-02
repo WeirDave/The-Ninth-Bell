@@ -1,5 +1,5 @@
 // Hiring people at the Eighth Bell, the inn of Vessen. Who comes, their dice, the fees, the refund and what people say about themselves are the pixel version's.
-import { crowd, feeOf } from '../pixel/party.js';
+import { PAIR_SAYS, crowd, feeOf } from '../pixel/party.js';
 import { feeFrom } from '../pixel/standing.js';
 import { isA, isPair, partsOf } from '../pixel/classes.js';
 import { MOST } from '../pixel/market.js';
@@ -241,7 +241,7 @@ function stranger({ cls, race, ab }, level, taken, lines, maxHP, px) {
   }
   for (const E of [ch.equip, ch.alt]) for (const s in E) if (E[s] && !canUse(ch, E[s])) delete E[s];
   ch.hired = 1;
-  const says = [...partsOf(cls).flatMap(c => LINES.hire.cls[c]), ...LINES.hire.race[race]].filter(s => !lines.includes(s));
+  const says = [...(PAIR_SAYS[cls]?.map(s => `"${s}"`) || LINES.hire.cls[cls]), ...LINES.hire.race[race]].filter(s => !lines.includes(s));
   return { id: 'r' + Math.floor(rnd.f(1e9)).toString(36), ch, lv: Math.max(1, level - (rnd.chance(0.3) ? 1 : 0)), line: rnd.pick(says) };
 }
 

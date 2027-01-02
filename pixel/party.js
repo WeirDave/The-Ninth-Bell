@@ -577,6 +577,57 @@ const SAYS = {
   ],
 };
 
+/** Somebody of two classes speaks for both at once: half of a pair would say things that are not true of the other half. */
+export const PAIR_SAYS = {
+  'fighter+mage': [
+    "I've got a sword in one hand and a fire in the other. Pick one.",
+    'The college wanted scholars. The army wanted soldiers. I left both.',
+    "I stand in front, but I'm wearing a robe. Don't dawdle behind me.",
+    'I burn them first. Whatever is left gets the sword.',
+  ],
+  'fighter+thief': [
+    "I'll hold the door, or I'll go round behind them. You choose.",
+    "I don't fight fair, and I've never lost to anybody who does.",
+    'I was a soldier by day. At night I was worse.',
+    "My last fair fight was years ago. I didn't care for it.",
+  ],
+  'fighter+cleric': [
+    "I'll stand in front of you, and I'll patch you up afterwards.",
+    'I pray first. Then I hit them with a mace.',
+    'The dead are afraid of my prayers. The mace is for the rest.',
+    "I've buried soldiers, and I've been one. Burying is harder.",
+  ],
+  'cleric+mage': [
+    'I learned to pray, and then I learned to burn things. Both help.',
+    "I can heal you and throw fire. I can't do it with somebody on me.",
+    'The chapel has one half of the answer, and the college the other.',
+    "That bell is a prayer or a spell. I'd know which if I got closer.",
+  ],
+  'cleric+thief': [
+    "I bury the dead at night. You'd be surprised what I find.",
+    "I'll close your wounds, and I can open most doors.",
+    "I pray for the people I rob. It's the least I can do.",
+    "You won't see me until you're hurt. Then I'll be right there.",
+  ],
+  'thief+mage': [
+    "If you can't find me, good. Neither can they.",
+    'Locks, pockets, fireballs. I like things that open suddenly.',
+    "I stole my first spellbook. It was the best thing I've ever taken.",
+    "I've got a robe and no armour, so I make sure nobody sees me.",
+  ],
+  'ranger+mage': [
+    "I hunt by moonlight, and I don't always need an arrow.",
+    'The woods taught me to shoot, and an old owl taught me the rest.',
+    "I'll mark one for you. If you miss it, I'll burn it.",
+    "There's magic in the forest too. It has better manners.",
+  ],
+  'ranger+cleric': [
+    "I'll find them, you hit them, and I'll heal whoever is left.",
+    'My chapel has no roof. It has trees, and nobody steals the candles.',
+    'I track the dead so that I can lay them to rest.',
+    "I've set the legs of wolves. Yours will be easier.",
+  ],
+};
 /** How much a score moves the number that is needed on the die in a check: one for every two points above or below the average of 10. */
 export const checkMod = score => Math.trunc((score - 10) / 2);
 const mod = x => (x >= 18 ? 3 : x === 17 ? 2 : x >= 15 ? 1 : x >= 8 ? 0 : x >= 6 ? -1 : -2);
@@ -1176,7 +1227,7 @@ export function recruits(r, { party = [], depth = 0, n = 6 } = {}) {
     const all = [...party, ...out],
       same = all.filter(m => m.cls === cls);
     const looks = LOOKS[cls].map((_, i) => i).filter(i => !same.some(m => m.look === i));
-    const says = partsOf(cls).flatMap(c => SAYS[c]),
+    const says = PAIR_SAYS[cls] || SAYS[cls],
       lines = says.filter(l => !out.some(m => m.line === l)),
       old = all.map(m => m.id);
     let id = 'r' + Math.floor(r() * 1e9).toString(36);

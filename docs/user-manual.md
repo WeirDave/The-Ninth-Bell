@@ -1386,6 +1386,10 @@ One person can do two jobs. You get the skills of both, the better chance to hit
 
 I'd leave this for your second game. It's fun, but it's twice as much to think about.
 
+Every pair has clothes of its own that no single class wears, so you can tell a Thief/Mage from a thief or a mage at a glance.
+
+**Why these eight?** They come from the classic rules. Seven are in the second edition, and the Ranger/Mage is from the first edition's Unearthed Arcana. Only humans can be paladins, and humans can't be multi-class, so there's no pair with a paladin. No people in those rules can be a Fighter/Ranger or a Ranger/Thief.
+
 | Classes | Role | Races | In short |
 | --- | --- | --- | --- |
 | **Fighter/Mage** | Sword and spell | Elf, Half-elf, Gnome | A fighter in a robe. Strikes hard, stands in front, and knows a few spells. |

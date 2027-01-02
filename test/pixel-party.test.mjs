@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { rng, KIT, PRAYERBOOK } from '../pixel/rules.js';
 import { LOOKS } from '../pixel/art-people.js';
+import { isBody } from '../pixel/figures.js';
 import * as P from '../pixel/party.js';
 import { SPELLBOOK, openTo } from '../pixel/rules.js';
 import { TREE } from '../pixel/talents.js';
@@ -242,6 +243,41 @@ test('no two looks of a class are alike, and their colours are colours', () => {
     assert.equal(new Set(LOOKS[cls].map(l => l.spr + JSON.stringify(l.pal))).size, LOOKS[cls].length);
     for (const l of LOOKS[cls]) for (const c of Object.values(l.pal)) assert.match(c, /^[0-9a-f]{6}$/);
   }
+});
+
+test('nobody of two classes wears what a single class or another pair wears', () => {
+  const by = {};
+  for (const cls in LOOKS) for (const { spr } of LOOKS[cls]) (by[spr] ||= new Set()).add(cls);
+  for (const spr in by) assert.equal(by[spr].size, 1, `${spr}: ${[...by[spr]]}`);
+  for (const c of PAIRS) {
+    const own = new Set(LOOKS[c].map(l => l.spr));
+    assert.equal(own.size, 2, c);
+    for (const spr of own) assert.ok(isBody(spr), spr);
+  }
+});
+
+// Seven are in the second edition's table of multi-class combinations. Ranger/Mage is from the first edition's Unearthed Arcana.
+test('the pairs are those of the classic rules: no paladins, and never two warriors', () => {
+  const warriors = ['fighter', 'paladin', 'ranger'];
+  for (const c of PAIRS) {
+    assert.ok(!partsOf(c).includes('paladin'), c);
+    assert.ok(partsOf(c).filter(h => warriors.includes(h)).length < 2, c);
+  }
+});
+
+test('somebody of two classes for hire speaks for both of them', () => {
+  assert.deepEqual(Object.keys(P.PAIR_SAYS).sort(), [...PAIRS].sort());
+  const all = Object.values(P.PAIR_SAYS).flat();
+  assert.equal(new Set(all).size, all.length);
+  for (const l of all) assert.ok(l.length <= 68, l);
+  let met = 0;
+  for (let s = 0; s < 300; s++)
+    for (const m of P.recruits(rng(s)))
+      if (isPair(m.cls)) {
+        met++;
+        assert.ok(P.PAIR_SAYS[m.cls].includes(m.line), `${m.cls}: ${m.line}`);
+      }
+  assert.ok(met > 20);
 });
 
 test('each people has its own pairs of classes, and humans have none', () => {

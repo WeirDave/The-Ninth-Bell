@@ -1,5 +1,4 @@
 // How each class dresses and how each race is built, for characters who have not chosen otherwise.
-import { partsOf } from '../pixel/classes.js';
 import { wears } from '../pixel/party.js';
 
 /** The cloth, cloak, trim and shield colours of each class. `cloak: null` means that the class wears none until one is bought. */
@@ -11,11 +10,30 @@ export const DRESS = {
   thief: { cloth: '#26262a', cloak: '#0f1014', trim: '#55565c', shield: '#1d1d20' },
   mage: { cloth: '#24375f', cloak: '#17233e', trim: '#77704f', shield: '#24375f' },
 };
-/** With two classes, the clothes are those of the half whose armour is worn, and the cloak and the trimming those of the other. */
+/** The clothes of each pair, so that no two of them look alike, and none looks like half of itself. */
+const PAIR_DRESS = {
+  'fighter+mage': { cloth: '#5a2a24', cloak: '#26262a', trim: '#a5853f' },
+  'fighter+thief': { cloth: '#4a4238', cloak: null, trim: '#a5853f' },
+  'fighter+cleric': { cloth: '#24375f', cloak: null, trim: '#a5853f', shield: '#24375f' },
+  'cleric+mage': { cloth: '#b3aa98', cloak: '#3a2f52', trim: '#a5853f' },
+  'cleric+thief': { cloth: '#26262a', cloak: '#4a4238', trim: '#a5853f' },
+  'thief+mage': { cloth: '#3a2f52', cloak: '#0f1014', trim: '#8a8c94' },
+  'ranger+mage': { cloth: '#3e4a3a', cloak: '#17233e', trim: '#8a8c94' },
+  'ranger+cleric': { cloth: '#3e4a3a', cloak: '#4a4238', trim: '#a5853f', shield: '#3e4a3a' },
+};
+/** What each pair has on its head while it wears nothing that was found or bought: `bare` leaves the pointed hat of a mage away. Only a Cleric/Mage keeps that hat. */
+export const GUISE = {
+  'fighter+mage': { bare: 1, circlet: 1 },
+  'fighter+thief': { kerchief: '#5a2a24' },
+  'cleric+thief': { hood: 1 },
+  'thief+mage': { bare: 1, hood: 1 },
+  'ranger+mage': { bare: 1, hairdo: 'braid' },
+  'ranger+cleric': { hood: 1 },
+};
+/** With two classes, whatever the pair does not name comes from the half whose armour is worn. */
 export const dressOf = cls => {
-  const own = wears(cls),
-    other = partsOf(cls).find(c => c !== own);
-  return other ? { ...DRESS[own], cloak: DRESS[other].cloak, trim: DRESS[other].trim } : DRESS[own];
+  const own = DRESS[wears(cls)];
+  return PAIR_DRESS[cls] ? { ...own, ...PAIR_DRESS[cls] } : own;
 };
 export const HAIR = { elf: '#b8863a', dwarf: '#7a3a1c', gnome: '#a5a09a', halfling: '#7a4a22' };
 const dim = (h, k) =>
