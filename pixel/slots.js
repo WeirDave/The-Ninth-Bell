@@ -196,13 +196,28 @@ function drawLoad(G, done) {
       slots('folder', G);
     });
   foot(G, 'Each game saves itself. "Save" in the menu during a game makes the others.');
-  if (!sure && !done && !empty(q))
+  if (!sure && !empty(q)) {
+    const playing = done && q.n === G.slot;
     wideButton(12, 234, 110, 'Delete this game', () =>
-      ask(`Delete Game ${q.n} with all of its saves? It cannot be brought back.`, 'Yes, delete it', () => {
-        G.eraseGame(q.n);
-        return '';
-      }),
+      ask(
+        playing
+          ? `Delete Game ${q.n}, which you are playing now? It is lost with all of its saves.`
+          : `Delete Game ${q.n} with all of its saves? It cannot be brought back.`,
+        'Yes, delete it',
+        () => {
+          const no = G.mayErase(q.n);
+          if (no) return no;
+          // The one that is being played is left first, and the title is what remains.
+          if (playing) {
+            if (!done()) return 'Not while somebody moves.';
+            open = '';
+          }
+          G.eraseGame(q.n);
+          return '';
+        },
+      ),
     );
+  }
 }
 /** A file from the save folder as a row. */
 function fileRow(q, y, f) {

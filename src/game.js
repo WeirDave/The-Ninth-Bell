@@ -2862,7 +2862,8 @@ export class Game {
   /** Deletes a game with all of its saves. */
   static erase(n) {
     for (const k of Game.names(n)) localStorage.removeItem('ninthbell.' + k);
-    Game.pickAnother();
+    // Only then: the game that is being played keeps its place, also if it has no autosave.
+    if (n === Game.at) Game.pickAnother();
   }
   /** The saves belong to the window in which a game was last begun or loaded. It writes a name of its own beside them, and returns it. */
   static claim() {

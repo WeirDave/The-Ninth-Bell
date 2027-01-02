@@ -1430,6 +1430,9 @@ const game = {
     if (!no) settled(f);
     return no;
   },
+  /** Why a game cannot be deleted now, or ''. One that went on in another window is not taken away from it. */
+  mayErase: n =>
+    visit ? 'Not during a visit of the dev tools.' : n === slot && !store() && elsewhere ? 'The game is open in another window.' : '',
   /** Deletes a game with all of its saves. */
   eraseGame(n) {
     if (n === slot) this.erase();
