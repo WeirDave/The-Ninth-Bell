@@ -97,6 +97,7 @@ function person(m) {
   need(m, 'n', 'xp points look', 0);
   if (!(m.look >= 0 && Number.isInteger(m.look))) put(m, 'look', 0);
   may(m, 's', 'hair cloth');
+  if (m.sex !== undefined && !['f', 'm'].includes(m.sex)) put(m, 'sex');
   if (!(m.level >= 1)) put(m, 'level', 1);
   need(m, 'o', 'ab plus', {});
   need(m.ab, 'n', 'str dex con int wis cha', 10);

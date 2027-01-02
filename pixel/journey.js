@@ -6,6 +6,7 @@
 // `journey` is the same in both games of one party. Everybody has a `tid`, which never changes, and `own3d`: whatever only the 3D version knows about
 // them. `kept` holds the rest of what one version cannot use, by the name of the version, until the party is back there.
 import { CLASSES, RACES, TOP_LEVEL, xpFor, raisesBy, slots, praying, chooses } from './party.js';
+import { sexOf } from './art-people.js';
 import { GEAR, SPELLBOOK, PRAYERBOOK, CANTRIPS, opensAt, placeOf, roomIn } from './rules.js';
 import { WEAPONS, mayUse, usual } from './weapons.js';
 import { TALENTS } from './talents.js';
@@ -80,6 +81,7 @@ function person(q) {
   m.tid = q.tid;
   m.name = (typeof q.name === 'string' && text(q.name, 40).trim()) || CLASSES[cls].name;
   Object.assign(m, { cls, race: q.race, look: num(q.look) ? within(q.look, 0, 99) : 0 });
+  m.sex = sexOf({ ...m, sex: q.sex });
   for (const k of ['hair', 'cloth', 'lean']) if (typeof q[k] === 'string') m[k] = text(q[k], 30);
   m.wep = has(WEAPONS, q.wep) && mayUse(cls, q.wep) ? q.wep : usual(cls);
   m.ab = {};

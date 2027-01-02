@@ -55,6 +55,7 @@ import {
   makeMember,
   stats,
   nameFor,
+  sexOfName,
   anybody,
 } from './party.js';
 
@@ -75,13 +76,14 @@ const X0 = 4,
   FX = 360,
   FW = 116,
   FM = FX + FW / 2;
-/** What a row of the form is called stands beside it, at this height. One more row fits under "Race" if the others stand as close as they can, 17 apart. */
-const Y = { name: 22, race: 41, cls: 60, info: 92, ab: 177, tint: 231 };
+/** What a row of the form is called stands beside it, at this height. */
+const Y = { name: 20, race: 37, sex: 54, cls: 71, info: 101, ab: 184, tint: 238 };
 const INFO = 80;
 
 /** Everything chosen so far. `at` is when the dice were thrown and `still` when they came to rest. `kept` is set once the player has thrown or exchanged the dice, which then stay for every class that they allow. `about` is what the panel in the middle describes, and `say` a line about what has just happened. */
 const blank = () => ({
   race: 'human',
+  sex: null,
   cls: 'fighter',
   pairs: false,
   look: 0,
@@ -175,6 +177,7 @@ export const made = () =>
     cls: C.cls,
     race: C.race,
     look: C.look,
+    sex: C.sex,
     hair: C.hair,
     cloth: C.cloth,
     ab: C.ab,
@@ -222,7 +225,7 @@ function setRace(k) {
   C.race = k;
   C.about = 'race';
   C.say = null;
-  if (!C.own) C.name = nameFor(k, r);
+  if (!C.own) C.name = nameFor(k, r, [], C.sex);
   if (!RACES[k].classes.some(c => PAIRS.includes(c))) C.pairs = false;
   if (!RACES[k].classes.includes(C.cls)) {
     C.cls = 'fighter';
@@ -230,6 +233,13 @@ function setRace(k) {
   }
   allow();
   SFX.tick();
+}
+/** Another picture and, unless the player has typed one, another name. Nothing else depends on it. */
+function setSex(k) {
+  SFX.tick();
+  if (C.sex === k) return;
+  C.sex = k;
+  if (!C.own) C.name = nameFor(C.race, r, [], k);
 }
 function touchScore(k) {
   if (!settled()) return;
@@ -256,7 +266,7 @@ const anyOf = L => L[Math.floor(r() * L.length)][0];
 /** Everything at once, for somebody who would rather play. A name that was typed stays. */
 function chooseForMe() {
   const q = anybody(r);
-  Object.assign(C, { cls: q.cls, race: q.race, look: q.look, pairs: PAIRS.includes(q.cls), about: 'cls', say: null });
+  Object.assign(C, { cls: q.cls, race: q.race, sex: q.sex, look: q.look, pairs: PAIRS.includes(q.cls), about: 'cls', say: null });
   Object.assign(C, { hair: anyOf(TINTS.hair), cloth: anyOf(TINTS.cloth) });
   if (!C.own) C.name = q.name;
   C.kept = false;
@@ -264,7 +274,7 @@ function chooseForMe() {
 }
 /** The character is done, and the choices for the game come next. */
 function begin() {
-  if (!C.name.trim()) C.name = nameFor(C.race, r);
+  if (!C.name.trim()) C.name = nameFor(C.race, r, [], C.sex);
   openSetup(true);
   SFX.tick();
 }
@@ -277,7 +287,7 @@ function start() {
 }
 function another() {
   const was = C.name;
-  do C.name = nameFor(C.race, r);
+  do C.name = nameFor(C.race, r, [], C.sex);
   while (C.name === was);
   C.own = false;
   SFX.tick();
@@ -614,6 +624,7 @@ export function drawCreate(G) {
   if (!C.ab) {
     throwDice(rollFor(C.cls, C.race, r));
     C.name ||= nameFor(C.race, r);
+    C.sex ||= sexOfName(C.name);
   }
   rect(0, 0, W, H, '#08070a');
   for (let i = 0; i < 34; i++) rect((i * 97 + 31) % W, (i * 53 + 17) % 110, 1, 1, '#c8b8a0', 0.12 + (i % 5) * 0.08);
@@ -636,6 +647,15 @@ export function drawCreate(G) {
     Object.keys(RACES).map(k => ({ k, n: RACES[k].name, on: C.race === k, f: () => setRace(k) })),
     XC,
     Y.race,
+  );
+  label(Y.sex, 'Sex');
+  row(
+    [
+      ['m', 'Male'],
+      ['f', 'Female'],
+    ].map(([k, n]) => ({ k, n, on: C.sex === k, f: () => setSex(k) })),
+    XC,
+    Y.sex,
   );
   label(Y.cls, 'Class');
   const mine = RACES[C.race].classes,

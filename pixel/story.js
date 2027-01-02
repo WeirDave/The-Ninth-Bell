@@ -2679,7 +2679,7 @@ export const EVENTS = {
             p: 75,
             check: 'cha',
             ok: {
-              say: `{who} complains about two buckles and a crooked kneecap. "Yes, sir!" says the captain happily. They have waited two hundred years for an officer to inspect them. They leave their best armour for {who} and go off duty.`,
+              say: `{who} complains about two buckles and a crooked kneecap. "At once!" says the captain happily. They have waited two hundred years for an officer to inspect them. They leave their best armour for {who} and go off duty.`,
               fx: { better: 'a', xp: 60 },
             },
             bad: {
