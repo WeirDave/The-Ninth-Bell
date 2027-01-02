@@ -84,7 +84,7 @@ for (let i = 0; i < STEPS; i++) {
   was = st;
   if (process.env.TRACE && same && same % 70 === 0) console.log(st, '|', words().slice(0, 60).join(' | '));
   if (same && same % 70 === 0 && !inFight() && !B.busy) {
-    await doIt('close all', async () => { for (let k = 0; k < 4 && button('Done'); k++) await key('Escape'); }); // prettier-ignore
+    await doIt('close all', async () => { for (let k = 0; k < 4 && (button('Done') || button('(Esc) Back')); k++) await key('Escape'); }); // prettier-ignore
     if (['talk', 'note', 'spells', 'found', 'lock'].includes(S?.stage)) {
       await doIt('settle', async () => {
         B.game.act(q => {
@@ -128,7 +128,7 @@ for (let i = 0; i < STEPS; i++) {
   else if (inFight() && n < 0.6) await doIt('Space', async () => (await key(' '), await rest()));
   else if (S?.stage === 'walk' && !inFight() && n < 0.45)
     await doIt('near', async () => {
-      for (let k = 0; k < 3 && button('Done'); k++) await key('Escape');
+      for (let k = 0; k < 3 && (button('Done') || button('(Esc) Back')); k++) await key('Escape');
       near();
       await frame(3);
       await go('w', 14);

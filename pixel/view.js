@@ -1269,6 +1269,12 @@ function clearAway() {
   sheet.id = null;
 }
 /** Everything the other screens can ask for. */
+/** One page takes the place of another, so that closing it leads back to where the party was, and not to the page before. */
+function aside() {
+  sheet.id = null;
+  journal.open = false;
+  if (tree.open) tree(false);
+}
 const game = {
   get S() {
     return S;
@@ -1819,8 +1825,10 @@ const game = {
   },
   party(on = true, id = null) {
     walkStop();
-    if (on && S) openGrowth(S, id);
-    else tree(on);
+    if (on && S) {
+      aside();
+      openGrowth(S, id);
+    } else tree(on);
   },
   store,
   reload: () => goHere(),
@@ -1828,18 +1836,21 @@ const game = {
   character(id) {
     if (making || title || !S || busy || ['intro', 'lost', 'done'].includes(S.stage)) return;
     walkStop();
+    aside();
     openSheet(id);
   },
   /** Opens the page with what everybody has left to cast. In a fight the row itself says it. */
   spells(id) {
     if (making || title || !S || busy || ['intro', 'lost', 'done', 'fight'].includes(S.stage)) return;
     walkStop();
+    aside();
     openSpells(id);
   },
-  /** Opens the journal, in the street, in a house or in the halls. */
+  /** Opens the journal, in the street, in a house or in the halls. Elsewhere the story may be a step further than what has been said. */
   journal() {
     if (making || title || !S || busy || !['town', 'walk'].includes(S.stage)) return;
     walkStop();
+    aside();
     openJournal(S);
   },
   /** Hit points now: during a fight the party's own are still those from before it. */
@@ -3513,7 +3524,7 @@ const pageName = () =>
             ? 'new character'
             : sheet.id
               ? sheet.book
-                ? 'spells of the party'
+                ? 'spells'
                 : 'person'
               : journal.open
                 ? 'journal'
@@ -3841,6 +3852,12 @@ const ringArrow = k => {
   showRing(ring.at ? goRing(...STEER[k]) : begun());
   return true;
 };
+/** Another page in the place of the journal. */
+const pageBy = k => {
+  const id = (Saga.member(S, Bar.bigger.id) || S.party[0]).id;
+  if (k === 't') game.party();
+  else game[k === 'c' ? 'character' : 'spells'](id);
+};
 const HOLDS = [' ', 'enter', 'f'];
 /** A key as it is meant. While a name is typed, every letter is only a letter. */
 const heardAs = e => (making && !telling() && naming() ? e : translate(e));
@@ -3903,14 +3920,15 @@ addEventListener('keydown', raw => {
     return;
   }
   if (journal.open && k !== 'delete') {
-    if (journalKey(e)) e.preventDefault();
+    if (!e.repeat && ['c', 'b', 't'].includes(k)) pageBy(k);
+    else if (journalKey(e)) e.preventDefault();
     return;
   }
   // The page with the spells names the key for a camp, so that key leads from there to the camp.
   if (sheet.id && sheet.book && k === 'r' && !e.repeat && S.stage === 'walk' && S.camps > 0) sheet.id = null;
   if (sheet.id && k !== 'delete') {
     // A key that is held does not open and close a page over and over.
-    if (e.repeat && (k === 'c' || k === 't' || k === 'b')) return;
+    if (e.repeat && ['c', 't', 'b', 'j'].includes(k)) return;
     if (sheetKey(game, k, e.shiftKey)) {
       e.preventDefault();
       dropRing();

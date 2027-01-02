@@ -1,12 +1,14 @@
 // The setting "Shaking and flashing": with "Off" nothing blinks, on any screen, and it begins as the system is set.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { begin, frame, spy, system, tour } from './pixel-screen.mjs';
+import { begin, frame, playOn, spy, system, tour } from './pixel-screen.mjs';
+import { game } from './sim/games.mjs';
 system.still = true;
 await begin();
 const { motion, blink, pulse, tick } = await import('../pixel/motion.js'),
   { opt } = await import('../pixel/screens.js'),
-  { W, H, looks } = await import('../pixel/draw.js');
+  { W, H, looks } = await import('../pixel/draw.js'),
+  Town = await import('../pixel/town.js');
 /** What is still moving there is weather, a figure, or dice on their way. */
 const ALIVE = /^(title|opening|arrival|street|halls|map|dice rolling|board|menu|fight|talk|inn|shop|forge|chapel|gate)/;
 /** Everything of some size that is painted in a frame. */
@@ -45,19 +47,26 @@ test('with it off nothing blinks or pulses, and what blinks elsewhere is always 
   assert.equal(tick(99), 0);
   assert.deepEqual(await restless(), []);
 });
-test('with it on the same test does find what blinks', async () => {
+test('with it on, the same look at a page does find what blinks', async () => {
   motion.on = true;
   try {
     assert.ok(!blink(0, 400) && blink(400, 400));
-    assert.ok((await restless()).includes('before a fight'));
+    const S = game(1, ['fighter', 'thief', 'cleric', 'mage'], 100);
+    S.deepest = 1;
+    S.party[0].points = 1;
+    await playOn(S);
+    Town.openPlace('shop');
+    const L = new Set();
+    for (let i = 0; i < 30; i++) L.add(await painted());
+    Town.openPlace();
+    assert.ok(L.size > 1);
   } finally {
     motion.on = false;
   }
 });
 test('nobody turns white when struck', async () => {
-  const { game } = await import('./sim/games.mjs'),
-    Saga = await import('../pixel/saga.js'),
-    { playOn, rest, key } = await import('./pixel-screen.mjs'),
+  const Saga = await import('../pixel/saga.js'),
+    { rest, key } = await import('./pixel-screen.mjs'),
     white = () => Object.keys(looks).filter(k => k.endsWith('white')).length,
     was = white();
   const S = game(1, ['fighter', 'thief', 'cleric', 'mage'], 100);

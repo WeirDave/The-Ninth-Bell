@@ -317,9 +317,11 @@ You see the same row at the bottom of the screen in Vessen, in the shops and in 
 - **One person, larger.** Click a portrait to see that person here, with class, level, hit points, experience and weapon. Click the same portrait again, or the large picture, to open [the page about them](#the-page-about-a-person). When something is ready for the next fight ("Bless is ready") or running low ("Low on arrows"), a line here tells you.
 - **Your gold and healing potions.** In the halls you get two buttons here instead: a healing potion for whoever needs it most (`P`), and camping gear (`R`). Your gold moves to the upper left. A button is dark when you can't use it.
 - **"Bag"** (`C`) opens the page about the person shown larger.
-- **"Spells"** (`B`) opens [the spells of your party](#the-spells-of-your-party): what everybody has left to cast, and whether it's time to rest.
-- **"Talents"** (`T`) opens the [talents](#talents). A gold frame means that you have points to spend.
+- **"Spells"** (`B`) opens [the spell book](#the-spells-of-your-party) of the person shown larger: what they have left to cast, and whether it's time to rest.
+- **"Talents"** (`T`) opens the [talents](#talents). A flashing gold frame means that you have points to spend. In a new game, it waits until you've hired somebody and dealt with Pell's skeleton.
 - **"Journal"** (`J`) opens the [journal](#the-journal).
+
+These four buttons also work while one of their pages is open, and in the shops. The button of the open page looks pressed. Click it again, or press its key, to go back to where you were.
 
 In a fight, the row shows [the portraits and your actions](#a-turn).
 
@@ -340,11 +342,12 @@ The gold arrow is over the place that the line at the top is talking about. Pres
 1. Somebody has less than half of their hit points: the chapel.
 2. The story leads to somebody in town: that person.
 3. You're alone, you've used spells, prayers or arrows, or you have room and gold for somebody else: the inn.
-4. Somebody can learn a talent or raise an ability score: "Talents". There's no arrow in the street for this one.
-5. Somebody has smaller wounds, and you have the gold to heal everybody: the chapel.
-6. You have the gold for an improvement or for bell bronze: the forge. **This one is only a suggestion.** Look inside once, whether you buy anything or not, and the arrow moves on until you're back from your next trip.
-7. Late in the game, you have more gold than you need: Odile Marrick.
-8. There's nothing else left to do: the abbey gate.
+4. Pell still has a skeleton in his shop, and you haven't been below yet: his shop.
+5. Somebody can learn a talent or raise an ability score: "Talents". There's no arrow in the street for this one.
+6. Somebody has smaller wounds, and you have the gold to heal everybody: the chapel.
+7. You have the gold for an improvement or for bell bronze: the forge. **This one is only a suggestion.** Look inside once, whether you buy anything or not, and the arrow moves on until you're back from your next trip.
+8. Late in the game, you have more gold than you need: Odile Marrick.
+9. There's nothing else left to do: the abbey gate.
 
 ### The inn
 
@@ -958,21 +961,24 @@ The picture goes dark for a moment while everybody sleeps. If you don't want to 
 
 ### The spells of your party
 
-<p align="center"><img src="images/spells.png" width="720" alt="The page Spells, with what each of the four has left to cast, and the advice to rest before the next fight"></p>
+<p align="center"><img src="images/spells.png" width="720" alt="The open spell book of a mage, with a list of spells on the left, and on the right what the chosen one does and whether the mage needs a rest"></p>
 
-**Not sure whether to rest? Press `B`,** or click "Spells" at the bottom. You see everybody at once: their hit points, and every spell, prayer, skill, arrow and knife with how many are left, such as "1/2". Green is untouched, gold is partly used, and red is used up. Point at one to read what it does.
+**Not sure whether to rest? Press `B`,** or click "Spells" at the bottom. You see the book of one person. Click a portrait, or use the left and right arrow keys, to see somebody else's.
 
-The box below tells you how your party stands:
+**The left page** lists everything that person can cast, with how often it still works before the next rest, such as "1 of 2". Green is untouched, brown is partly used, and red is used up. A cantrip says "Unlimited". Clerics and paladins have prayers instead of spells, and somebody with two classes can have both. Fighters, rangers and thieves have no spells, and the page tells you so.
+
+**The right page** explains the spell you point at. Click one, or use the up and down arrow keys, to keep it there. Below that, it says how this person stands:
 
 | It says | When |
 |---|---|
 | **Fully rested** | Nothing is used up |
-| **Ready for the next fight** | More than two thirds of your spells and of your prayers are left |
-| **Running low** | Two thirds or less of either are left, or somebody has a third or less of their arrows |
-| **Rest before the next fight** | A third or less of either is left, one kind can't be cast at all, or somebody has nothing left to shoot or throw |
-| **Badly hurt** | Somebody has less than half of their hit points, and you don't need a rest |
+| **Can go on without a rest** | Something is used up, but more than a third is left |
+| **Should rest** | A third or less of their spells, their prayers, or their arrows and knives is left |
+| **Badly hurt** | They have less than half of their hit points |
 
-It also tells you whether you have camping gear. If you do, `R` takes you from here to the camp. The page opens in Vessen, in the halls and before a fight. In a fight, the row at the bottom shows what's left.
+It also says how to get everything back. If you have camping gear in the halls, `R` takes you from here to the camp. The page opens in Vessen, in the halls and before a fight. In a fight, the row at the bottom shows what's left.
+
+Arrows, knives and other things to shoot or throw aren't in the book. They're on [the page about a person](#the-page-about-a-person), beside the weapon.
 
 ### Choosing spells and prayers
 
@@ -995,7 +1001,7 @@ This page has everything about one person. Open it with "Bag" at the bottom, wit
 
 **The left half** has their scores and talents. Point at any number to read what it means. **Every spell, prayer, cantrip and skill has a picture there**, with how often it can still be used. A cantrip has no number, because it never runs out.
 
-**The right half** has what they're wearing, and their bag. It works like in the [shops](#buying-selling-and-sharing).
+**The right half** has what they're wearing, and their bag. Arrows, knives and anything else they shoot or throw are counted beside the weapon. It works like in the [shops](#buying-selling-and-sharing).
 
 **To put something on,** click it in the bag, then "Equip". Or just double-click it. This works in the halls too.
 
@@ -1111,7 +1117,7 @@ Everybody you hire has a story, and there are two for each class.
 | **What we have done** | The story so far, through Vessen and every level. |
 | **Notes we found** | Every note that has been read. |
 
-Click a page or use the arrow keys to turn it. `Tab`, or `1` to `3`, goes to another part. `J`, `F` or `Esc` closes it.
+Click a page or use the arrow keys to turn it. `Tab`, or `1` to `3`, goes to another part. `J`, `F` or `Esc` closes it. "Bag", "Spells" and "Talents" at the top, or their keys, take you straight to those pages.
 
 ---
 

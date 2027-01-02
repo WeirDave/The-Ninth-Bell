@@ -53,6 +53,7 @@ import { OMENS } from './omens.js';
 import { taleIn, ownerOf, named, wish } from './tales.js';
 import { drawRoll, drawResult, resultOf, haveSeen, TUMBLE, KNOCKS } from './die.js';
 import { openTalk, answer, goOn, sumUp, maxOf, mayMove, move } from './market.js';
+import { calls } from './lesson.js';
 import { goneOf, shortOf, stockOf, pointsOf, hasBetter, healing } from './saga.js';
 import { BREWS } from './brews.js';
 
@@ -141,11 +142,15 @@ const comingOf = S => [
 const ONE = 177,
   HAS = [300, 327],
   WAYS = { bag: [355, 61], spells: [355, 61, true], talents: [417, 61], journal: [417, 61, true] };
+/** Whether "Talents" may ask for attention with its gold frame: never while somebody speaks, and in a new game only once everything that comes first is done:
+ *  Odile, company, and the lesson in Pell's shop. It is the order of `advice` in market.js. */
+const mayGlow = S =>
+  ['town', 'walk'].includes(S.stage) && (S.deepest > 0 || S.depth > 0 || (!!S.flags.odile && S.party.length > 1 && !calls(S)));
 /** Everybody in the party, one of them larger, what the party has, and the ways to its pages. The first click on a portrait chooses that person, and the next one
  *  opens the page about them. `o.on` is who is chosen instead, and `o.pick` is called with whoever is clicked. `o.empty` is called for a free place, and
- *  `o.button` = { n, f, start } takes the place of "Talents". `o.plain` leaves "Talents" out of use, where a new level is told and its own screen leads there.
+ *  `o.button` = { n, f } takes the place of "Talents". `o.plain` leaves "Talents" out of use, where a new level is told and its own screen leads there.
  *  `o.order` puts the buttons for the order of the party in the place of the larger person, on pages that show that person anyway.
- *  `o.page` is 'bag' or 'spells' where that page about the party is open, which leaves the way to the other one in use.
+ *  `o.page` is 'bag', 'spells' or 'talents' where that page is open: its button looks pressed, and calls `o.close`. The others change the page.
  *  `o.quiet` leaves out the words over a portrait that is pointed at. `o.supplies` = { potion, camp } has what can be used on the way, or null where it cannot. */
 export function drawParty(G, o = {}) {
   const S = G.S,
@@ -204,13 +209,14 @@ export function drawParty(G, o = {}) {
     B = o.button || {
       n: 'Talents',
       // While a companion waits to talk, T leads there instead.
-      key: wish(S) ? '' : cap('T'),
+      key: wish(S) && !o.page ? '' : cap('T'),
       f:
-        !o.plain &&
-        (() => {
-          SFX.tick();
-          G.party(true);
-        }),
+        (o.page === 'talents' && o.close) ||
+        (!o.plain &&
+          (() => {
+            SFX.tick();
+            G.party(true, o.page ? who.id : null);
+          })),
     },
     at = (k, ...a) => {
       const [x, w, lower = false] = WAYS[k];
@@ -221,28 +227,39 @@ export function drawParty(G, o = {}) {
     'bag',
     'Bag',
     cap('C'),
-    (!o.shut || o.page === 'spells') &&
+    (o.page === 'bag' && o.close) ||
       (() => {
         SFX.tick();
         G.character(who.id);
       }),
+    false,
+    o.page === 'bag',
   );
   at(
     'spells',
     'spells',
     'Spells',
     cap('B'),
-    G.spells &&
-      (!o.shut || o.page === 'bag') &&
-      S.stage !== 'fight' &&
-      (() => {
-        SFX.tick();
-        G.spells(who.id);
-      }),
+    (o.page === 'spells' && o.close) ||
+      (G.spells &&
+        S.stage !== 'fight' &&
+        (() => {
+          SFX.tick();
+          G.spells(who.id);
+        })),
+    false,
+    o.page === 'spells',
   );
-  at('talents', o.button && !o.button.key ? null : 'star', B.n, B.key, B.f, p > 0 && !o.button && !o.plain && blink(ui.now, 350));
-  if (o.button?.start) cursorAt('start');
-  at('journal', 'book', 'Journal', cap('J'), G.journal && !o.shut && ['town', 'walk'].includes(S.stage) && (() => G.journal()));
+  at(
+    'talents',
+    o.button ? null : 'star',
+    B.n,
+    B.key,
+    B.f,
+    p > 0 && !o.button && !o.plain && !o.page && mayGlow(S) && blink(ui.now, 350),
+    o.page === 'talents',
+  );
+  at('journal', 'book', 'Journal', cap('J'), G.journal && ['town', 'walk'].includes(S.stage) && (() => G.journal()));
   const tip = !o.quiet && !ui.typed && ui.tip,
     over = tip && S.party.find(m => m.id === tip.member),
     say = (x, a, b) => {

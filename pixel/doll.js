@@ -3,7 +3,7 @@
 import { pulse } from './motion.js';
 import { GEAR, SAVES, saveOf, picOf, placeOf, suitOf } from './rules.js';
 import { ABILITY_NAME, ABILITY_USE } from './party.js';
-import { full, handles, called, calledWhole, plusAt, numberOf, handsFull, hasShield, mayImprove, stepOf } from './saga.js';
+import { full, handles, called, calledWhole, plusAt, numberOf, handsFull, hasShield, mayImprove, stepOf, stockOf } from './saga.js';
 import { WEAPONS, weaponOf } from './weapons.js';
 import { isA } from './classes.js';
 import { CORES, coresOf } from './late.js';
@@ -249,7 +249,16 @@ export function drawDoll(G, m) {
       on: sel?.spot === o.i,
       hot: tip?.spot === o.i,
     });
-    (o.side ? right : text)(o.side ? o.x - 4 : o.x + CELL + 4, o.y + 7, o.name, tip?.spot === o.i ? GOLD : has ? CR : '#b8acbc');
+    // What there is to shoot or throw stands below the word "Weapon".
+    const Q = o.place === 'weapon' && stockOf(m);
+    if (Q)
+      text(
+        o.x + CELL + 4,
+        o.y + 12,
+        `${Q.left} ${Q.left === 1 ? Q.ammo.replace('ves', 'fe').replace(/s$/, '') : Q.ammo}`,
+        Q.left * 3 <= Q.n ? RED : Q.left < Q.n ? GOLD : GREEN,
+      );
+    (o.side ? right : text)(o.side ? o.x - 4 : o.x + CELL + 4, o.y + (Q ? 2 : 7), o.name, tip?.spot === o.i ? GOLD : has ? CR : '#b8acbc');
     button(
       o.side ? o.x - 44 : o.x,
       o.y,
@@ -333,6 +342,11 @@ const wordsOf = (it, m) => {
   if (!rolled) return `${WEAPONS[arm].n}. ${d}`;
   return [WEAPONS[arm].d, power, m && isA(m, 'mage') && `Spells are ${5 * hit}% harder to resist.`].filter(Boolean).join(' ');
 };
+/** What somebody has left to shoot or throw with the weapon in hand, in words. */
+const stockLine = m => {
+  const Q = stockOf(m);
+  return Q ? ` ${m.name} has ${Q.left} of ${Q.n} ${Q.ammo} left. A rest brings them all back.` : '';
+};
 /** Everything the box says about a thing: its name, what it does, a note, and the numbers that it changes. */
 function explain(S, m, q) {
   if (q.good === 'potion')
@@ -370,11 +384,11 @@ function explain(S, m, q) {
     return {
       id: w.id,
       n: p === 'weapon' ? calledWhole(m) : p === 'armour' ? w.n : GEAR[w.id].n,
-      d: wordsOf(w.id, m) + (p === 'weapon' ? bronzeOf(m) : ''),
+      d: wordsOf(w.id, m) + (p === 'weapon' ? bronzeOf(m) + stockLine(m) : ''),
       note: p === 'armour' ? `${m.name} keeps ${own(m)} as well.` : fits,
       stats: p === 'weapon' ? changes(m, m, true) : [],
     };
-  if (p === 'weapon') return { n: w.n, d: WEAPONS[weaponOf(m)].d + bronzeOf(m), note: fits, stats: changes(m, m, true) };
+  if (p === 'weapon') return { n: w.n, d: WEAPONS[weaponOf(m)].d + bronzeOf(m) + stockLine(m), note: fits, stats: changes(m, m, true) };
   if (p === 'armour') return { n: w.n, d: 'What this class always wears. Finds and the smith make it better.', note: fits };
   if (w.own) return { n: w.n, d: 'What this class always carries beside a weapon for one hand.' };
   if (w.both) return { n: o.name, d: `The ${WEAPONS[weaponOf(m)].n} needs both hands, so there is none for a shield.`, dim: 1 };

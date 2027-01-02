@@ -23,8 +23,10 @@ import {
   touch,
   tw,
   ui,
+  wideButton,
   wrap,
 } from './draw.js';
+import { bigger } from './bar.js';
 import { finer } from './shade.js';
 import { cap } from './keys.js';
 import { K, large } from './large.js';
@@ -496,7 +498,7 @@ const chapter = () => book.first.findLastIndex(p => p <= at),
 
 const letters = new Map();
 /** A line of the game's own letters that leans to the right, as in handwriting. It has no shadow, because ink has none. */
-function hand(x, y, s, c, bold, z = 1) {
+export function hand(x, y, s, c, bold, z = 1) {
   const k = s + c + !!bold;
   let t = letters.get(k);
   if (!t) {
@@ -533,7 +535,7 @@ const drift = (x, y) => {
     m = (p, q, t) => p + (q - p) * s(t);
   return m(m(noise(a, b), noise(a + 1, b), u), m(noise(a, b + 1), noise(a + 1, b + 1), u), v);
 };
-const tones = s => s.split(' ').map(q => [0, 2, 4].map(i => parseInt(q.slice(i, i + 2), 16)));
+export const tones = s => s.split(' ').map(q => [0, 2, 4].map(i => parseInt(q.slice(i, i + 2), 16)));
 const WOOD = tones('0d090d 170f12 221619 2f1e1e 3e2825 4f342c 624236'),
   HIDE = tones('190a0e 2c1016 43181e 5a2226 743030 8e4438'),
   PAPER = tones('5a3e28 7a5a3a 9c7c52 b8996a cdb283 dcc597 e6d3a8 efdfb8'),
@@ -543,29 +545,31 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5],
   COVER = { x: 14, y: 16, X: 466, Y: 257 };
 /** How far the pages sink towards the spine, and rise again on their way to the outer edge. */
 const sink = d => 5 * Math.exp(-d / 9) + 1.6 * (d / 218) ** 2;
-/** The desk with the open book on it. It is painted once, dot by dot, with colours taken from a few steps each. */
+/** The desk with the open book on it. It is painted once, dot by dot, with colours taken from a few steps each. The book of spells is a lower one in blue, without lines: see spellbook.js. */
 let empty = {};
-function blank() {
+export function blank({ bottom = COVER.Y, hide = HIDE, lined = true } = {}) {
   const z = size(),
     S = fine(W, H),
     n = W * 2,
     D = new ImageData(n, H * 2),
-    { x: x0, y: y0, X: x1, Y: y1 } = COVER;
+    { x: x0, y: y0, X: x1 } = COVER,
+    y1 = bottom,
+    foot = y1 - 10;
   for (let j = 0; j < H * 2; j++)
     for (let i = 0; i < n; i++) {
       const x = i / 2,
         y = j / 2,
         d = Math.abs(x + 0.25 - MID),
         dip = sink(d),
-        out = Math.max(d - 217, y - 247 - dip, 19 + dip - y - 0.01),
+        out = Math.max(d - 217, y - foot - dip, 19 + dip - y - 0.01),
         side = Math.min(x - x0, x1 - x, y - y0, y1 - y);
       let R = WOOD,
         t;
       const far = Math.max(d - 218, 0),
-        low = Math.max(y - 247 - dip, 0);
+        low = Math.max(y - foot - dip, 0);
       if (y >= 19 + dip && out < 0) {
         // A page: dark in the fold, light where it bulges, brown and worn towards its edges.
-        const e = Math.min(217 - d, y - 19 - dip, 247 + dip - y),
+        const e = Math.min(217 - d, y - 19 - dip, foot + dip - y),
           stain = drift(x / 37 + 9, y / 31) - 0.5,
           spot = drift(x / 9, y / 9 + 40);
         R = PAPER;
@@ -580,7 +584,7 @@ function blank() {
           (noise(i, j) > 0.993 ? 0.14 : 0);
         // Lines for the pen.
         const r = (y - TOP - Math.floor(8.5 * z.k * 2) / 2) / z.step;
-        if (d > 17 && d < 206 && r === Math.floor(r) && r >= 0 && r < z.rows) t -= 0.1;
+        if (lined && d > 17 && d < 206 && r === Math.floor(r) && r >= 0 && r < z.rows) t -= 0.1;
         if (e < 0.5) t = 0.3;
       } else if (y > 19 + dip && far < 5 && low < 5 && side > 2) {
         R = PAPER;
@@ -601,7 +605,7 @@ function blank() {
             (Math.min(cx, cy) < 1 ? 0.25 : 0) -
             (Math.hypot(cx - 4, cy - 4) < 1.2 ? 0.45 : 0);
         } else {
-          R = HIDE;
+          R = hide;
           t =
             0.5 +
             (drift(x / 5, y / 5) - 0.5) * 0.3 -
@@ -634,11 +638,12 @@ function blank() {
       p.fillRect(x, y, w, h);
     };
   // The ribbon lies in the fold and hangs out at the bottom, with a notch cut into its end.
-  for (let y = 22; y < 266; y += 0.5) {
-    const x = Math.round((244 + 2.4 * Math.sin(y / 46) + (y > 250 ? (y - 250) * 0.15 : 0)) * 2) / 2,
-      end = Math.max(0, y - 262),
+  const tail = y1 + 9;
+  for (let y = 22; y < tail; y += 0.5) {
+    const x = Math.round((244 + 2.4 * Math.sin(y / 46) + (y > tail - 16 ? (y - tail + 16) * 0.15 : 0)) * 2) / 2,
+      end = Math.max(0, y - tail + 4),
       a = Math.sin(y / 23) * 0.5 + 0.5;
-    box(x + 5, y + 0.5, 1, 0.5, y < 252 ? '#a5845a' : '#140c0e');
+    box(x + 5, y + 0.5, 1, 0.5, y < tail - 14 ? '#a5845a' : '#140c0e');
     for (let i = 0; i < 5; i += 0.5)
       if (Math.abs(i - 2.25) >= end - 0.5 * (end > 0 ? 1 : 0) || end <= 0)
         if (!(end > 0 && Math.abs(i - 2.25) < end * 0.7))
@@ -648,7 +653,7 @@ function blank() {
 }
 /** A bell drawn in ink, for a page with nothing on it. */
 let sketch = null;
-function bell() {
+export function bell() {
   const S = fine(96, 118),
     q = S.getContext('2d'),
     put = (x, y, a, c = '#8a6a48') => {
@@ -789,6 +794,18 @@ export function drawJournal(G) {
     drawPage(book.pages[at + side], side);
     const n = String(at + side + 1);
     hand(Math.round(PAGE[side].x + PAGE[side].w / 2 - tw(n) / 2), 236, n, PALE);
+  }
+  // The other pages of the row at the bottom, which has no place under a whole book.
+  const who = (G.S.party.find(m => m.id === bigger.id) || G.S.party[0]).id;
+  let X = CROSS.x - 8;
+  for (const [s, f] of [
+    ['Talents', () => G.party(true)],
+    ['Spells', () => G.spells(who)],
+    ['Bag', () => G.character(who)],
+  ]) {
+    const w = tw(s) + 9;
+    X -= w + 2;
+    wideButton(X, 4, w, s, f, true, 16);
   }
   const c = inBox({ x: CROSS.x - 5, y: 0, w: 38, h: 23 });
   panel(CROSS.x, CROSS.y, 19, 19, c ? GOLD : '#a88654', c ? '#7a3040' : '#5a2430');

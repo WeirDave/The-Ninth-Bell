@@ -15,12 +15,14 @@ export function knownOf(m, { casts = 0, uses = null } = {}) {
     (a, b) => rank(a) - rank(b),
   );
 }
+/** Whether it belongs among the prayers: what a cleric or a paladin asks for, also where a talent or the class gives it. */
+export const isPrayer = k => !!ABIL[k].pr || ['turn', 'lay', 'miracle', 'light'].includes(k);
 /** Name, kind and words for one of them. */
 export function aboutKnown(m, { k, left }) {
   const A = ABIL[k],
     F = full(m),
     u = { name: m.name, cls: m.cls, arms: armsOf(m.cls, m.wep), tal: m.talents, lv: m.level, plus: F.dmg, arc: F.arc },
-    [kind, word] = A.can ? ['Cantrip'] : A.sp ? ['Spell', 'cast'] : A.pr || k === 'turn' ? ['Prayer', 'use'] : ['Skill', 'use'];
+    [kind, word] = A.can ? ['Cantrip'] : A.sp ? ['Spell', 'cast'] : isPrayer(k) ? ['Prayer', 'use'] : ['Skill', 'use'];
   return {
     n: A.n,
     d: A.sp || A.pr || A.can || k === 'turn' ? explain(u, k) : about(u, k),
