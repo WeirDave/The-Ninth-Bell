@@ -252,3 +252,26 @@ test('in a silent room a cantrip does not say that it can be cast as often as yo
   assert.doesNotMatch(t, /as often as you like|none left/);
   assert.match(t, /Cantrip\. A spell of silence lies on this room\. Nobody can cast spells or say prayers here\.</);
 });
+
+test('in the halls, the names of people who stand together do not lie on top of each other', () => {
+  const { g, ui } = make(open(), 'fighter', 14);
+  g.enter('l1');
+  ui.closeAll(true);
+  const h = g.lead,
+    who = (npc, name, dx) => ({ ...g.npcs[0], npc, name, x: h.x + dx, z: h.z, op: 1, sit: 0, rig: { height: 1.8 } });
+  g.fight = null;
+  g.proj = (x, y) => ({ x: 400 + (x - h.x) * 30, y: 300 - y });
+  g.items = [];
+  g.npcs = [
+    who('a', 'People With Lanterns', 1),
+    who('b', 'People With Lanterns', 2),
+    who('c', 'Drowned Miner', 1.5),
+    who('d', 'Drowned Miner', 12),
+  ];
+  ui.labels();
+  const L = document.querySelectorAll('#labels .npc'),
+    at = e => e.style.transform.match(/-?\d+(?=px)/g).map(Number);
+  assert.deepEqual(L.map(e => e.textContent).sort(), ['Drowned Miner', 'Drowned Miner', 'People With Lanterns']);
+  const [a, b] = [L.find(e => /People/.test(e.textContent)), L.find(e => /Miner/.test(e.textContent) && at(e)[0] < 500)].map(at);
+  assert.ok(Math.abs(a[1] - b[1]) >= 25, `${a} and ${b}`);
+});

@@ -330,6 +330,31 @@ test('the bosses speak before they fight, and again when they fall', () => {
   g.speakUp();
   assert.equal(g.ui.at.id, 'founder_after');
 });
+test('the last words of a boss wait until the party is where he fell, if it was carried home first', () => {
+  const g = setup();
+  g.goldN = 1000;
+  g.hire(g.atInn()[0].id);
+  g.enter('l2');
+  hero(g);
+  g.kill(
+    g.foes.find(f => f.mk === 'prior'),
+    g.hero,
+  );
+  g.gameOver();
+  g.carried();
+  g.ui.at = null;
+  g.inFight = false;
+  assert.equal(g.levelId, 'town');
+  g.speakUp();
+  assert.ok(!g.ui.at, 'he lies dying in the infirmary');
+  g.enter('l2');
+  hero(g);
+  g.inFight = false;
+  g.intro = null;
+  g.vista = 0;
+  g.speakUp();
+  assert.equal(g.ui.at.id, 'prior_after');
+});
 for (const [kind, re, need] of [
   ['home', /time to go home/, 'name'],
   ['eight', /eight bells/, 'clappers'],

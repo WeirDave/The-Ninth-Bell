@@ -1171,6 +1171,22 @@ export class UI {
     for (const n of g.npcs)
       if (!(n.npc === 'ysolde' && !g.flag('founderDead') && hv !== n) && n.op > 0.4 && dist(n, g.lead) < 13)
         add(n, n.x, (n.sit === 2 ? 1.85 : n.sit ? 1.1 : n.rig.height) + 0.28, n.z, n.name, 'npc' + (n.mark ? ' mark' : ''));
+    // Several people of one name often stand together. Where their names would lie on top of each other, one is enough: that of whoever is pointed at, or else the nearest.
+    {
+      const near = o => (o.o === hv ? -1 : dist(o.o, g.lead)),
+        one = [];
+      for (const o of out.filter(o => o.c.startsWith('npc')).sort((a, b) => near(a) - near(b)))
+        if (
+          one.some(
+            q =>
+              q.t === o.t &&
+              Math.abs(q.x - o.x) < (o.t.length * 8.6 + 10) * (g.opt?.text || 1) &&
+              Math.abs(q.y - o.y) < 42 * (g.opt?.text || 1),
+          )
+        )
+          out.splice(out.indexOf(o), 1);
+        else one.push(o);
+    }
     if (hv && !hv.item && !hv.gold && !hv.npc) {
       if (hv.foe) {
         if (!g.fight?.foes.includes(hv))
@@ -1199,12 +1215,12 @@ export class UI {
     const its = out.filter(o => /^(item|near|use)/.test(o.c)).sort((a, b) => a.y - b.y);
     for (let i = 1; i < its.length; i++)
       for (let j = 0; j < i; j++) if (Math.abs(its[i].x - its[j].x) < 130 && Math.abs(its[i].y - its[j].y) < 31) its[i].y = its[j].y + 31;
-    // In Vessen the people stand under the boards, so their names make room for those.
+    // In Vessen the people stand under the boards, so their names make room for those. In the halls they make room for each other.
     const tz = g.opt?.text || 1;
-    if (boards.length)
+    if (boards.length || out.some(o => o.c.startsWith('npc')))
       apart(
         out
-          .filter(o => /^(place|npc|use|item|near|speech)/.test(o.c))
+          .filter(o => (boards.length ? /^(place|npc|use|item|near|speech)/ : /^npc/).test(o.c))
           .sort((a, b) => /^place/.test(b.c) - /^place/.test(a.c))
           .map(o => {
             const c = o.c,
