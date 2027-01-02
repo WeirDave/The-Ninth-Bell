@@ -109,8 +109,10 @@ import {
   SNOW_LIT,
   SNOW_DARK,
   outdoors,
+  byDay,
+  daylight,
 } from './street.js';
-import { afar, nightfall } from './abbey.js';
+import { afar, nightfall, daybreak } from './abbey.js';
 
 // ---------- the view of the town
 /** The sign on the hill, laid out like the boards of the houses. */
@@ -254,8 +256,8 @@ function paintRow(p) {
         1,
         j < 5 + noise(x, 6) * 4 ? (j < 2 ? '#d4e0f8' : j % 3 === 2 ? '#6478b0' : '#8ea2d6') : j % 3 === 2 ? '#161a38' : '#20244a',
       );
-    p(x + 5, BASE - h + 15, 4, 5, '#ffb84c');
-    p(x + w - 9, BASE - h + 15, 4, 5, x % 4 ? '#ffb84c' : '#1c1430');
+    p(x + 5, BASE - h + 15, 4, 5, byDay() ? '#1c2a48' : '#ffb84c');
+    p(x + w - 9, BASE - h + 15, 4, 5, x % 4 && !byDay() ? '#ffb84c' : '#1c1430');
     p(x + w - 7, BASE - h - 5, 4, 8, '#20244a');
     p(x + w - 7, BASE - h - 6, 4, 1, '#b4c4ea');
   }
@@ -341,17 +343,17 @@ function paintStreet(p) {
       } else if (deep > 0.37) c = '#2c3866';
       let warm = 0,
         tint = '#ffb050';
-      for (const [a, b, r, w] of POOLS) {
+      for (const [a, b, r, w] of byDay() ? [] : POOLS) {
         const v = 1 - Math.hypot((x - a) / r, (y - b) / (r * 0.5));
         if (v > warm) {
           warm = v;
           tint = w;
         }
       }
-      const [lit, hue] = spill(x, y);
+      const [lit, hue] = byDay() ? [0] : spill(x, y);
       if (lit > 0) c = blend(c, hue, (Math.round((lit + dither(x, y) * 0.14) * 12) / 12) * (edge ? 0.34 : 0.78));
       if (warm > 0) c = blend(c, tint, (Math.round((warm + dither(x, y) * 0.16) * 12) / 12) * (edge ? 0.12 : 0.28));
-      else if (t > 0.55) c = blend(c, '#120d20', Math.max(0, Math.min(0.6, (t - 0.55) * 1.1 + dither(x, y) * 0.08)));
+      else if (t > 0.55 && !byDay()) c = blend(c, '#120d20', Math.max(0, Math.min(0.6, (t - 0.55) * 1.1 + dither(x, y) * 0.08)));
       p(x, y, 0.5, 0.5, c);
     }
   }
@@ -417,7 +419,17 @@ function lampPost(p, x, y) {
         y - 32.5 - 7.5 + (7.5 - j),
         0.5,
         0.5,
-        i < 0.5 || i >= w - 0.5 ? '#1c1628' : d < 1.6 ? '#fffbe0' : d < 2.8 ? '#ffe08a' : '#f0a848',
+        i < 0.5 || i >= w - 0.5
+          ? '#1c1628'
+          : byDay()
+            ? i + j < 5
+              ? '#a8bcd8'
+              : '#5c7098'
+            : d < 1.6
+              ? '#fffbe0'
+              : d < 2.8
+                ? '#ffe08a'
+                : '#f0a848',
       );
     }
   }
@@ -549,47 +561,59 @@ function churchyard(p) {
   }
 }
 
-const scene = () =>
-  once('scene', W, 228, p => {
-    nightfall(p);
+/** The party comes to Vessen in the evening. When it has been below for the first time, it comes back by day. */
+export const isDay = S => !!S?.deepest;
+/** How much brighter the day is for snow and what lies far away, and for the houses. */
+const OPEN = 0.5,
+  NEAR = 0.27;
+/** A picture as it is in the evening, or `day`. `fn` paints both. */
+const inLight = (k, w, h, day, bright, fn) =>
+  once(k + (day ? 'day' : ''), w, h, (p, q) => (day ? daylight(p, bright, b => fn(b, q)) : fn(p, q)));
+const scene = day =>
+  inLight('scene', W, 228, day, OPEN, p => {
+    if (!day) nightfall(p);
     paintAbbey(p);
     paintRow(p);
     paintStreet(p);
     churchyard(p);
     // The lamps stand further back in the street than the notice board, and one of them is right behind it.
-    for (const [x, y] of LAMPS) lampPost(p, x, y);
+    if (!day) lamps(p);
   });
+const lamps = p => {
+  for (const [x, y] of LAMPS) lampPost(p, x, y);
+};
+const sky = () => once('daybreak', W, 228, daybreak);
 /** What stands in the street by itself, with its foot at (x, y). Whoever walks behind it is hidden by it, so it is drawn together with the people. */
 const STANDING = [
   {
     y: 200,
-    draw: () =>
+    draw: day =>
       g.drawImage(
-        once('board', 32, 36, p => board(p, 4, 32)),
+        inLight('board', 32, 36, day, NEAR, p => board(p, 4, 32)),
         226,
         168,
       ),
   },
   {
     y: 206,
-    draw: () =>
+    draw: day =>
       g.drawImage(
-        once('well', 40, 48, p => well(p, 18, 43)),
+        inLight('well', 40, 48, day, NEAR, p => well(p, 18, 43)),
         365,
         163,
       ),
   },
 ];
-const houseOf = k =>
-  once('house' + k, HOUSES[k].w, HOUSES[k].h, (p, q) => {
+const houseOf = (k, day) =>
+  inLight('house' + k, HOUSES[k].w, HOUSES[k].h, day, NEAR, (p, q) => {
     HOUSES[k].paint(p, q);
     nameBoard(p, HOUSES[k]);
   });
 /** A house with the name on its board. */
-function drawHouse(k) {
+function drawHouse(k, day) {
   const h = HOUSES[k],
     y = BASE - h.h;
-  g.drawImage(houseOf(k), h.x, y);
+  g.drawImage(houseOf(k, day), h.x, y);
   text(h.x + boardOf(h).text, y + h.board + 3, h.name, '#ffe9b8');
 }
 /** A bright edge round somebody who stands on (x, y) and is shown twice as large. */
@@ -635,29 +659,34 @@ function soundRing(x, y, r, a, odd = 0) {
   }
 }
 /** Everything in the view that moves behind the houses. */
-function backLife(t) {
-  for (let i = 0; i < 9; i++) if (Math.sin(t / 700 + i * 2.1) > 0.5) rect(noise(i * 5, 1) * W, noise(i * 5, 2) * 55, 1, 1, '#ffffff');
-  // long thin clouds, all of them lower than the moon
-  for (let i = 0; i < 6; i++) {
-    const w = 60 + i * 17,
-      x = ((t / (150 + i * 40) + i * 131) % (W + w * 2)) - w,
-      y = 57 + i * 7;
-    for (let j = 0; j < 3; j++) rect(x + j * 9, y + j * 2, w - j * 16, 2, i > 3 ? '#7c88bc' : '#3c4a80', 0.22);
-  }
+function backLife(t, day) {
+  if (!day)
+    for (let i = 0; i < 9; i++) if (Math.sin(t / 700 + i * 2.1) > 0.5) rect(noise(i * 5, 1) * W, noise(i * 5, 2) * 55, 1, 1, '#ffffff');
+  // long thin clouds, all of them lower than the moon. The day has clouds of its own
+  if (!day)
+    for (let i = 0; i < 6; i++) {
+      const w = 60 + i * 17,
+        x = ((t / (150 + i * 40) + i * 131) % (W + w * 2)) - w,
+        y = 57 + i * 7;
+      for (let j = 0; j < 3; j++) rect(x + j * 9, y + j * 2, w - j * 16, 2, i > 3 ? '#7c88bc' : '#3c4a80', 0.22);
+    }
   const ring = Math.max(0, pulse(t / 1500)),
     beat = 0.35 + 0.4 * ring;
-  glow(322, 97, 46, '#8040e0', beat * 0.8);
-  glow(322, 69, 12, '#ffb060', 0.35);
+  glow(322, 97, 46, '#8040e0', beat * (day ? 0.35 : 0.8));
+  if (!day) glow(322, 69, 12, '#ffb060', 0.35);
   // rings of sound: the upper half of those from under the hill
   for (let i = 0; i < 3; i++) {
     const k = (t / 3200 + i / 3) % 1;
     soundRing(290 + EAST, 82 + LOW, 14 + k * 70, (1 - k) * 0.45, i);
   }
-  // a lantern going up the path
+  // a lantern going up the path, and by day whoever carries it
   const k = (t / 40000) % 1,
     q = PATH[Math.floor(k * PATH.length)];
-  glow(q[0], q[1] - 2, 7, '#ffb050', 0.6);
-  rect(q[0], q[1] - 3, 1, 2, '#fff0a0');
+  if (day) rect(q[0], q[1] - 3, 1, 3, '#3a2c44');
+  else {
+    glow(q[0], q[1] - 2, 7, '#ffb050', 0.6);
+    rect(q[0], q[1] - 3, 1, 2, '#fff0a0');
+  }
   // crows
   for (let i = 0; i < 4; i++) {
     const x = 510 - ((t / 26 + i * 23 + noise(i) * 30) % 620),
@@ -669,7 +698,7 @@ function backLife(t) {
   }
 }
 /** Smoke from a chimney, whose hole has its middle at `x` and its edge at `y`. There is snow on both sides of the hole, so a puff goes straight up at first, and the wind only takes it when it is out. */
-export function smoke(x, y, t, n = 7) {
+export function smoke(x, y, t, n = 7, day = false) {
   for (let i = 0; i < n; i++) {
     const k = (t / 3600 + i / n) % 1,
       s = 2 + Math.round(k * 5);
@@ -678,8 +707,8 @@ export function smoke(x, y, t, n = 7) {
       y - k * 34 - s,
       s,
       s,
-      k < 0.3 ? '#8a7084' : '#6a5878',
-      0.42 * (1 - k),
+      day ? (k < 0.3 ? '#a8a4b0' : '#d8dce6') : k < 0.3 ? '#8a7084' : '#6a5878',
+      (day ? 0.55 : 0.42) * (1 - k),
     );
   }
 }
@@ -702,31 +731,36 @@ export function snowfall(t, k = 1, wind = 0, bottom = 228) {
   }
 }
 /** Everything that moves in front of the houses. It snows on every visit: gently, thickly, or with a wind. */
-function frontLife(t, S) {
-  smoke(88, 60, t);
-  smoke(148.5, 63, t + 900);
-  smoke(54, 84, t, 9);
-  smoke(213, 87, t + 500);
+function frontLife(t, S, day) {
+  smoke(88, 60, t, 7, day);
+  smoke(148.5, 63, t + 900, 7, day);
+  smoke(54, 84, t, 9, day);
+  smoke(213, 87, t + 500, 7, day);
   const f = 0.7 + 0.15 * pulse(t / 90) + 0.1 * pulse(t / 37);
-  glow(33, 141, 20, '#ff7020', f * 0.75);
-  glow(264, 143, 17, '#ffa040', 0.3);
-  glow(376, 118, 26, '#8060ff', 0.3);
+  glow(33, 141, 20, '#ff7020', f * (day ? 0.45 : 0.75));
+  if (!day) {
+    glow(264, 143, 17, '#ffa040', 0.3);
+    glow(376, 118, 26, '#8060ff', 0.3);
+  }
   for (let i = 0; i < 6; i++) {
     const k = (t / 900 + i / 6 + noise(i)) % 1;
     rect(37 + Math.sin(i * 9) * 8 + k * 6, 146 - k * 22, 1, 1, i % 2 ? '#ffd060' : '#ff8a28', 1 - k);
   }
-  for (const [x, y] of LAMPS) glow(x + 1, y - 36, 20, '#ffa840', 0.55 + 0.06 * pulse(t / 160 + x));
-  for (const x of [427, 460]) {
-    flame(g, x + 1, 133, Math.floor(t / 130 + x) % 2, 3);
-    glow(x + 1, 128, 18, '#ff8a28', f * 0.6);
-  }
+  if (!day) for (const [x, y] of LAMPS) glow(x + 1, y - 36, 20, '#ffa840', 0.55 + 0.06 * pulse(t / 160 + x));
+  if (!day)
+    for (const x of [427, 460]) {
+      flame(g, x + 1, 133, Math.floor(t / 130 + x) % 2, 3);
+      glow(x + 1, 128, 18, '#ff8a28', f * 0.6);
+    }
   const kind = (S?.tally?.fights || 0) % 3;
-  if (kind === 1) snowfall(t, 1.7, 0.3);
+  // It is a fine day, with a few flakes that the wind brings along.
+  if (day) snowfall(t, 0.25, 0.3);
+  else if (kind === 1) snowfall(t, 1.7, 0.3);
   else if (kind === 2) snowfall(t, 1.3, 1.5);
   else snowfall(t, 0.8, 0);
   for (let i = 0; i < 5; i++) {
     const x = ((t / 70 + i * 150) % (W + 260)) - 200;
-    for (let j = 0; j < 3; j++) rect(x + j * 14, 163 + i * 11 + j * 2, 150 - j * 30, 2, '#b0a0d0', kind ? 0.06 : 0.035);
+    for (let j = 0; j < 3; j++) rect(x + j * 14, 163 + i * 11 + j * 2, 150 - j * 30, 2, day ? '#ffffff' : '#b0a0d0', kind ? 0.06 : 0.035);
   }
 }
 /** What F does in the shop: the first button about the thing that is chosen. */
@@ -766,7 +800,7 @@ function walkers(t, S, quiet) {
         shadow(x, y);
         stand(folk(who, speed < 0), x, y - step);
         breath(x, y - 17, from, speed < 0);
-        if (who === 'watchman') glow(x + (speed < 0 ? 5 : -5), y - 6, 11, '#ffb050', 0.6);
+        if (who === 'watchman' && !isDay(S)) glow(x + (speed < 0 ? 5 : -5), y - 6, 11, '#ffb050', 0.6);
       },
       late: () => said.i === i && now < said.end && plate(x, y - 40, said.s, false, false),
     });
@@ -851,12 +885,20 @@ export function drawFar(...a) {
   ui.words = words;
 }
 function drawView(t = ui.now, S = null) {
-  g.drawImage(scene(), 0, 0);
-  backLife(t);
+  const day = isDay(S);
+  drawScene(t, day);
+  for (const k in HOUSES) drawHouse(k, day);
+  frontLife(t, S, day);
+  for (const o of STANDING) o.draw(day);
+}
+/** Everything that is further away than the houses. */
+function drawScene(t, day) {
+  if (day) g.drawImage(sky(), 0, 0);
+  g.drawImage(scene(day), 0, 0);
+  // They are as near as the houses.
+  if (day) g.drawImage(inLight('lamps', W, 228, day, NEAR, lamps), 0, 0);
+  backLife(t, day);
   signText();
-  for (const k in HOUSES) drawHouse(k);
-  frontLife(t, S);
-  for (const o of STANDING) o.draw();
 }
 
 /** The town, or the place in it that is open. */
@@ -871,21 +913,20 @@ export function drawTown(G) {
     return;
   }
   const t = ui.now,
+    day = isDay(S),
     next = Shop.advice(S),
     hot = ui.tip?.place;
-  g.drawImage(scene(), 0, 0);
-  backLife(t);
-  signText();
+  drawScene(t, day);
   for (const k in HOUSES) {
     const h = HOUSES[k],
       y = BASE - h.h,
-      C = houseOf(k);
+      C = houseOf(k, day);
     if (hot === k || (hot === 'abbey' && k === 'gate')) edge(k, C, h.x, y, '#ffffff', 1);
     else if (next.place === k) edge(k, C, h.x, y, GOLD, 0.5 + 0.4 * pulse(t / 260));
-    drawHouse(k);
+    drawHouse(k, day);
     atDoor(k);
   }
-  frontLife(t, S);
+  frontLife(t, S, day);
   // The lantern by the door of the inn burns as soon as one in the abbey does, and it is where the party arrives.
   if (Shop.levelsOpen(S).some(d => litOn(S, d))) {
     rect(101, 144, 3, 24, INK);
@@ -964,7 +1005,7 @@ export function drawTown(G) {
       late: () => word && newsSign(x, y - 34),
     });
   });
-  for (const o of L.sort((a, b) => a.y - b.y)) o.draw();
+  for (const o of L.sort((a, b) => a.y - b.y)) o.draw(day);
   for (const k in HOUSES) {
     const h = HOUSES[k];
     if (next.place !== k && hasNews(S, KEEPER[k])) newsSign(h.x + h.w / 2, h.tip - 11);
@@ -1197,8 +1238,8 @@ function shade(p, q, w, h, lights, dark = '#0c0818') {
   q.globalAlpha = 1;
 }
 
-/** A window with the evening behind it, 22 by 28, with its frame around it. */
-function evening(p, x, y) {
+/** A window with the evening behind it, or the day, 22 by 28, with its frame around it. */
+function evening(p, x, y, day = false) {
   p(x - 2, y - 2, 26, 30, '#3a2428');
   for (let j = 0; j < 26; j += 0.5)
     for (let i = 0; i < 22; i += 0.5)
@@ -1209,7 +1250,7 @@ function evening(p, x, y) {
         0.5,
         i === 10 || i === 11 || j === 12
           ? '#3a2428'
-          : blend('#141c48', '#5a6eb0', Math.max(0, Math.min(1, (j - 6) / 26 + dither(i, j) * 0.15))),
+          : blend(day ? '#7cb0e0' : '#141c48', day ? '#e4eef6' : '#5a6eb0', Math.max(0, Math.min(1, (j - 6) / 26 + dither(i, j) * 0.15))),
       );
   // Snow has settled in the corners of the glass.
   for (let i = 0; i < 22; i++)
@@ -1219,12 +1260,21 @@ function evening(p, x, y) {
         [12, 2],
       ]) {
         const h = Math.round(1 + drift(i / 4, x) * n);
-        p(x + i, y + low - h, 1, h, i % 11 < 4 ? '#c4d2f2' : '#98a8d8');
+        p(x + i, y + low - h, 1, h, i % 11 < 4 ? (day ? '#ffffff' : '#c4d2f2') : day ? '#d4e0f2' : '#98a8d8');
       }
   p(x - 3, y + 28, 28, 2, '#a87850');
 }
 /** The snow outside a window. It stays behind the glass: nothing white may drift through a room, where it looks like snow indoors. */
-function outsideOf(t, x, y) {
+function outsideOf(t, x, y, day) {
+  if (day) {
+    g.drawImage(
+      once('daywindow', 30, 34, p => evening(p, 4, 3, true)),
+      x - 4,
+      y - 3,
+    );
+    glow(x + 11, y + 14, 30, '#a8c8f0', 0.35);
+    return;
+  }
   for (let i = 0; i < 5; i++) {
     const b = (t * 0.012 + noise(i, x) * 90) % 22,
       a = Math.floor((noise(x, i) * 20 + Math.sin(t / 1300 + i) * 2 + 20) % 20);
@@ -1631,8 +1681,8 @@ export const indoors = (k, fn) =>
 
 /** What moves in each room. */
 const LIFE = {
-  inn(t) {
-    for (const x of INN_WINDOWS) outsideOf(t, x, 44);
+  inn(t, day) {
+    for (const x of INN_WINDOWS) outsideOf(t, x, 44, day);
     glow(293, 72, 70, '#ff8a30', 0.55 + 0.1 * pulse(t / 110));
     flame(g, 287, 83, Math.floor(t / 120) % 2);
     flame(g, 298, 83, Math.floor(t / 140) % 2 === 0, 2);
@@ -1652,19 +1702,19 @@ const LIFE = {
       rect(x, 88 + (Math.floor(t / 150 + x) % 2), 2, 4, '#ffe98a');
     }
   },
-  shop(t) {
-    outsideOf(t, 14, 42);
+  shop(t, day) {
+    outsideOf(t, 14, 42, day);
     glow(121, 45, 40, '#ffb050', 0.5 + 0.05 * pulse(t / 170));
   },
-  school(t) {
-    for (const x of SCHOOL_WINDOWS) outsideOf(t, x, 36);
+  school(t, day) {
+    for (const x of SCHOOL_WINDOWS) outsideOf(t, x, 36, day);
     glow(273, 83, 34, '#ffb050', 0.6 + 0.08 * pulse(t / 130));
     rect(273, 81 + (Math.floor(t / 150) % 2), 2, 3, '#ffe98a');
   },
 };
-const drawRoom = k => {
+const drawRoom = (k, S) => {
   g.drawImage(room(k), 0, 0);
-  LIFE[k](ui.now);
+  LIFE[k](ui.now, isDay(S));
 };
 
 /** What Miss CJ has written on the blackboard, by the level that the party reaches next. It helps with what waits there, and gives away nothing about the story. */
@@ -1703,7 +1753,7 @@ const AT_HOME = {
 /** What is behind a conversation in Vessen. False if that person has no place there. */
 export function drawBehind(S, id) {
   if (AT_HOME[id]) {
-    drawRoom(AT_HOME[id]);
+    drawRoom(AT_HOME[id], S);
     if (id === 'perpetua') {
       // Her words lie over a part of it, so it is not read out here.
       const words = ui.words;
@@ -1735,7 +1785,7 @@ function keeper(G, k, name, line) {
   g.rect(x + 2, y + 2, 54, 36);
   g.clip();
   g.translate(35 - X, -8);
-  drawRoom(spot);
+  drawRoom(spot, S);
   if (ui.tip?.talk === k) ring(k, folk(k), X, 94, '#ffffff');
   stand(folk(k), X, 94 - (Math.floor(ui.now / 600) % 2), 2);
   g.restore();
@@ -1958,7 +2008,7 @@ const INSIDE = {
   /** The notice board, close enough to read. */
   board(G) {
     const S = G.S;
-    drawFar();
+    drawFar(ui.now, S);
     rect(0, 0, W, 228, '#0a0818', 0.6);
     top(G, 'The notice board', 'News and notices');
     rect(8, 33, 464, 192, '#2c1a18');
@@ -1990,7 +2040,7 @@ const INSIDE = {
       // Which of these the arrow in the street has led here for.
       go = Shop.advice(S).place !== 'inn' ? '' : weary && !Shop.alone(S) ? 'night' : 'hire';
     main = null;
-    drawRoom('inn');
+    drawRoom('inn', G.S);
     top(
       G,
       'The inn',
@@ -2086,7 +2136,7 @@ const INSIDE = {
       return;
     }
     suggesting = false;
-    drawRoom('inn');
+    drawRoom('inn', G.S);
     const all = [...L, ...S.party];
     if (!all.some(m => m.id === picked)) picked = (L.find(m => !Shop.whyHire(S, m.id)) || L[0] || S.party[0]).id;
     const free = Shop.MOST - S.party.length,
@@ -2135,7 +2185,7 @@ const INSIDE = {
         { hire: q.id },
       );
     });
-    if (!n) mid(middle, 80, 'Nobody else is here tonight. New people come after every trip to the abbey.');
+    if (!n) mid(middle, 80, 'Nobody else is here now. New people come after every trip to the abbey.');
     // The words about a spell that is pointed at take the place of this.
     if (missing) {
       if (!ui.tip?.known)
@@ -2182,7 +2232,7 @@ const INSIDE = {
   chapel(G) {
     const S = G.S,
       t = ui.now;
-    drawRoom('chapel');
+    drawRoom('chapel', G.S);
     top(
       G,
       'The chapel',
@@ -2268,7 +2318,7 @@ const INSIDE = {
       x = 156,
       y = 160;
     main = null;
-    drawRoom('school');
+    drawRoom('school', G.S);
     chalk(S);
     top(
       G,
@@ -2314,7 +2364,12 @@ const INSIDE = {
     const S = G.S,
       t = ui.now,
       open = Shop.levelsOpen(S);
-    g.drawImage(indoors('gate', paintGate), 0, 0);
+    const day = isDay(S);
+    g.drawImage(
+      indoors(day ? 'gateday' : 'gate', (p, q) => (day ? paintGateByDay(p, q) : paintGate(p, q))),
+      0,
+      0,
+    );
     const b = 0.5 + 0.4 * pulse(t / 700);
     glow(366, 104, 70, '#8040e0', b * 0.7);
     glow(366, 116, 34, '#c080ff', b * 0.6);
@@ -2324,7 +2379,7 @@ const INSIDE = {
     }
     for (const x of [303, 429]) {
       flame(g, x, 104, Math.floor(t / 130 + x) % 2);
-      glow(x, 98, 24, '#ff8a28', 0.6);
+      glow(x, 98, 24, '#ff8a28', day ? 0.25 : 0.6);
     }
     S.party.forEach((m, i) => {
       const x = 408 + (i % 2) * 34 - (i > 1 ? 16 : 0),
@@ -2726,7 +2781,7 @@ function suggested(G) {
       suggesting = false;
       declined = S.seed;
     };
-  drawRoom('inn');
+  drawRoom('inn', G.S);
   rect(0, 28, W, 200, '#0a080e', 0.55);
   top(
     G,
@@ -2849,6 +2904,20 @@ function paintGate(p, q) {
         blend('#0e0c26', y < 150 ? '#4a2c60' : '#1c1430', Math.max(0, Math.min(1, Math.round((y / 150 + dither(x, y) * 0.16) * 10) / 10))),
       );
   for (let i = 0; i < 50; i++) p(noise(i, 1) * W, noise(i, 2) * 110, 1, 1, '#8a80b8');
+  paintWayDown(p);
+  shade(p, q, W, 228, [[366, 120, 240]]);
+}
+/** The same by day. The light of the sky does not reach through the door. */
+function paintGateByDay(p) {
+  daybreak(p);
+  for (let y = 146; y < 228; y += 0.5)
+    for (let x = 0; x < W; x += 0.5) {
+      const n = drift(x / 40, y / 6) * 0.7 + drift(x / 9, y / 3) * 0.2 + (y - 146) / 300 + dither(x, y) * 0.06;
+      p(x, y, 0.5, 0.5, blend('#f6f9ff', '#a9bbdc', Math.round(Math.min(1, n) * 12) / 12));
+    }
+  daylight(p, NEAR, paintWayDown);
+}
+function paintWayDown(p) {
   stone(p, 280, 20, 172, 140, '#4c4060', 13);
   for (let j = 0; j < 40; j++) p(366 - j * 2.2, -18 + j, j * 4.4, 1, j % 5 ? '#443858' : '#2c2442');
   for (const x of [272, 440]) {
@@ -2885,14 +2954,14 @@ function paintGate(p, q) {
     p(366 - 46 - i * 9, 164 + i * 6, 92 + i * 18, 6, blend('#6a5c78', INK, i * 0.09));
     p(366 - 46 - i * 9, 164 + i * 6, 92 + i * 18, 1, '#a090ac');
   }
-  for (let y = 200; y < 228; y += 0.5)
-    for (let x = 250; x < W; x += 0.5) p(x, y, 0.5, 0.5, noise(x >> 2, y >> 1) > 0.7 ? '#3c3250' : '#2a2140');
+  if (!byDay())
+    for (let y = 200; y < 228; y += 0.5)
+      for (let x = 250; x < W; x += 0.5) p(x, y, 0.5, 0.5, noise(x >> 2, y >> 1) > 0.7 ? '#3c3250' : '#2a2140');
   for (const x of [303, 429]) {
     p(x - 4, 104, 9, 2, '#2c2834');
     p(x - 1, 106, 3, 12, '#5c3a28');
   }
   tree(p, 262, 204, 2.4, '#120c1e');
-  shade(p, q, W, 228, [[366, 120, 240]]);
 }
 
 /** Escape goes back to the street, the arrows move the choice, and F or Enter does what the largest button does. True if the key was used. */

@@ -3,7 +3,7 @@
 import { g, W, rect } from './draw.js';
 import { blend } from './shade.js';
 import { motion, pulse } from './motion.js';
-import { once, noise, drift, dither, glow } from './street.js';
+import { once, noise, drift, dither, glow, byDay } from './street.js';
 import { snowfall } from './town.js';
 
 /** How high the picture is. The letter lies over the foot of it. */
@@ -59,6 +59,25 @@ function moon(x, y, d) {
   if (a < 1) c = a < 0.5 ? '#c4c4cc' : '#fffdf0';
   return blend(c, '#8f9ac4', Math.max(0, (d - 10.5) / 2.6) * 0.45);
 }
+/** Hills, and a wood in front of them, with the colours of the hills, the snow on them, two kinds of pines and the snow on those. */
+function woods(p, [far, snow, pine, other, bough]) {
+  for (let x = 0; x < W; x += 0.5) {
+    const a = 108 + Math.sin(x / 47 + 2) * 8 + Math.sin(x / 17) * 2;
+    p(x, a, 0.5, 60, far);
+    p(x, a, 0.5, 1 + drift(x / 5, 3) * 3, snow);
+  }
+  for (let i = 0; i < 260; i++) {
+    const x = noise(i, 4) * W,
+      h = 8 + noise(i, 7) * 15,
+      b = 126 + noise(i, 6) * 7;
+    for (let j = 0; j < h; j += 0.5) {
+      const w = 0.5 + ((j % 2.5) + j) * 0.34;
+      p(x - w / 2, b - h + j, w, 0.5, noise(i, 5) > 0.5 ? pine : other);
+      if (j % 2.5 < 1 && j > 0.5) p(x, b - h + j, w / 2, 0.5, bough);
+    }
+  }
+}
+
 /** The sky over the abbey, and with `late` over the town, where it is a little later and darker. */
 function sky(p, awake, late = 0) {
   const S = awake
@@ -93,22 +112,7 @@ function sky(p, awake, late = 0) {
           );
       }
     }
-  // hills, and a wood in front of them
-  for (let x = 0; x < W; x += 0.5) {
-    const a = 108 + Math.sin(x / 47 + 2) * 8 + Math.sin(x / 17) * 2;
-    p(x, a, 0.5, 60, awake ? '#5c6898' : '#222f58');
-    p(x, a, 0.5, 1 + drift(x / 5, 3) * 3, awake ? '#a8b0d4' : '#485a8c');
-  }
-  for (let i = 0; i < 260; i++) {
-    const x = noise(i, 4) * W,
-      h = 8 + noise(i, 7) * 15,
-      b = 126 + noise(i, 6) * 7;
-    for (let j = 0; j < h; j += 0.5) {
-      const w = 0.5 + ((j % 2.5) + j) * 0.34;
-      p(x - w / 2, b - h + j, w, 0.5, noise(i, 5) > 0.5 ? (awake ? '#1c2648' : '#0e1630') : awake ? '#263258' : '#141e3c');
-      if (j % 2.5 < 1 && j > 0.5) p(x, b - h + j, w / 2, 0.5, awake ? '#8494c0' : '#34446e');
-    }
-  }
+  woods(p, awake ? ['#5c6898', '#a8b0d4', '#1c2648', '#263258', '#8494c0'] : ['#222f58', '#485a8c', '#0e1630', '#141e3c', '#34446e']);
 }
 
 /** Courses of stone. The moon is at the right, so the light falls from there. */
@@ -149,6 +153,8 @@ function band(p, x, y, w, awake) {
 }
 /** The colour of a piece of glass with light behind it, or without. */
 const lamp = (c, n, awake, near) => {
+  // By day there is more light outside than behind the glass.
+  if (byDay()) return blend(c, '#1c2444', 0.42 - n * 0.14);
   const v = awake
     ? blend(blend(c, '#2a1030', 0.28 - near * 0.28), CREAM, Math.max(0, near * 0.42 + n * 0.24 - 0.14))
     : blend(c, '#10142c', 0.76 - n * 0.12);
@@ -350,7 +356,8 @@ function building(p, awake) {
   ledge(p, MID - 3.5, 13, 7, 1);
   for (const x of [-12, 0, 12]) {
     const y = x ? 38 : 31;
-    for (let j = 0; j < 8; j += 0.5) p(MID + x - arch(4, j), y + j, arch(4, j) * 2, 0.5, awake ? '#f4b848' : '#0c1024');
+    for (let j = 0; j < 8; j += 0.5)
+      p(MID + x - arch(4, j), y + j, arch(4, j) * 2, 0.5, byDay() ? '#242c4c' : awake ? '#f4b848' : '#0c1024');
   }
   band(p, 197, 47, 86, awake);
   rose(p, awake);
@@ -616,6 +623,27 @@ export function drawSilent(t, ms) {
 
 /** The evening behind the town, with the moon over the chapel. */
 export const nightfall = p => sky((x, y, w, h, c) => p(x, y + 16, w, h, c), true, 0.3);
+/** A clear winter day behind the town, with the sun still low at the left. */
+export function daybreak(p0) {
+  const p = (x, y, w, h, c) => p0(x, y + 16, w, h, c),
+    SUN = [184, 27],
+    S = ['#4c86c8', '#6a9ed8', '#8cb8e4', '#b0d0ec', '#d4e4f0', '#f0ece0'];
+  for (let y = -16; y < 150; y += 0.5)
+    for (let x = 0; x < W; x += 0.5) {
+      const v = Math.max(0, Math.min(4.99, Math.round(((y + 16) / 155 + dither(x, y) * 0.07) * 30) / 6)),
+        i = Math.floor(v),
+        d = Math.hypot(x - SUN[0], y - SUN[1]),
+        near = Math.round(Math.max(0, Math.max(0, 1 - d / 90) ** 2 + dither(x, y) * 0.04) * 16) / 16,
+        // white clouds, flat below and round above
+        q = drift(x / 46 + 3, y / 13 + 5) * 0.62 + drift(x / 15, y / 6 + 9) * 0.28 + drift(x / 5, y / 3) * 0.1,
+        cloud = Math.round(Math.max(0, Math.min(1, (q - 0.55) * 5 + dither(x, y) * 0.15)) * 8) / 8;
+      let c = blend(blend(S[i], S[i + 1], v - i), '#fff6d8', near * 0.9);
+      if (cloud) c = blend(c, blend('#ffffff', '#c8d4e8', drift(x / 15, y / 6 + 9.5)), cloud * 0.85);
+      if (d < 9) c = d < 7.5 ? '#fffdf0' : '#fff2c0';
+      p(x, y, 0.5, 0.5, c);
+    }
+  woods(p, ['#a4b8d8', '#eef4fc', '#35506a', '#456280', '#e8f0fa']);
+}
 /** The same abbey from far away: painted whole, and then made `k` times as large, with its door at (x, y). */
 export function afar(p, x, y, k) {
   const w = W * 2,

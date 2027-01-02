@@ -152,18 +152,18 @@ const LINES = {
     [() => true, 'All is well! I have to call that every hour, even when it is not true.'],
     [() => true, 'Stay where the lamps are. It is safer in the light.'],
     [S => !has(S, 'prior'), 'Some of the people in the street at night are dead. I keep away from them.'],
-    [S => has(S, 'prior'), 'It is a quiet night, but the dead may still come back.'],
+    [S => has(S, 'prior'), 'The nights are quiet now, but the dead may still come back.'],
     [S => S.deepest >= 5 && !has(S, 'founder'), 'There is smoke coming out of the hill. Something is burning down there.'],
   ],
 };
 /** What they say to a party that Vessen trusts, or does not. Every second remark is one of these, so that the others are still heard. */
 const OPINION = {
   villager: {
-    1: ['Good evening, {hero}! Thank you for all that you do for us.', '{hero}! My children play at being you.'],
-    '-1': ['I have heard about you. Good night.', 'Please leave me alone.'],
+    1: ['Good day, {hero}! Thank you for all that you do for us.', '{hero}! My children play at being you.'],
+    '-1': ['I have heard about you. Good day.', 'Please leave me alone.'],
   },
   watchman: {
-    1: ['Good evening, {hero}. It is good to have you here.', 'Pass, {hero}, and thank you.'],
+    1: ['Good day, {hero}. It is good to have you here.', 'Pass, {hero}, and thank you.'],
     '-1': ['I am watching you.', 'Keep your hands where I can see them.'],
   },
 };

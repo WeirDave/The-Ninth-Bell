@@ -47,7 +47,7 @@ test('Edda is not told what Tam did when he heard her name by somebody who never
   assert.ok(at(g, 'edda', 'ring').o.includes(said));
   const y = at(g, 'edda', 'yes');
   assert.equal(g.q('tam'), 2);
-  at(g, 'edda', y.to('Good night, Edda.'));
+  at(g, 'edda', y.to('Goodbye, Edda.'));
   assert.equal(g.q('tam'), 3);
   assert.ok(g.found.has('stout'));
 });
