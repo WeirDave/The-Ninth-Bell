@@ -561,16 +561,24 @@ test('extra rules are offered after an ending, hold for one game, and are rememb
       words.length = 0;
       frame();
       fits();
+    },
+    begin = () => {
+      named('Begin').fn();
+      words.length = 0;
+      frame();
+      fits();
     };
   delete saved[KEY.book];
   for (const f of on.storage || []) f({ key: KEY.book });
   steps();
-  assert.ok(!named('Extra rules'), 'not before an ending');
+  begin();
+  assert.ok(named('Gentle') && !named('Extra rules'), 'not before an ending');
   const L = [];
   Past.write(L, over(5, 'home', ['ring']), 'home');
   saved[KEY.book] = Past.save(L);
   for (const f of on.storage || []) f({ key: KEY.book });
   steps();
+  begin();
   named('Extra rules').fn();
   frame();
   words.length = 0;
@@ -592,8 +600,8 @@ test('extra rules are offered after an ending, hold for one game, and are rememb
   S.stage = 'town';
   S.gold = 500;
   Market.settle(S);
-  assert.equal(Market.buyPotion(S), false);
-  assert.ok(Market.buyCamp(S));
+  assert.equal(Market.buyPotion(S, S.party[0].id), false);
+  assert.ok(Market.buyCamp(S, S.party[0].id));
   assert.equal(Market.advice(S).place !== 'shop', true);
   openPlace('shop');
   for (const y of [111, 121]) {

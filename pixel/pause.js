@@ -67,7 +67,7 @@ export function stepBack() {
 function rows(G) {
   const wait = G.busy ? 'Not while somebody moves' : '';
   return [
-    ['Go on', goOn],
+    ['Resume', goOn],
     ['Save', () => pause('save', G), G.unsavable()],
     ['Load game', () => pause('load', G), wait],
     ['How to play', () => pause('how', G)],

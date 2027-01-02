@@ -15,7 +15,9 @@ import {
   flatten,
   numberOf,
 } from './rules.js';
-import { BREWS, brewsIn, bottlesAt, isSpecial, kindAt, wordsOf } from './brews.js';
+import { sexOf } from './art-people.js';
+import { BOTTLES, finder, gain as receive, goodsIn, put, share, spend, tally } from './goods.js';
+import { BREWS, bottlesAt, countOf, isSpecial, kindAt, wordsOf } from './brews.js';
 import { WEAPONS, armed, armsOf, kitOf, weaponOf, mayUse } from './weapons.js';
 import { COST, FOES, RISEN } from './foes.js';
 import { ORDINARY, STRONGER, edgeOf } from './danger.js';
@@ -98,6 +100,7 @@ export function newGame(seed, hero, grim = false, past = null, { extra = [], see
     ...(seen.length && { seen: [...seen] }),
   };
   S.party[0].hp = maxOf(S.party[0]);
+  share(S);
   restock(S);
   return S;
 }
@@ -359,8 +362,8 @@ export function meet(S, id, byHand = false) {
     );
     if (!got) return false;
     S.gold += got.gold;
-    pocket(S, got.brew ? { brews: { [got.brew]: 1 } } : got);
-    return line(S, got.says);
+    const who = pocket(S, got.brew ? { brews: { [got.brew]: 1 } } : got);
+    return line(S, got.says + (who ? ` ${who.name} takes it.` : ''));
   }
   const t = L.things.find(q => q.id === id);
   if (!t || (t.used && !['up', 'down'].includes(t.k))) return false;
@@ -411,10 +414,13 @@ export function meet(S, id, byHand = false) {
     const g = t.gold ?? 20,
       got = bottlesAt(S, t.id, t.potions || 0);
     S.gold += g;
-    pocket(S, got);
+    const who = pocket(S, got);
     t.got = { gold: g, ...got };
     S.opened = { ...t.got };
-    return line(S, `The chest holds ${[`${g} gold pieces`, ...wordsOf(got)].join(', ').replace(/, ([^,]*)$/, ' and $1')}.`);
+    return line(
+      S,
+      `The chest holds ${[`${g} gold pieces`, ...wordsOf(got)].join(', ').replace(/, ([^,]*)$/, ' and $1')}.${who ? ` ${inBagOf(got, who)}.` : ''}`,
+    );
   }
   if (t.k === 'trap') {
     const n = hurtBy(S, t),
@@ -481,10 +487,12 @@ export function apply(S, fx, who = leaderOf(S.party)) {
   const out = [];
   if (!fx) return out;
   if (fx.gold) S.gold = Math.max(0, S.gold + fx.gold);
-  if (fx.potion) S.potions = Math.max(0, S.potions + fx.potion);
+  // A gift goes to the leader. What has to be given up comes from there first, and then from whoever has the most.
+  if (fx.potion > 0) receive(S, 'potion', fx.potion);
+  for (let i = fx.potion; i < 0; i++) spend(S, 'potion', leaderOf(S.party));
   if (fx.all) for (const m of S.party) mend(m, fx.all);
   if (fx.hp) mend(who, fx.hp);
-  if (fx.fame && !S.flags[fx.flag]) S.fame = (S.fame || 0) + fx.fame;
+  if (fx.fame && !S.flags[fx.flag] && !S.flags[fx.mark]) S.fame = (S.fame || 0) + fx.fame;
   if (fx.flag) S.flags[fx.flag] = 1;
   if (fx.drill) S.drill = {};
   if (fx.mark) S.flags[fx.mark] = 1;
@@ -529,7 +537,7 @@ function inherit(S, from) {
   if (!q || q.had) return [];
   q.had = 1;
   if (!q.k) {
-    S.potions += 2;
+    receive(S, 'potion', 2);
     return [];
   }
   const m = give(S, q.k);
@@ -707,12 +715,15 @@ export const fightersOf = S =>
       spells: spellsOf(m),
       tal: m.talents,
       finds: m.finds,
+      dex: m.ab.dex,
+      goods: goodsIn(m.goods, BOTTLES),
       spent: { ...m.spent },
       ...(stockOf(m) ? { shots: stockOf(m).left, quiver: stockOf(m).left } : {}),
     };
   });
 /** The fight in the open room. With `begin` off it is only laid out, and nobody has rolled for who moves first. */
 export function battle(S, begin = true) {
+  share(S);
   const r = roomOf(S),
     door = r.doors[S.enc.door] || r.doors[0],
     party = fightersOf(S);
@@ -729,8 +740,6 @@ export function battle(S, begin = true) {
     // A copy is as strong as whoever it shows, however many there are.
     grow: (themeOf(r.name)?.mirror ? 1 : growOf(S)) * wornOf(r),
     party,
-    potions: S.potions,
-    brews: S.brews,
     blessed: S.next.blessed,
     casts: S.next.casts || 0,
   });
@@ -790,6 +799,28 @@ export const moveOn = S => {
   delete S.flags.pellno;
   delete S.flags.lesson;
 };
+/** What each of the party still has of their shots and their bottles, by their id: { quiver, shots, goods }. */
+const leftOf = F =>
+  Object.fromEntries(
+    F.heroes.map(h => [
+      h.kind,
+      { goods: goodsIn(h.goods, BOTTLES), ...(h.quiver && { quiver: h.quiver, shots: h.shots, thrown: armed(h.arms.far)?.thrown }) },
+    ]),
+  );
+/** Takes what a fight has used up from whoever used it. Half of the arrows and the like is found again between the bones, and everything that was thrown, unless the party had to leave it behind. */
+function usedUp(S, L, won) {
+  share(S);
+  for (const id in L) {
+    const m = member(S, id),
+      q = L[id];
+    if (!m) continue;
+    const left = goodsIn(q?.goods, BOTTLES),
+      n = (q?.quiver || 0) - (q?.shots || 0);
+    for (const k of BOTTLES) put(m, k, (left[k] || 0) - (m.goods?.[k] || 0));
+    if (n > 0) m.shot = (m.shot || 0) + (q.thrown ? (won ? 0 : n) : Math.ceil(n / 2));
+  }
+  tally(S);
+}
 export function won(S, F) {
   const r = roomOf(S),
     had = F.heroes.reduce((n, h) => n + (h.down ? 0 : h.hp), 0),
@@ -807,11 +838,8 @@ export function won(S, F) {
       const n = h.had[k] - h.uses[k] - (ABIL[k].sp ? S.next.casts || 0 : 0);
       if (n > 0) (m.spent ||= {})[k] = (m.spent[k] || 0) + n;
     }
-    // Half of what was shot or thrown is found again between the bones.
-    if (h.quiver) m.shot = (m.shot || 0) + Math.ceil((h.quiver - h.shots) / 2);
   }
-  S.potions = F.potions;
-  stow(S, F.brews);
+  usedUp(S, leftOf(F), true);
   S.next = {};
   S.fight = null;
   moveOn(S);
@@ -931,9 +959,10 @@ function gain(S, o) {
   } else if (o.k === 'plus') {
     improve(m, o.slot);
     S.says = [S.says, `${m.name} uses the ${called(m, o.slot)} from now on.`].filter(Boolean).join(' ');
-  } else if (o.k === 'potion') S.potions += o.n;
-  else if (o.k === 'brew') pocket(S, { brews: { [o.id]: 1 } });
-  else if (o.k === 'gold') S.gold += o.n;
+  } else if (o.k === 'potion' || o.k === 'brew') {
+    const got = o.k === 'potion' ? { potions: o.n } : { brews: { [o.id]: 1 } };
+    S.says = [S.says, `${inBagOf(got, pocket(S, got))}.`].filter(Boolean).join(' ');
+  } else if (o.k === 'gold') S.gold += o.n;
   else for (const q of S.party) mend(q, Math.ceil(maxOf(q) * 0.35));
 }
 /** When the bellfounder has fallen, the girl can be seen at her rope. */
@@ -945,8 +974,10 @@ function seat(S, L, r) {
   const [, x, y] = free.sort((a, b) => a[0] - b[0])[0];
   L.things.push({ id: 'girl', k: 'event', event: 'ysolde', x: r.x + x, y: r.y + y, used: false });
 }
-export const lose = S => {
+/** With `F` the party can also go home, and what was used up in it stays used up: see `carried`. Whoever tries again begins with everything. */
+export const lose = (S, F = null) => {
   S.fight = null;
+  if (F && S.enc) S.enc.left = leftOf(F);
   S.stage = 'lost';
   const r = roomOf(S);
   if (r) r.met = 1;
@@ -965,6 +996,7 @@ export function carried(S) {
   S.gold = S.gold >> 1;
   const r = roomOf(S);
   if (r) r.worn = (r.worn || 0) + 1;
+  usedUp(S, S.enc?.left || {}, false);
   for (const m of S.party) m.hp = maxOf(m);
   S.enc = null;
   return toTown(S);
@@ -984,20 +1016,15 @@ export const nextCure = (S, at = S.pos) =>
   (hushed(S, at) ? ['lay'] : ['cure', 'serious', 'lay'])
     .map(k => ({ k, left: healers(S, k).reduce((n, q) => n + q[1], 0) }))
     .find(q => q.left);
-/** What the party has of the potions in brews.js. A party without any keeps nothing about them. */
-export function stow(S, q) {
-  const L = brewsIn(q);
-  if (Object.keys(L).length) S.brews = L;
-  else delete S.brews;
+/** Puts found potions into the bag of `m`, and returns who has them, or null if there were none. */
+export function pocket(S, { potions = 0, brews }, m = finder(S)) {
+  const all = goodsIn({ ...brews, potion: potions });
+  for (const k in all) receive(S, k, all[k], m);
+  return Object.keys(all).length ? m : null;
 }
-/** Puts found potions with the others. */
-export function pocket(S, { potions = 0, brews }) {
-  S.potions += potions;
-  if (!brews) return;
-  const all = { ...S.brews };
-  for (const k in brews) all[k] = (all[k] || 0) + brews[k];
-  stow(S, all);
-}
+/** Says in whose bag found potions are. */
+export const inBagOf = (got, m) =>
+  `${(s => s[0].toUpperCase() + s.slice(1))(wordsOf(got).join(' and '))} ${countOf(got) > 1 ? 'are' : 'is'} in the bag of ${m.name} now`;
 /** How many potions could heal somebody in the halls. */
 export const healing = S => (S.potions || 0) + (S.brews?.xheal || 0);
 /** Between fights a potion or a prayer goes to whoever needs it most, and heals as much as in a fight. */
@@ -1009,15 +1036,17 @@ function healNow(S, n, how) {
 }
 export function drink(S) {
   if (S.stage !== 'walk' || !healing(S) || !worst(S)) return false;
+  share(S);
+  // Whoever needs it drinks their own. If they have none, somebody hands them one.
   if (!(S.potions > 0)) {
     // The strong ones are kept until there are no others.
-    stow(S, { ...S.brews, xheal: S.brews.xheal - 1 });
+    spend(S, 'xheal', worst(S));
     const [n, s, p] = BREWS.xheal.heals;
     let sum = p;
     for (let i = 0; i < n; i++) sum += 1 + Math.floor(dice(S) * s);
     return healNow(S, sum, m => `${m.name} drinks a strong potion`);
   }
-  S.potions--;
+  spend(S, 'potion', worst(S));
   return healNow(S, 6 + 2 + Math.floor(dice(S) * 4) + Math.floor(dice(S) * 4), m => `${m.name} drinks a potion`);
 }
 export function tend(S) {
@@ -1031,7 +1060,7 @@ export function tend(S) {
   for (let i = 0; i < n; i++) sum += 1 + Math.floor(dice(S) * s);
   return healNow(S, sum, m => `${c.name} ${k === 'lay' ? 'uses' : 'casts'} ${ABIL[k].n}${m === c ? '' : ` on ${m.name}`}`);
 }
-/** Camping gear is sold in Vessen for a lot of gold, and used up by one rest anywhere in the halls. `S.camps` is how many the party has. */
+/** Camping gear is sold in Vessen for a lot of gold, and used up by one rest anywhere in the halls. `S.camps` is how many the party has, in whoever's bag. */
 export function pitch(S) {
   if (S.stage !== 'walk' || !(S.camps > 0)) return false;
   S.stage = 'camp';
@@ -1045,7 +1074,7 @@ export function strike(S) {
 /** Everybody is healed, because a night at the inn with Brother Anselm next door costs far less. */
 export function camp(S) {
   if (S.stage !== 'camp' || !(S.camps > 0)) return false;
-  S.camps--;
+  spend(S, 'camp');
   for (const m of S.party) m.hp = maxOf(m);
   S.stage = 'walk';
   rested(S);
@@ -1066,7 +1095,7 @@ export const castsLeft = m =>
 export function stockOf(m) {
   const k = armsOf(m.cls, m.wep).far,
     W = k && !m.finds.includes('quiver') && armed(k);
-  return W ? { ammo: W.ammo, n: W.carry, left: Math.max(0, W.carry - (m.shot || 0)) } : null;
+  return W ? { ammo: W.ammo, ...(W.thrown && { thrown: 1 }), n: W.carry, left: Math.max(0, W.carry - (m.shot || 0)) } : null;
 }
 /** Whoever has only a third of it left, or less. */
 export const shortOf = S =>
@@ -1086,21 +1115,6 @@ export const goneOf = S => {
   // One more cast of each for the next fight means that there are spells after all.
   return gone('sp') && !S.next?.casts ? 'spells' : gone('pr') ? 'prayers' : '';
 };
-/** How much is left of the spells ('sp') or the prayers ('pr') of the whole party, as { left, n }, with what the next fight adds. */
-export function reserveOf(S, kind) {
-  const L = S.party.flatMap(castsLeft).filter(q => ABIL[q.k][kind]),
-    more = kind === 'sp' ? S.next?.casts || 0 : 0;
-  return { left: L.reduce((a, q) => a + q.left + more, 0), n: L.reduce((a, q) => a + q.n, 0) };
-}
-/** How well the party is prepared for another fight: 'fresh', 'ready', 'low' or 'rest', when it should rest first. Wounds are another matter, because the inn heals nobody. */
-export function readyOf(S) {
-  const Q = [reserveOf(S, 'sp'), reserveOf(S, 'pr')].filter(q => q.n),
-    least = Math.min(1, ...Q.map(q => q.left / q.n)),
-    dry = S.party.some(m => stockOf(m)?.left === 0);
-  if (goneOf(S) || least <= 1 / 3 || dry) return 'rest';
-  if (least <= 2 / 3 || shortOf(S).length) return 'low';
-  return wearyOf(S).length || S.party.some(m => m.shot > 0) ? 'ready' : 'fresh';
-}
 /** Mages choose their spells and clerics their prayers when the party has rested, in a camp or at the inn, and at no other time. */
 export const choosersOf = S => S.party.filter(m => isA(m, 'mage', 'cleric'));
 /** How many more spells and prayers somebody could take. */
@@ -1245,6 +1259,7 @@ export function load(text) {
       if (m.core2 && (!CORES[m.core2] || !m.core)) delete m.core2;
       m.raise ??= raisesBy(m.level);
       m.raised ||= [];
+      /* before there was a choice, everybody was what their picture shows */ m.sex = sexOf(m);
       m.wep = weaponOf(m);
       if (!CANTRIPS.includes(m.cantrip)) delete m.cantrip;
       if (m.prayers) m.prayers = m.prayers.filter(k => PRAYERBOOK.includes(k));
@@ -1293,6 +1308,8 @@ export function load(text) {
         S.talk = null;
       }
     }
+    // Before version 4.143.0 potions and camping gear belonged to nobody in particular.
+    share(S);
     for (const L of Object.values(S.levels)) if (L) addLantern(L);
     // Before version 4.24.2 the thirty-one beds were a single one at the end of a hall.
     for (const d in S.levels) if (S.levels[d]) houseBeds(S.levels[d], +d === S.depth ? S.enc?.room : null, +d === S.depth ? S.pos : null);

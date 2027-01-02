@@ -4,6 +4,7 @@ import { FOES } from './foes.js';
 import { PIECES } from './fittings.js';
 import { ABIL, GEAR, GW, GH } from './rules.js';
 import { BREWS, brewsIn } from './brews.js';
+import { goodsIn } from './goods.js';
 import { TALES } from './tales.js';
 import { TRAPS } from './traps.js';
 import { WEAPONS } from './weapons.js';
@@ -69,7 +70,6 @@ const step = q =>
   q.by.every(number) &&
   thing(q.was) &&
   [q.was.stock, q.was.parts, q.was.party].every(Array.isArray) &&
-  (q.was.brews === undefined || thing(q.was.brews)) &&
   q.was.stock.every(string) &&
   q.was.parts.every(part) &&
   q.was.party.every(
@@ -84,6 +84,7 @@ const step = q =>
       (m.low === undefined || (thing(m.low) && Object.values(m.low).every(number))) &&
       Array.isArray(m.finds) &&
       m.finds.every(string) &&
+      (m.goods === undefined || thing(m.goods)) &&
       Array.isArray(m.pack) &&
       m.pack.every(carried),
   );
@@ -97,6 +98,7 @@ function person(m) {
   need(m, 'n', 'xp points look', 0);
   if (!(m.look >= 0 && Number.isInteger(m.look))) put(m, 'look', 0);
   may(m, 's', 'hair cloth');
+  if (m.sex !== undefined && !['f', 'm'].includes(m.sex)) put(m, 'sex');
   if (!(m.level >= 1)) put(m, 'level', 1);
   need(m, 'o', 'ab plus', {});
   need(m.ab, 'n', 'str dex con int wis cha', 10);
@@ -111,7 +113,8 @@ function person(m) {
   if (m.pack) only(m, 'pack', carried);
   if (m.raised) only(m, 'raised', k => k in m.ab);
   if (m.prayers) only(m, 'prayers', string);
-  may(m, 'o', 'spent tale did low');
+  may(m, 'o', 'spent tale did low goods');
+  if (m.goods) m.goods = goodsIn(m.goods);
   if (m.spent) numbers(m.spent);
   if (m.low) numbers(m.low);
   may(m, 's', 'cantrip core core2 wep line lean tid');
@@ -180,8 +183,10 @@ function level(L) {
 function battle(F, party) {
   floor(F);
   if (!F.bell) lost('bell');
-  need(F, 'n', 'depth seed s round next seal toll potions');
-  /* missing before version 4.130.0 */ F.brews = brewsIn(F.brews);
+  need(F, 'n', 'depth seed s round next seal toll');
+  // Only in fights from before version 4.143.0.
+  may(F, 'n', 'potions');
+  may(F, 'o', 'brews');
   need(F, 's', 'goal side');
   need(F, 'a', 'units home lairs');
   need(F, 'o', 'surf', {});
@@ -230,7 +235,8 @@ function battle(F, party) {
     numbers(u.uses, 1);
     numbers(u.cd, 1);
     may(u, 'a', 'spells prayers finds');
-    may(u, 'o', 'arms spent had');
+    may(u, 'o', 'arms spent had goods');
+    if (u.goods) u.goods = goodsIn(u.goods);
     /* missing before version 4.0.0 */ if (u.had) numbers(u.had, 1);
   }
   if (!F.units.some(u => u.side === 'hero') || !F.units.some(u => u.side === 'foe')) lost('sides');

@@ -8,7 +8,18 @@ const { ui, $$, $ } = open();
 test('the 3D title has the buttons of the pixel title, in the order in which they stand there', () => {
   const code = fs.readFileSync(new URL('../pixel/screens.js', import.meta.url), 'utf8'),
     part = code.slice(code.indexOf('const games = ['), code.indexOf('[games, rest].forEach')),
-    pixel = ['Continue', 'New game', 'Load game', 'How to play', 'Settings', 'Help', 'Full screen', '3D version', 'Quit'],
+    pixel = [
+      'Full screen (looks best)',
+      'Continue',
+      'New game',
+      'Load game',
+      'How to play',
+      'Settings',
+      'Help',
+      'In a window',
+      '3D version',
+      'Quit',
+    ],
     at = pixel.map(s => part.indexOf(`'${s}'`));
   assert.ok(
     at.every((v, i) => v >= 0 && (!i || v > at[i - 1])),

@@ -62,7 +62,7 @@ test('at the inn the cursor of somebody alone begins on the suggested party, unt
   const S = game(1, ['fighter'], 200);
   S.deepest = 0;
   await playOn(S);
-  Town.openPlace('inn');
+  Town.openPlace('hire');
   await key('k');
   await frame(12);
   assert.match(on(), /suggested party/);
@@ -87,10 +87,10 @@ test('after the last talent F closes the page', async () => {
     await frame(12);
   }
   assert.ok(B.S.party.every(m => m.talents.length === 1));
-  assert.equal(on(), 'Done');
+  assert.equal(on(), '(Esc) Back');
   await key('f');
   await frame(12);
-  assert.ok(!button('Done'));
+  assert.ok(!button('(Esc) Back'));
 });
 test('an improvement that was found is spoken of', () => {
   const S = game(1, four, 100);

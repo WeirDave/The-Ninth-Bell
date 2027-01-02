@@ -61,7 +61,7 @@ There are two versions. **You want the Pixel version**, which is the one this gu
 | **On macOS, offline** | Extract the same ZIP and double-click **Play The Ninth Bell.command**. The [first time](user-manual.md#starting-the-game), you have to tell macOS to open it. |
 | **On Linux, offline** | Extract the same ZIP, right-click **Play The Ninth Bell.sh** and choose "Run as a Program". |
 
-Now click **New game**. The story is told in four pictures. Click **Go on** to turn the page. Do read it: it's short, and it tells you why you're there.
+Now click **New game**. The story is told in four pictures. Click **Continue** to turn the page. Do read it: it's short, and it tells you why you're there.
 
 **One key to remember:** when a button has `(F)` in front of it, pressing `F` does the same as clicking it. You can play all of this with the mouse, though. On a phone or tablet, tap where this guide says click.
 
@@ -76,10 +76,10 @@ Okay, this page looks like a lot. **You can ignore nearly all of it.** A human f
 So:
 
 1. Type a name if you want to. Change the hair, the clothes and the look if you want to. None of that affects the game.
-2. If you're nervous about the fights, find **Enemies** and choose **Gentle**. That's what it's there for.
-3. Click **Begin**.
+2. Click **Begin**.
+3. The next page, **Game setup**, asks how hard the game should be. The usual choices are already made, so you can just click **Start**. If you're nervous about the fights, choose **Gentle** under "Enemies" first. That's what it's there for.
 
-The next page shows what you start with: 160 gold and two **healing potions**, which are small bottles that heal somebody who's hurt. Click **Enter Vessen**.
+Then you see what you start with: 160 gold and two **healing potions**, which are small bottles that heal somebody who's hurt. Click **Enter Vessen**.
 
 Now go to step 3.
 
@@ -90,7 +90,7 @@ You don't need this to play.
 - **Race** is what people your character comes from, such as humans, elves or dwarves. It changes a few numbers.
 - **Class** is your character's job. It matters much more than the race. Point at one to read about it.
 - **Abilities** are six numbers that say how strong, quick or clever your character is. 10 is average, and higher is better. The game rolls dice for them and puts them where your class needs them. "Roll again" tries again, as often as you like. To swap two of them, click one and then the other.
-- **If all fall** says what happens when your whole party is beaten. Leave it on "Retry, or go home".
+- **When everybody falls**, on the page "Game setup", says what happens when your whole party is beaten. Leave it on "Retry, or go home".
 
 If you'd rather be something else, any of these is fine for a first game, because you'll hire people for the other jobs:
 
@@ -101,7 +101,7 @@ If you'd rather be something else, any of these is fine for a first game, becaus
 | Sneak about and stab from behind | **Halfling thief** | Dexterity |
 | Set rooms on fire from a safe distance | **Gnome mage** | Intelligence |
 
-I'd leave "Two classes" for another time. It's one person doing two jobs, so there's twice as much to learn.
+I'd leave "Multi-class" for another time. It's one person doing two jobs, so there's twice as much to learn.
 
 ## 3. Talk to Odile
 
@@ -114,9 +114,9 @@ This is Vessen, and it's safe. Nothing attacks you here.
 Right now it says to speak to Odile Marrick. She runs the town, and she sent the letter that brought you here.
 
 1. Click **Odile**, the woman in green under the yellow arrow.
-2. Click **"What should we do?"**
-3. Click **"We will do it."**
-4. Click **"We will come back."**
+2. Click **"What needs to be done?"**
+3. Click **"Agreed. That bell has to stop."**
+4. Click **"Thank you, Odile."**
 
 She gives you **40 more gold and another healing potion**. That's why you talk to her before you spend anything.
 
@@ -127,10 +127,11 @@ That's how every conversation works: read, then click an answer. Nobody is timin
 You need some help before you go down. The gate only opens for two people or more.
 
 1. Click the **Inn**. The yellow arrow is over it now.
-2. Joss, the innkeeper, says hello. Click **"Nothing more, thank you."**
-3. Click **"New to this? See a suggested party"**. You see the page in the picture below.
-4. Click **"Hire these three"**.
-5. Click **Back to town**.
+2. You're at the bar. Click **"Hire somebody"**, under the yellow arrow.
+3. Joss, the innkeeper, tells you how it works. Click **"That's all for now. Thank you, Joss."**
+4. Click **"New to this? See a suggested party"**. You see the page in the picture below.
+5. Click **"Hire these three"**.
+6. Click **To the bar**, and then **Back to town**.
 
 <p align="center"><img src="images/suggested-party.jpg" width="720" alt="A suggested party of four, with what each of them is good for"></p>
 
@@ -187,7 +188,7 @@ The line at the top says that somebody can learn a talent. A **talent** is somet
 1. Click **Talents** at the bottom of the screen.
 2. You see two cards. Click the one you want, then click **"Learn it for 1 point"**.
 3. Click the next person at the top who has a yellow **+1**, and do it again.
-4. Click **Done**.
+4. Click **Talents** again, or **Back** at the upper right, to close the page.
 
 If you're not sure, take these:
 
@@ -263,7 +264,7 @@ You already know how to do this. It's the same as at Pell's: walk, act, end the 
 
 If you clicked the wrong square, **"Take back"** undoes a step, as long as nothing came of it.
 
-**If somebody falls:** choose a healing potion or "Cure Wounds", then click that person's portrait. They get up, and can move again in the next round. For a potion you have to stand next to them. "Cure Wounds" works from up to five squares away. If you win while they're still down, they get up by themselves.
+**If somebody falls:** choose a healing potion or "Cure Wounds", then click that person's portrait. They get up, and can move again in the next round. For a potion you have to stand next to them, and carry one yourself. "Cure Wounds" works from up to five squares away. If you win while they're still down, they get up by themselves.
 
 **If everybody falls:** try again. It happens.
 
@@ -279,7 +280,7 @@ You won! Here's what happens now:
 
 ### When to go back to town
 
-Go back when you're out of potions, or when the row at the bottom says "Out of spells" or "Out of prayers". Press `B` at any time to see what everybody has left, and whether you should rest. Going back costs you nothing. The rooms you've cleared stay cleared.
+Go back when you're out of potions, or when the row at the bottom says "Out of spells" or "Out of prayers". Press `B` at any time to open somebody's spell book, and see what's left and whether that person should rest. Going back costs you nothing. The rooms you've cleared stay cleared.
 
 Two buildings patch you up, and it's easy to mix them up:
 
@@ -296,7 +297,7 @@ So after a rough trip, go to both. Then:
 | **Forge** | Buy weapons and armour, make them better, or swap a weapon |
 | **School** | Ask about the old stories |
 
-A sign with an exclamation mark means that somebody there has something new to say.
+An exclamation mark above a building or a person means that they have something new to say. In a new game you only see the yellow arrow at first. The marks come one after another, once you have talked to Odile.
 
 That's your first trip done, and every trip after it works the same way. The rest of this page is for looking things up when you need them.
 
@@ -377,9 +378,9 @@ Two more classes turn up at the inn. They cost more to hire.
 ### Shopping
 
 - Clicking something in a shop only shows you what it is. You can't buy anything by accident.
-- What you buy goes into the bag of the person shown on the right. Click "Equip" to put it on.
+- What you buy goes into the bag of the person shown on the right, potions too. Click "Equip" to put it on. In a fight, people can only use the potions in their own bag, so click one and "Give one" to share them out.
 - "Undo" takes back a mistake until you go down.
-- Before their first trip, everybody can swap their weapon once at the Forge for nothing. Click a weapon on the left, then "Exchange, for nothing". After that, an ordinary weapon costs 50 gold.
+- Before their first trip, everybody can swap their weapon once at the Forge for nothing. Click a weapon on the left, then "Swap: free". After that, an ordinary weapon costs 50 gold.
 - At the inn, "Compare everybody" shows everybody for hire in one list.
 
 ## Ten tips for the first levels
@@ -429,6 +430,7 @@ You don't have to read this. It's here for when the game uses a word you don't k
 | **Initiative** | Who moves first in a fight. You'll hear this word in other games. | Here each side rolls a d6, and the higher number moves first. A tie goes to the party. |
 | **Level** | 1. How experienced somebody is, from 1 to 8. 2. One floor of the halls. There are six. | "Reaches level 2" is about a person. "Level 2 of the halls" is a place. |
 | **Living** | Enemies that are not undead. | The Bell-Sworn and Grave Rats are living, so "Sleep" works on them. |
+| **Multi-class** | Somebody who has two jobs at once, such as Fighter/Mage. They can do more, and gain levels more slowly. | Leave it for a second game. |
 | **Natural 20** | A 20 on the d20 itself, before anything is added. | An attack then does double damage. This is true for enemies too. |
 | **Party** | Your group: your own character and up to three companions. | The gate opens only for two people or more. |
 | **Prayer** | The magic of a cleric. It heals, helps or stops enemies, and is **used up** until the next rest. | "Cure Wounds" heals a friend up to five squares away. |
@@ -447,7 +449,6 @@ You don't have to read this. It's here for when the game uses a word you don't k
 | **Trap** | A thin wire in the halls that hurts whoever walks into it. There is no saving throw. | On level 1 it costs somebody 7 hit points. Jump over it with `Space`. |
 | **Turn** | One person's part of a round: **one move and one action**, in either order. | The mage walks out from behind a pillar and then casts a spell. |
 | **Turn Undead** | A prayer that every cleric has, once before each rest. "Turn" means to drive away. | Undead within four squares may run away for two rounds. It works on most Skeletons, but on fewer than half of the Abbey Guards. |
-| **Two classes** | Somebody who has two jobs at once, such as Fighter/Mage. They can do more, and gain levels more slowly. | Leave it for a second game. |
 | **Undead** | Dead people who are up and walking again. | Skeletons and Ghouls. "Turn Undead" works on them, and "Sleep" and "Charm Person" don't. |
 | **XP** | Short for experience. | The bar beside a portrait fills up until the next level. |
 

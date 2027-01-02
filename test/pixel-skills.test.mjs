@@ -519,7 +519,7 @@ test('the screen of the skills can be read, clicked and played with the keys', (
     assert.ok(ui.hot.filter(b => b.tipKey?.skill).length === n + 1);
     assert.ok(key(G, '3'));
     assert.ok(r.tries);
-    assert.ok(draw(G).includes('Go on'), 'the die lies there until somebody goes on');
+    assert.ok(draw(G).includes('Continue'), 'the die lies there until somebody goes on');
     ui.now += 60000;
     assert.match(draw(G), /Needed|Bonus/);
     if (S.talk.roll) key(G, 'f');
@@ -620,7 +620,7 @@ test('breaking in or sneaking in is the last thing at a door, and leads straight
       const { S, r, G } = until(ok, k, [c, 'cleric'], { pack: DEAD });
       assert.ok(!Skills.canTry(S), 'nothing more can be tried');
       assert.equal(S.talk.gains.length > 0, ok, 'what works brings experience');
-      assert.ok(draw(G).includes('Go on'));
+      assert.ok(draw(G).includes('Continue'));
       assert.ok(key(G, 'f'));
       assert.equal(S.stage, 'prep');
       assert.equal(S.enc.room, r.id);

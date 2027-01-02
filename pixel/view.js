@@ -1,5 +1,6 @@
 // The fight on the screen, the pointer and keys, and the clock. The rules are in rules.js; this file only plays back what they report.
 import { drawThrow, drawFirst, drawNerve, READ, FIRST } from './die.js';
+import { has as carries } from './goods.js';
 import { Fight, needOf, ABIL, about, basicOf, aboutBarrel, nameOf, rangeOf, shotsOf, GW, GH } from './rules.js';
 import * as Saga from './saga.js';
 import * as Past from './past.js';
@@ -469,7 +470,7 @@ async function show(e) {
       }
       const [x, y] = foot(a),
         s = { x, y: y - 14, kind: e.kind, from: [x, y - 14] },
-        big = ['fireball', 'web', 'grease', 'dust', 'slow', 'hold'].includes(e.kind),
+        big = ['fireball', 'flask', 'web', 'grease', 'dust', 'slow', 'hold'].includes(e.kind),
         d = Math.hypot(to[0] - s.x, to[1] - s.y),
         miss = e.hit ? 0 : 9,
         [go, land] = CALLS[e.kind] || [];
@@ -870,7 +871,7 @@ function settle(gave = 0) {
     if (!visit) graduate(S);
   } else {
     SFX.lost();
-    Saga.lose(S);
+    Saga.lose(S, F);
     S.gaveUp = gave;
   }
   outfit();
@@ -1269,6 +1270,12 @@ function clearAway() {
   sheet.id = null;
 }
 /** Everything the other screens can ask for. */
+/** One page takes the place of another, so that closing it leads back to where the party was, and not to the page before. */
+function aside() {
+  sheet.id = null;
+  journal.open = false;
+  if (tree.open) tree(false);
+}
 const game = {
   get S() {
     return S;
@@ -1819,8 +1826,10 @@ const game = {
   },
   party(on = true, id = null) {
     walkStop();
-    if (on && S) openGrowth(S, id);
-    else tree(on);
+    if (on && S) {
+      aside();
+      openGrowth(S, id);
+    } else tree(on);
   },
   store,
   reload: () => goHere(),
@@ -1828,18 +1837,21 @@ const game = {
   character(id) {
     if (making || title || !S || busy || ['intro', 'lost', 'done'].includes(S.stage)) return;
     walkStop();
+    aside();
     openSheet(id);
   },
   /** Opens the page with what everybody has left to cast. In a fight the row itself says it. */
   spells(id) {
     if (making || title || !S || busy || ['intro', 'lost', 'done', 'fight'].includes(S.stage)) return;
     walkStop();
+    aside();
     openSpells(id);
   },
-  /** Opens the journal, in the street, in a house or in the halls. */
+  /** Opens the journal, in the street, in a house or in the halls. Elsewhere the story may be a step further than what has been said. */
   journal() {
     if (making || title || !S || busy || !['town', 'walk'].includes(S.stage)) return;
     walkStop();
+    aside();
     openJournal(S);
   },
   /** Hit points now: during a fight the party's own are still those from before it. */
@@ -1884,7 +1896,7 @@ function drawElsewhere() {
   big(W / 2, 60, 'Open in another window', '#ffd860', 2);
   mid(W / 2, 100, 'The game has gone on in another window or tab.', CR);
   mid(W / 2, 114, 'This one has stopped, so that it does not save over it.', DIM);
-  wideButton(W / 2 - 60, 146, 120, 'Go on here', goHere);
+  wideButton(W / 2 - 60, 146, 120, 'Continue here', goHere);
 }
 
 // ---------- what is under the pointer
@@ -2098,22 +2110,21 @@ const walkMode = () => {
   } else SFX.tick();
 };
 /** `atOnce` is for a click with the mouse: what needs no target is done at once, as pointing at it has shown what it does. A key or a finger shows it first. */
-/** The shelf over the button for potions, as { snap, sel } while it is open. It only comes up where the party has more than one kind, and is put away by whatever happens next. */
+/** The shelf over the button for potions, as { snap, sel } while it is open. It only comes up for somebody who has more than one kind, and is put away by whatever happens next. */
 let rack = null;
 const shelved = () => {
   if (rack && (rack.snap !== snap || rack.sel !== sel || busy || F.over)) rack = null;
   return rack;
 };
-const bottles = () => ['potion', ...F.carried];
+const bottles = () => ['potion', ...F.carried(sel)];
 const isDrink = k => k === 'potion' || !!ABIL[k]?.brew;
-/** How many there are of a kind. The button on the bar counts all of them. */
-const drinksOf = (k, all = false) =>
-  all ? bottles().reduce((n, q) => n + drinksOf(q), 0) : k === 'potion' ? F.potions : isDrink(k) ? F.brews[k] || 0 : undefined;
+/** How many of a kind somebody carries. The button on the bar counts all of them. */
+const drinksOf = (k, all = false) => (all ? bottles().reduce((n, q) => n + drinksOf(q), 0) : isDrink(k) ? carries(sel, k) : undefined);
 /** Why a button on the bar cannot be used now. The one for potions can be, as long as there is one of any kind. */
-const barred = k => F.blocked(sel, k === 'potion' && !F.potions && F.carried.length ? F.carried[0] : k);
+const barred = k => F.blocked(sel, k === 'potion' && !carries(sel, k) && F.carried(sel).length ? F.carried(sel)[0] : k);
 const choose = (k, atOnce = false, taken = false) => {
   if (busy || !sel) return;
-  if (k === 'potion' && !taken && F.carried.length && !barred(k)) {
+  if (k === 'potion' && !taken && F.carried(sel).length && !barred(k)) {
     SFX.tick();
     const open = shelved() || isDrink(ab);
     rack = open ? null : { snap, sel };
@@ -2413,7 +2424,6 @@ const QUIET = [
   'Aided',
   'Great Strength',
   'Resists fire',
-  'Burning weapon',
   'Antidote',
   'Hammer',
   'Mirror Image',
@@ -2928,8 +2938,8 @@ function drawHud(ready, P) {
       sel &&
       (tip?.move
         ? ['Move', `${touch ? 'Tap' : 'Click'} a blue square to walk there. ${rooted(sel) || `Steps left: ${Math.floor(sel.left)}`}.`]
-        : tip?.ab === 'potion' && !tip.taken && F.carried.length
-          ? ['Potions', `Healing, and other kinds that the party has. ${touch ? 'Tap' : 'Click'} here to choose one.`]
+        : tip?.ab === 'potion' && !tip.taken && F.carried(sel).length
+          ? ['Potions', `Healing, and other kinds that ${sel.name} carries. ${touch ? 'Tap' : 'Click'} here to choose one.`]
           : tip?.end
             ? !waiting().length
               ? ['End round', 'Everybody is finished. The enemies move next.']
@@ -3034,14 +3044,25 @@ function drawHud(ready, P) {
         text(px + 6, 194, n === 1 ? '1 enemy' : n ? `${n} enemies` : 'No enemies');
         const h = D.hits[0];
         right(px + 108, 194, `${h.lo}-${h.hi}`, '#ffffff');
-        text(px + 6, 204, ABIL[k].cd ? 'Each may be missed' : A.sure ? 'Nobody can resist' : 'Half if they save', DIM);
+        text(
+          px + 6,
+          204,
+          ABIL[k].cd
+            ? 'Each may be missed'
+            : A.splash
+              ? `Beside it: ${A.splash[0]}-${A.splash[0] * A.splash[1]}`
+              : A.sure
+                ? 'Nobody can resist'
+                : 'Half if they save',
+          DIM,
+        );
         if (bad) {
           rect(px + 4, 213, 106, 9, '#6a1428');
           const { name } = F.unit(bad.id),
             all = `${name} ${burns ? 'will burn' : 'is in the way'}!`;
           mid(px + 57, 214, tw(all) > 104 ? `Hits ${short(name, 104 - tw('Hits !'))}!` : all, '#ffe8dc', false);
         } else if (burns && k !== 'light' && D.tiles.some(p => F.props[p] === 'barrel')) text(px + 6, 214, 'Sets off the oil', OR);
-        else if (!A.sure) text(px + 6, 214, ABIL[k].cd ? '% is the chance to hit' : '% is for full damage', DIM);
+        else if (!A.sure) text(px + 6, 214, ABIL[k].cd || A.splash ? '% is the chance to hit' : '% is for full damage', DIM);
       } else L.forEach((l, i) => text(px + 6, 194 - up + i * 10, l, DIM));
       if (A.t === 'self' && ab === k) right(W - 6, 167 - up, finger ? 'Tap again to do it' : 'Press the key again to do it', GOLD);
       else if (touch && D?.ok && armed) right(W - 6, 167 - up, 'Tap again to do it', GOLD);
@@ -3167,7 +3188,7 @@ function drawHud(ready, P) {
   else drawHelp(ready, warn ? 12 : 0);
   if (ready && sel && !opened && !paused() && advised() && !shelved()) drawSuggestion();
 }
-/** Every kind of potion that the party has, in a row over the button that opens it. */
+/** Every kind of potion that somebody carries, in a row over the button that opens it. */
 function drawShelf(B) {
   const L = bottles(),
     y = B[0].y - (touch ? 46 : 42),
@@ -3513,7 +3534,7 @@ const pageName = () =>
             ? 'new character'
             : sheet.id
               ? sheet.book
-                ? 'spells of the party'
+                ? 'spells'
                 : 'person'
               : journal.open
                 ? 'journal'
@@ -3603,7 +3624,15 @@ function turnSide(d) {
   SFX.tick();
   return true;
 }
+/** Where the mouse lay when the page opened, until it moves. A browser tells the page about it at once, and the button that happens to be there should not light up. */
+let rested = null;
 cv.addEventListener('pointermove', e => {
+  if (rested !== false && e.pointerType === 'mouse' && !e.buttons) {
+    const was = rested;
+    rested ||= [e.clientX, e.clientY];
+    if (!e.movementX && !e.movementY && (!was || (was[0] === e.clientX && was[1] === e.clientY))) return;
+  }
+  rested = false;
   ui.typed = byKeys = false;
   cursor = ring.at = null;
   ring.auto = keysOn = false;
@@ -3815,8 +3844,9 @@ function ringKey(e, k) {
     showRing(ring.at ? stepRing(e.shiftKey ? -1 : 1) : begun());
     return true;
   }
-  const yes = k === 'enter' || (k === 'f' && !(making && !telling()));
-  if (!ring.at || !(yes || (k === ' ' && !making && !ring.auto))) return false;
+  // While a name is typed, F and the space bar belong to it.
+  const yes = k === 'enter' || (k === 'f' && !(making && !telling() && naming()));
+  if (!ring.at || !(yes || (k === ' ' && !(making && naming()) && !ring.auto))) return false;
   if (e.repeat) return true;
   if (!ring.auto) {
     agreed = clock;
@@ -3841,6 +3871,12 @@ const ringArrow = k => {
   showRing(ring.at ? goRing(...STEER[k]) : begun());
   return true;
 };
+/** Another page in the place of the journal. */
+const pageBy = k => {
+  const id = (Saga.member(S, Bar.bigger.id) || S.party[0]).id;
+  if (k === 't') game.party();
+  else game[k === 'c' ? 'character' : 'spells'](id);
+};
 const HOLDS = [' ', 'enter', 'f'];
 /** A key as it is meant. While a name is typed, every letter is only a letter. */
 const heardAs = e => (making && !telling() && naming() ? e : translate(e));
@@ -3850,6 +3886,8 @@ addEventListener('keyup', raw => {
   if (!title && !making && S?.stage === 'walk') walkKey(e, false);
 });
 addEventListener('keydown', raw => {
+  // From now on, whatever the mouse says takes the cursor away.
+  rested = false;
   if (!raw.ctrlKey && !raw.metaKey && !raw.altKey && !elsewhere && takeKey(raw)) {
     raw.preventDefault();
     ui.typed = true;
@@ -3903,14 +3941,15 @@ addEventListener('keydown', raw => {
     return;
   }
   if (journal.open && k !== 'delete') {
-    if (journalKey(e)) e.preventDefault();
+    if (!e.repeat && ['c', 'b', 't'].includes(k)) pageBy(k);
+    else if (journalKey(e)) e.preventDefault();
     return;
   }
   // The page with the spells names the key for a camp, so that key leads from there to the camp.
   if (sheet.id && sheet.book && k === 'r' && !e.repeat && S.stage === 'walk' && S.camps > 0) sheet.id = null;
   if (sheet.id && k !== 'delete') {
     // A key that is held does not open and close a page over and over.
-    if (e.repeat && (k === 'c' || k === 't' || k === 'b')) return;
+    if (e.repeat && ['c', 't', 'b', 'j'].includes(k)) return;
     if (sheetKey(game, k, e.shiftKey)) {
       e.preventDefault();
       dropRing();

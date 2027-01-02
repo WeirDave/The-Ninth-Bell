@@ -7,6 +7,8 @@ import { POTIONS } from '../src/items.js';
 import * as Saga from '../pixel/saga.js';
 import * as Shop from '../pixel/market.js';
 import * as J from '../pixel/journey.js';
+import { has, put, tally } from '../pixel/goods.js';
+import { isA } from '../pixel/classes.js';
 import { suggest } from '../pixel/advise.js';
 import { Fight } from './pixel-four.mjs';
 import { game } from './sim/games.mjs';
@@ -52,18 +54,19 @@ test('every potion of the 3D version is in this one, at a price in proportion', 
   assert.deepEqual(KINDS.map(k => BREWS[k].there).sort(), Object.keys(POTIONS).filter(k => k !== 'heal').sort()); // prettier-ignore
   for (const k of KINDS) {
     const rate = POTIONS[BREWS[k].there].price / BREWS[k].price;
-    assert.ok(rate > 2.2 && rate < 2.6, `${k}: ${rate}`);
+    // Oil is used up with one throw here, and there it burns for a whole fight.
+    assert.ok(k === 'flameoil' ? rate > 2.6 : rate > 2.2 && rate < 2.6, `${k}: ${rate}`);
     assert.equal(ABIL[k], BREWS[k]);
   }
 });
 test('a potion takes an action and is used up, and nobody can drink what there is none of', () => {
   const { F, u } = fight({ giant: 1 });
-  assert.deepEqual(F.carried, ['giant']);
+  assert.deepEqual(F.carried(u), ['giant']);
   assert.equal(F.blocked(u, 'speed'), 'None left');
   assert.ok(F.use(u, 'giant', u.x, u.y));
   assert.ok(u.acted);
   assert.deepEqual(F.brews, {});
-  assert.deepEqual(F.carried, []);
+  assert.deepEqual(F.carried(u), []);
   assert.ok(!F.use(F.heroes[1], 'giant', 2, 3));
 });
 test('Strong Healing heals more, and gets the fallen up', () => {
@@ -153,32 +156,127 @@ test('Fire Resistance halves the damage of fire, and of nothing else', () => {
   F.hurt(u, 3);
   assert.equal(u.hp, n - 7);
 });
-test('burning oil makes a weapon burn, and a burned wound of Old Marrow stays open', () => {
-  const { F, u, f } = fight({ flameoil: 2 }, 'marrow');
-  f.x = 3;
-  f.y = 2;
-  f.hp = f.max = 9999;
-  f.ac = 20;
-  assert.ok(F.use(u, 'flameoil', u.x, u.y));
-  assert.ok(F.tags(u).includes('Burning weapon'));
-  assert.ok(!F.forecast(F.heroes[1], 'flameoil', u.x, u.y).ok, 'not twice');
-  const fire = [],
-    hurt = F.hurt.bind(F);
-  F.hurt = (t, n, kind, ...q) => {
-    if (kind === 'fire') fire.push(n);
-    return hurt(t, n, kind, ...q);
-  };
-  for (let i = 0; i < 80; i++) F.strike(u, f, u.arms.near);
-  assert.ok(fire.length > 20 && fire.every(n => n >= 1 && n <= 4), String(fire));
-  assert.ok(f.burned >= 3);
+test('burning oil is thrown: Dexterity decides, whoever is good at throwing hits more often, and armour matters little', () => {
+  const { F, u, v, f } = fight({ flameoil: 2 }, 'skel');
+  Object.assign(f, { x: 5, y: 2, ac: 7 });
+  const p = (q, o = {}) => F.aim({ ...q, ...o }, f).p;
+  assert.equal(p(u, { dex: 10 }), 60);
+  assert.equal(p(u, { dex: 16 }), 75);
+  assert.equal(p(u, { dex: 16, thac0: 1, hit: 9 }), 75, 'skill with weapons is no help');
+  assert.ok(isA(v, 'thief') && p(v, { dex: 16 }) === 85);
+  f.ac = 0;
+  assert.equal(p(u, { dex: 10 }), 55);
+  assert.ok(!F.forecast(u, 'flameoil', 9, 2).ok, 'too far');
+  assert.equal(F.blocked(v, 'flameoil'), 'None left', 'somebody else has it');
   assert.ok(!Shop.brewsFor({ ...town(), deepest: 2 }).includes('flameoil'));
+});
+test('a flask that hits burns its target and a little what stands beside it, and one that misses burns whoever is there', () => {
+  const { F, u, v, f } = fight({ flameoil: 999 }, 'marrow');
+  Object.assign(f, { x: 4, y: 4, hp: 99999, max: 99999 });
+  Object.assign(u, { x: 1, y: 4, dex: 10 });
+  const seen = { hit: [], beside: [], friend: 0, missed: 0 };
+  for (let i = 0; i < 200; i++) {
+    Object.assign(v, { x: 5, y: 4, hp: 999, max: 999 });
+    Object.assign(u, { acted: false, hp: 99, max: 99 });
+    for (const q of F.heroes.slice(2)) Object.assign(q, { x: 0, y: 9 - F.heroes.indexOf(q) });
+    F.take();
+    f.burned = 0;
+    assert.ok(F.use(u, 'flameoil', f.x, f.y));
+    const L = F.take(),
+      d = L.filter(e => e.e === 'dmg'),
+      shot = L.find(e => e.e === 'shot'),
+      at = q => d.find(e => e.t === q.id)?.n;
+    if (shot.to[0] === 4 && shot.to[1] === 4) {
+      seen.hit.push(at(f));
+      seen.beside.push(at(v));
+      assert.equal(f.burned, f.sear, 'his wounds stay open');
+    } else {
+      seen.missed++;
+      if (shot.to[0] === 5 && shot.to[1] === 4) seen.friend = Math.max(seen.friend, at(v));
+    }
+  }
+  assert.ok(seen.hit.every(n => n >= 2 && n <= 12) && Math.max(...seen.hit) > 8);
+  assert.ok(seen.beside.every(n => n >= 1 && n <= 3));
+  assert.ok(seen.missed > 40 && seen.missed < 130, String(seen.missed));
+  assert.ok(seen.friend > 3, 'a friend stood where it broke');
+  assert.equal(has(u, 'flameoil'), 799);
+});
+test('everybody carries their own: nobody can use what somebody else has, and it is gone from the right bag afterwards', () => {
+  const { S, F, u, v } = fight(null);
+  delete u.goods;
+  u.goods = { potion: 1 };
+  v.goods = { potion: 2, speed: 1 };
+  assert.deepEqual([F.carried(u), F.carried(v)], [[], ['speed']]);
+  assert.ok(!F.use(u, 'speed', u.x, u.y));
+  const c = F.heroes[2];
+  delete c.goods;
+  c.hp = 1;
+  assert.equal(F.blocked(c, 'potion'), 'Carries no potions');
+  c.x = v.x + 1;
+  assert.ok(F.use(v, 'potion', c.x, c.y), 'giving one to a neighbour to drink works as before');
+  const A = S.party.find(m => m.id === u.kind),
+    B = S.party.find(m => m.id === v.kind);
+  put(A, 'potion', -9);
+  put(A, 'potion', 1);
+  Object.assign(B, { goods: { potion: 2, speed: 1, camp: 1 } });
+  tally(S);
+  for (const f of F.foes) f.dead = true;
+  F.over = 'won';
+  Saga.won(S, F);
+  assert.deepEqual([A.goods, B.goods], [{ potion: 1 }, { potion: 1, speed: 1, camp: 1 }]);
+  assert.deepEqual([S.potions, S.brews, S.camps], [2, { speed: 1 }, 1]);
+});
+test('goods are given one by one or all at once, sold for half, and taken back; whoever leaves leaves them behind', () => {
+  const S = town(),
+    [a, b] = S.party;
+  a.goods = { potion: 5 };
+  delete b.goods;
+  tally(S);
+  const bags = () => [S.party.map(m => [m.goods, m.pack?.length || 0]), S.gold],
+    was = bags();
+  assert.ok(Shop.giveGood(S, a.id, 'potion', b.id) && Shop.giveGood(S, a.id, 'potion', b.id, 3));
+  assert.deepEqual([has(a, 'potion'), has(b, 'potion'), S.potions], [1, 4, 5]);
+  assert.ok(!Shop.giveGood(S, a.id, 'potion', b.id, 2), 'not more than there is');
+  assert.ok(Shop.sellGood(S, b.id, 'potion', 2));
+  assert.deepEqual([S.gold, S.potions], [1024, 3]);
+  assert.ok(Shop.buyPotion(S, b.id, 3) && Shop.buyCamp(S, b.id) && Shop.buyWeapon(S, b.id, 'mace', 2));
+  assert.deepEqual([has(b, 'potion'), has(b, 'camp'), b.pack.length], [5, 1, 2]);
+  assert.ok(!Shop.buyPotion(S, b.id, 1000) && !Shop.buyPotion(S, b.id, 0));
+  while (Shop.undo(S));
+  assert.deepEqual(bags(), was);
+  assert.ok(Shop.giveGood(S, a.id, 'potion', b.id, 5));
+  assert.ok(Shop.dismiss(S, b.id));
+  assert.equal(has(a, 'potion'), 5);
+  assert.equal(b.goods, undefined);
+});
+test('thrown weapons all come back after a victory, and stay behind when the party is carried home', () => {
+  const end = (wep, won) => {
+    const { S, F } = fight(null),
+      h = F.heroes[1],
+      m = S.party.find(q => q.id === h.kind);
+    m.shot = 0;
+    Object.assign(h, { quiver: 8, shots: 2, arms: { ...h.arms, far: wep } });
+    if (won) {
+      for (const f of F.foes) f.dead = true;
+      F.over = 'won';
+      Saga.won(S, F);
+    } else {
+      S.stage = 'fight';
+      Saga.lose(S, F);
+      assert.ok(Saga.carried(S));
+    }
+    return m.shot;
+  };
+  for (const k of ['knives', 'darts', 'knife', 'javelins']) assert.deepEqual([end(k, true), end(k, false)], [0, 6], k);
+  for (const k of ['bow', 'crossbow', 'sling', 'blowgun']) assert.deepEqual([end(k, true), end(k, false)], [3, 3], k);
 });
 test('Pell sells them, a step can be taken back, and an extra rule keeps them away', () => {
   const S = town();
   assert.deepEqual(Shop.brewsFor(S), KINDS);
   assert.ok(!Shop.brewsFor({ ...S, deepest: 0 }).includes('invis'));
-  const c = Shop.brewCost(S, 'speed');
-  assert.ok(Shop.buyBrew(S, 'speed') && Shop.buyBrew(S, 'speed') && Shop.buyBrew(S, 'xheal'));
+  const c = Shop.brewCost(S, 'speed'),
+    { id } = S.party[1];
+  assert.ok(Shop.buyBrew(S, id, 'speed') && Shop.buyBrew(S, id, 'speed') && Shop.buyBrew(S, id, 'xheal'));
   assert.deepEqual(S.brews, { xheal: 1, speed: 2 });
   assert.ok(Saga.load(JSON.stringify(S)).deals.length === 3, 'the steps are sound');
   assert.ok(Shop.undo(S) && Shop.undo(S));
@@ -187,9 +285,9 @@ test('Pell sells them, a step can be taken back, and an extra rule keeps them aw
   assert.equal(S.brews, undefined);
   assert.equal(S.gold, 1000);
   S.gold = c - 1;
-  assert.ok(!Shop.buyBrew(S, 'speed'));
+  assert.ok(!Shop.buyBrew(S, id, 'speed'));
   Object.assign(S, { gold: 999, extra: ['potion'] });
-  assert.ok(!Shop.buyBrew(S, 'speed'));
+  assert.ok(!Shop.buyBrew(S, id, 'speed'));
 });
 test('what is drunk in a fight is gone afterwards, and in the halls a strong one is only drunk if there is no other', () => {
   const { S, F, u } = fight({ speed: 1, xheal: 1 });
@@ -215,11 +313,10 @@ test('a game or a fight from before there were any still loads, and nonsense is 
   const { S, F } = fight(null);
   S.stage = 'fight';
   S.fight = JSON.parse(JSON.stringify(F));
-  delete S.fight.brews;
   delete S.brews;
   const T = Saga.load(JSON.stringify(S));
   assert.ok(T && T.stage === 'fight');
-  assert.deepEqual(Fight.from(T.fight).carried, []);
+  assert.deepEqual(Fight.from(T.fight).brews, {});
   assert.deepEqual(brewsIn({ speed: 2.7, giant: -1, xheal: 'x', other: 3, constructor: 2 }), { speed: 2 });
   assert.deepEqual(brewsIn(null), {});
   const Q = town();
@@ -241,4 +338,38 @@ test('the suggested move gives an antidote to somebody who is paralysed', () => 
   Object.assign(f, { x: 9, y: 9 });
   const s = suggest(F, u);
   assert.match(s.what, /antidote/i, s.what);
+});
+test('the suggested move throws oil at Old Marrow, and not at an enemy whose wounds stay open', () => {
+  for (const [foe, hp, yes] of [
+    ['marrow', 120, true],
+    ['guard', 20, false],
+  ]) {
+    const { F, u, f } = fight({ flameoil: 1 }, foe);
+    Object.assign(f, { x: 5, y: 2, hp });
+    for (const h of F.heroes.slice(1)) h.x = 0;
+    const s = suggest(F, u);
+    assert.equal(s.ab === 'flameoil', yes, s.what);
+    if (yes) assert.match(s.what, /throw a Flask of Burning Oil at Old Marrow/i);
+  }
+});
+test('the bags of an older game are filled from its totals, and the other version cannot mix them up', () => {
+  const S = town();
+  for (const m of S.party) delete m.goods;
+  Object.assign(S, { potions: 4, brews: { speed: 1 }, camps: 2 });
+  const T = Saga.load(JSON.stringify(S));
+  assert.deepEqual(
+    T.party.map(m => m.goods),
+    [{ potion: 4, speed: 1, camp: 2 }, undefined],
+  );
+  assert.ok(Shop.giveGood(T, T.party[0].id, 'potion', T.party[1].id, 2));
+  const R = J.read(JSON.stringify(J.depart(T)));
+  // One has been drunk and two others found on the way.
+  Object.assign(R, { from: '3d', potions: 3, brews: { speed: 1, antidote: 2 } });
+  const B = J.arrive(R, T);
+  assert.deepEqual([B.potions, B.brews, B.camps], [3, { speed: 1, antidote: 2 }, 2]);
+  assert.deepEqual(
+    B.party.map(m => m.goods?.potion),
+    [1, 2],
+  );
+  assert.equal(has(B.party[0], 'antidote'), 2);
 });

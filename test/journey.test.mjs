@@ -7,6 +7,7 @@ import { play } from './pixel-bot.mjs';
 import * as Saga from '../pixel/saga.js';
 import * as Market from '../pixel/market.js';
 import * as J from '../pixel/journey.js';
+import { share } from '../pixel/goods.js';
 import * as D from '../src/journey.js';
 import { isPair } from '../pixel/classes.js';
 import { CLASSES, grant, xpFor, slots, praying } from '../pixel/party.js';
@@ -71,6 +72,7 @@ function pixelGame(seed, classes, level = 1, finds = true) {
   S.party[0].hp = Math.min(S.party[0].hp, 9);
   S.party.push(...classes.slice(1).map(c => veteran(c, level, r, 'm' + ++S.made, finds)));
   Object.assign(S, { stage: 'town', gold: 160 + Math.floor(r() * 900), potions: Math.floor(r() * 5) });
+  share(S);
   Market.settle(S);
   return S;
 }

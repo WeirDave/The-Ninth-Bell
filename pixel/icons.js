@@ -56,7 +56,7 @@ class Pen {
   constructor(w, h, k, o) {
     this.k = k;
     this.o = o;
-    this.f = new Model((w + 2 * o) * k, (h + 2 * o) * k);
+    this.f = new Model(ceil((w + 2 * o) * k), ceil((h + 2 * o) * k));
   }
   at(v) {
     return (v + this.o) * this.k;
@@ -151,14 +151,15 @@ const blade = (p, a, b, w, d = D) => {
   p.line([d(a + 1, w - 0.4), d(n, w - 0.4)], 0.45, M[5]);
 };
 /** Grip, cross-guard and pommel below a blade that begins at `a`. */
-const hilt = (p, a, w, d = D, R = LE) => {
+const hilt = (p, a, w, d = D, R = LE, G = GO) => {
   p.cap(...d(1.5), ...d(a), 1.25, 1.25, R);
-  p.cap(...d(a, w), ...d(a, -w), 1.2, 1.2, GO);
-  p.ell(...d(1), 1.8, 1.8, GO);
+  p.cap(...d(a, w), ...d(a, -w), 1.2, 1.2, G);
+  p.ell(...d(1), 1.8, 1.8, G);
 };
-const sword = (a, b, w, g, d) => p => {
+/** `R` is the colour of the grip and `G` that of the guard and the pommel, because swords of nearly the same length look alike when they are small. */
+const sword = (a, b, w, g, d, R, G) => p => {
   blade(p, a, b, w, d);
-  hilt(p, a, g, d);
+  hilt(p, a, g, d, R, G);
 };
 const shaft = (p, a, b, r = 1.45, R = WO) => p.cap(...D(a), ...D(b), r, r, R);
 const tip = (p, a, b, w) => {
@@ -256,10 +257,14 @@ const dart = (p, x, y, X, Y, n = 0.42) => {
 
 const WEAPONS = {
   sword: sword(9, 31, 1.7, 4.6),
-  broad: sword(8.5, 30, 2.7, 5),
-  short: sword(9, 23.5, 2, 4),
-  great: sword(11, 32.5, 2.3, 6),
-  bastard: sword(11.5, 32.5, 1.5, 4.8),
+  broad: sword(8.5, 29, 3.5, 5.4, D, RE, IRON),
+  short: sword(8, 21, 2.2, 3.4, slant(5, 21), WO),
+  great: p => {
+    sword(12, 33, 2.5, 6.6, D, RE)(p);
+    // the two hooks above the guard
+    p.cap(...D(16, 2), ...D(17.6, 4.4), 0.8, 0.5, IRON).cap(...D(16, -2), ...D(17.6, -4.4), 0.8, 0.5, IRON);
+  },
+  bastard: sword(12.5, 32.5, 1.6, 4.4, D, '#3a3644', IRON),
   dirk: sword(8, 21, 1.6, 3.4, slant(5, 21.5)),
   stiletto: sword(8, 27, 0.9, 2.8, slant(3.5, 22.5)),
   dagger: p => {
@@ -2766,11 +2771,15 @@ export function emblem(k, line = false, size = 1) {
     e = line ? 2 : 0,
     p = new Pen(w, h, n, e);
   ICON[k](p);
-  const { c, w: X, h: Y } = p.f,
-    hi = document.createElement('canvas'),
+  const hi = document.createElement('canvas'),
     q = hi.getContext('2d');
-  hi.width = X;
-  hi.height = Y;
+  hi.width = p.f.w;
+  hi.height = p.f.h;
+  inked(q, p.f, n);
+  return (made[key] = { width: hi.width / n / FINE, height: hi.height / n / FINE, hi, fine: FINE * n, getContext: () => q });
+}
+/** Paints a model on a canvas, `dx` and `dy` dots away from its place, with a dark line `n` dots wide round it. */
+function inked(q, { c, w: X, h: Y }, n, dx = 0, dy = 0) {
   const at = (x, y) => (x >= 0 && y >= 0 && x < X && y < Y ? c[y * X + x] : '');
   const near = (x, y) => {
     for (let d = 1; d <= n; d++) {
@@ -2779,15 +2788,56 @@ export function emblem(k, line = false, size = 1) {
     }
     return '';
   };
-  for (let y = 0; y < Y; y++)
-    for (let x = 0, x1; x < X; x = x1) {
+  for (let y = -n; y < Y + n; y++)
+    for (let x = -n, x1; x < X + n; x = x1) {
       const f = i => at(i, y) || (near(i, y) && blend(INK, near(i, y), 0.14)),
         o = f(x);
-      for (x1 = x + 1; x1 < X && f(x1) === o;) x1++;
+      for (x1 = x + 1; x1 < X + n && f(x1) === o;) x1++;
       if (o) {
         q.fillStyle = o;
-        q.fillRect(x, y, x1 - x, 1);
+        q.fillRect(x + dx, y + dy, x1 - x, 1);
       }
     }
-  return (made[key] = { width: X / n / FINE, height: Y / n / FINE, hi, fine: FINE * n, getContext: () => q });
+}
+/** Where the painted part of a model begins and ends, as [x, y, width, height]. */
+function paintedIn({ c, w, h }) {
+  let a = w,
+    b = h,
+    A = -1,
+    B = -1;
+  for (let y = 0; y < h; y++)
+    for (let x = 0; x < w; x++)
+      if (c[y * w + x]) {
+        a = Math.min(a, x);
+        A = max(A, x);
+        b = Math.min(b, y);
+        B = y;
+      }
+  return [a, b, A - a + 1, B - b + 1];
+}
+/** A picture without its empty margins, painted so large that its longer side fills a square of `n` dots of the canvas. */
+export function filling(k, n) {
+  const key = `${k} in ${n}`;
+  if (made[key]) return made[key];
+  if (!ICON[k]) throw new Error(`There is no picture of ${k}`);
+  const paint = s => {
+    const p = new Pen(k === 'move' ? 32 : 26, k === 'move' ? 36 : 26, s, 1);
+    ICON[k](p);
+    return p.f;
+  };
+  // The line round it takes one dot on every side.
+  const [, , w, h] = paintedIn(paint(2));
+  let s = (2 * (n - 2)) / max(w, h),
+    f = paint(s),
+    box = paintedIn(f);
+  while (max(box[2], box[3]) > n - 2) {
+    s *= 0.98;
+    f = paint(s);
+    box = paintedIn(f);
+  }
+  const hi = document.createElement('canvas'),
+    q = hi.getContext('2d');
+  hi.width = hi.height = n;
+  inked(q, f, 1, ((n - box[2]) >> 1) - box[0], ((n - box[3]) >> 1) - box[1]);
+  return (made[key] = hi);
 }

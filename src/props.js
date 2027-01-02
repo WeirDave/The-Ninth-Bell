@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { BUILD } from './town.js';
 import { mat, box, sph, cyl, cone, torus, rock, loft, chestParts, weaponParts } from './models.js';
 import { FINDPROPS } from './findprops.js';
+import { numeral } from './numeral.js';
 const ST = [0, 0.9, 0, 3],
   WD = [0, 0.85, 0, 2],
   IR = [0.9, 0.5, 0, 0],
@@ -390,28 +391,30 @@ function lampParts(A, m, c = '#ffc873') {
   L(cone(4), mat(0, 0.17, 0, 0, 0.785, 0, 0.15, 0.12, 0.15), '#2a2a2e', IR);
   L(box(), mat(0, -0.12, 0, 0, 0, 0, 0.2, 0.03, 0.2), '#2a2a2e', IR);
 }
-export function bellShape(A, m, c = '#8f6a35', mr = [1, 0.38, 0, 0]) {
-  const P = [
-    [0, 1],
-    [0.06, 1],
-    [0.1, 0.955],
-    [0.16, 0.9],
-    [0.27, 0.815],
-    [0.4, 0.745],
-    [0.6, 0.675],
-    [0.8, 0.625],
-    [1, 0.59],
-    [1.15, 0.55],
-    [1.26, 0.49],
-    [1.35, 0.41],
-    [1.42, 0.29],
-    [1.45, 0.17],
-  ].map(([y, r]) => [y, r, r]);
-  A(loft(P, 56, false), m, c, mr);
+/** The outline of a bell: [height above the mouth, radius], both in radii of the mouth. */
+const SIDE = [
+  [0, 1],
+  [0.06, 1],
+  [0.1, 0.955],
+  [0.16, 0.9],
+  [0.27, 0.815],
+  [0.4, 0.745],
+  [0.6, 0.675],
+  [0.8, 0.625],
+  [1, 0.59],
+  [1.15, 0.55],
+  [1.26, 0.49],
+  [1.35, 0.41],
+  [1.42, 0.29],
+  [1.45, 0.17],
+];
+export function bellShape(A, m, c = '#8f6a35', mr = [1, 0.38, 0, 0], side = SIDE, around = 56) {
+  const P = side.map(([y, r]) => [y, r, r]);
+  A(loft(P, around, false), m, c, mr);
   A(
     loft(
       P.map(([y, a, b]) => [y, a * 0.93, b * 0.93]),
-      56,
+      around,
       false,
     ).applyMatrix4(mat(0, 0, 0, 0, 0, 0, -1, 1, 1)),
     m,
@@ -425,6 +428,26 @@ export function bellShape(A, m, c = '#8f6a35', mr = [1, 0.38, 0, 0]) {
   ])
     A(torus(0.03), m.clone().multiply(mat(0, y, 0, 1.57, 0, 0, r)), '#a87f42', mr);
   A(torus(0.25), m.clone().multiply(mat(0, 1.58, 0, 0, 0, 0, 0.16)), c, mr);
+}
+/** The same outline without corners, for a bell that is seen from near. */
+const ROUND = SIDE.slice(1)
+  .flatMap(([b, s], i) => {
+    const at = k => SIDE[Math.max(0, Math.min(SIDE.length - 1, k))],
+      [a, r] = SIDE[i],
+      rise = (k, l) => (at(l)[1] - at(k)[1]) / (at(l)[0] - at(k)[0]),
+      // The lip has its edge, and everything above it is round.
+      u = (i < 2 ? rise(i, i + 1) : rise(i - 1, i + 1)) * (b - a),
+      v = (i < 1 ? rise(i, i + 1) : rise(i, i + 2)) * (b - a);
+    return [0, 0.25, 0.5, 0.75].map(t => [
+      a + (b - a) * t,
+      r * (1 + 2 * t) * (1 - t) ** 2 + s * t * t * (3 - 2 * t) + u * t * (1 - t) ** 2 - v * t * t * (1 - t),
+    ]);
+  })
+  .concat([SIDE.at(-1)]);
+/** The ninth bell, the only one that has its number on its side. `yaw` is where the number looks. */
+export function ninthBell(A, m, c, mr, yaw = 0, fine = 1) {
+  bellShape(A, m, c, mr, ROUND, 112);
+  A(numeral(ROUND, yaw, fine), m, c, mr);
 }
 /** Props that move, open or break get their own mesh; these return named part builders. */
 export const DYN = {
@@ -583,7 +606,8 @@ export const DYN = {
     } else A(sph(10, 8), mat(0, 1.66, 0, 0, 0, 0, 0.1, 0.13, 0.1), '#8fd0ff', GL(3.2));
   },
   bell(A) {
-    bellShape(A, mat(0, 6.1, 0, 0, 0, 0, 2.3), '#75603c', [1, 0.42, 0.04, 0]);
+    // The camera looks north-west, and so the number looks south-east.
+    ninthBell(A, mat(0, 6.1, 0, 0, 0, 0, 2.3), '#75603c', [1, 0.42, 0.04, 0], Math.PI / 4, 0.5);
     A(cyl(1, 1, 8), mat(0, 12, 0, 0, 0, 0, 0.16, 5, 0.16), '#3a3a40', IR);
     A(cyl(1, 1, 8), mat(0, 7.3, 0, 0, 0, 0, 0.08, 2.6, 0.08), '#3a3a40', IR);
     A(sph(12, 9), mat(0, 6.0, 0, 0, 0, 0, 0.34, 0.42, 0.34), '#5a4a30', [1, 0.5, 0, 0]);

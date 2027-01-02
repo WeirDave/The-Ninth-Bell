@@ -40,7 +40,7 @@ const at = (g, id, k = 'start') => {
 };
 
 test('Edda is not told what Tam did when he heard her name by somebody who never said it to him', () => {
-  const said = 'He stopped when we said your name.',
+  const said = 'He stopped when he heard your name.',
     g = setup({}, { tam: 2 });
   assert.ok(!at(g, 'edda', 'ring').o.includes(said));
   g.note_('called');
@@ -113,7 +113,7 @@ test('people speak of the dead and of the bell in the right tense', () => {
     assert.ok(at(e, 'jem').o.includes('I am sorry, Jem.'));
     assert.equal(/whole night through/.test(at(e, 'odile').t), ending !== 'rope');
     assert.doesNotMatch(at(e, 'odile', 'opinion').t, /fighting that bell/);
-    assert.ok(!at(e, 'perpetua').o.includes('We are going down to her now.'));
+    assert.ok(!at(e, 'perpetua').o.includes("I'm going down to her now."));
     assert.ok(at(e, 'odile').o.every(o => !/What should we do|a child/.test(o)));
   }
 });

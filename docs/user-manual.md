@@ -90,7 +90,7 @@ The game opens on the great bell, high above Vessen at night, with all of the bu
 | **Settings** | See [Settings](#settings). |
 | **Help** | The guides, where to report a problem, and "About". See [Help](#help). |
 | **Version … is out** | See [Updating](#updating). Shown below the buttons when there is a newer version. |
-| **Full screen** | Only with a mouse. Fills the screen at once. "New game" and "Continue" do so as well, unless the [setting](#settings) is off. "In a window" leads back, and turns the setting off. Shown only where the browser allows it. |
+| **Full screen (looks best)** | The gold button, only with a mouse. Fills the screen at once. We recommend it. "New game" and "Continue" do so as well, unless the [setting](#settings) is off. "In a window" leads back, and turns the setting off. Shown only where the browser allows it. |
 | **3D version** | Opens the other version. See [Changing between the versions](#changing-between-the-versions). |
 | **Quit** | Closes the window. Not shown on the web page. |
 
@@ -102,7 +102,7 @@ Click "(Home) Menu" at the upper left, or press `Home`. That works anywhere in a
 
 | Button | What it does |
 |---|---|
-| **Go on** | Closes the menu |
+| **Resume** | Closes the menu |
 | **How to play** | The same pages as on the title screen. During a fight, they open with the rules of a fight. "Help during a fight" there brings the [help](#help-in-the-first-fight) back, or turns it off. |
 | **Save** | Writes a save of your own. See [Saved Games](#saved-games). |
 | **Load game** | Goes on with another save. See [Saved Games](#saved-games). |
@@ -278,17 +278,16 @@ This is a first step, and it isn't complete. Walking through the halls isn't des
 
 A new game starts with the story in four pictures. "Skip" passes over them. Then you make your character, all on one page and in any order.
 
-**You don't have to change anything.** A complete character is filled in from the start, so you can press "Begin" as soon as the dice stop. "Choose for me", at the top, makes you a different one, and keeps your name if you typed one. Point at anything you're curious about, and the panel in the middle explains it.
+**You don't have to change anything.** A complete character is filled in from the start, so you can press "Begin" at any time. "Choose for me", at the top, makes you a different one, and keeps your name if you typed one. Two times out of three it's a fighter, cleric, thief or mage, and otherwise a paladin, a ranger or somebody with two classes. Point at anything you're curious about, and the panel in the middle explains it.
 
 | Row | What you can choose |
 |---|---|
 | **Name** | Type a name, or click "Another name" |
 | **Race** | One of six. See [Races](#races) |
-| **Class** | One of six, or a pair with "Two classes". See [Classes](#classes). Your race decides which ones are open. Humans can't take a pair. |
+| **Sex** | Male or female. It changes the figure, the portrait and the suggested name, and nothing else. |
+| **Class** | One of six, or a pair with "Multi-class". See [Classes](#classes). Your race decides which ones are open. Humans can't take a pair. |
 | **Abilities** | "Roll again" as often as you like. Click two scores to swap them, if your class allows it. |
 | **Hair and cloth** | Six colours for the hair, and seven for the clothes. They stay when you change the class or the look. |
-| **Enemies** | How strong the enemies are. See [Settings](#settings) |
-| **If all fall** | Whether losing a fight ends the game. See [When everybody falls](#when-everybody-falls) |
 
 "<" and ">" under the figure change how you look.
 
@@ -305,6 +304,17 @@ A new game starts with the story in four pictures. "Skip" passes over them. Then
 
 **How they're rolled.** The game rolls four six-sided dice for each one, throws out the lowest, and adds up the rest. Point at a score to see its dice. When you change class, you get new dice that suit it. Once you've used "Roll again" or swapped two scores, the game leaves your dice alone, unless they're too low for the race or class you pick.
 
+The dice lie there for a moment, so that you can read them, and then the totals take their place. "Stop" skips the wait.
+
+### Game setup
+
+"Begin" leads to one more short page, with the choices for the game itself. The usual ones are already made, so on a first game you can just press "Start" (`F` or `Enter`). "Back" (`Esc`) returns to your character, who stays as you made them.
+
+| Choice | What it means |
+|---|---|
+| **Enemies** | How strong the enemies are. You can change this later in [Settings](#settings). |
+| **When everybody falls** | Whether losing a fight ends the game. See [When everybody falls](#when-everybody-falls) |
+
 After you've seen an ending, there's one more button here: [Extra rules](#extra-rules).
 
 ---
@@ -317,9 +327,11 @@ You see the same row at the bottom of the screen in Vessen, in the shops and in 
 - **One person, larger.** Click a portrait to see that person here, with class, level, hit points, experience and weapon. Click the same portrait again, or the large picture, to open [the page about them](#the-page-about-a-person). When something is ready for the next fight ("Bless is ready") or running low ("Low on arrows"), a line here tells you.
 - **Your gold and healing potions.** In the halls you get two buttons here instead: a healing potion for whoever needs it most (`P`), and camping gear (`R`). Your gold moves to the upper left. A button is dark when you can't use it.
 - **"Bag"** (`C`) opens the page about the person shown larger.
-- **"Spells"** (`B`) opens [the spells of your party](#the-spells-of-your-party): what everybody has left to cast, and whether it's time to rest.
-- **"Talents"** (`T`) opens the [talents](#talents). A gold frame means that you have points to spend.
+- **"Spells"** (`B`) opens [the spell book](#the-spells-of-your-party) of the person shown larger: what they have left to cast, and whether it's time to rest.
+- **"Talents"** (`T`) opens the [talents](#talents). A flashing gold frame means that you have points to spend. In a new game, it waits until you've hired somebody and dealt with Pell's skeleton.
 - **"Journal"** (`J`) opens the [journal](#the-journal).
+
+These four buttons also work while one of their pages is open, and in the shops. The button of the open page looks pressed. Click it again, or press its key, to go back to where you were.
 
 In a fight, the row shows [the portraits and your actions](#a-turn).
 
@@ -329,9 +341,9 @@ In a fight, the row shows [the portraits and your actions](#a-turn).
 
 <p align="center"><img src="images/town.png" width="720" alt="The street of Vessen"></p>
 
-Vessen is home. You hire, buy, heal and rest here, and nothing attacks you. The line at the top of the screen always says what to do next. An exclamation mark over a house or a person means that somebody there has something new to say.
+Vessen is home. You hire, buy, heal and rest here, and nothing attacks you. The line at the top of the screen always says what to do next. An exclamation mark over a house or a person means that somebody there has something new to say. In a new game there are none at first, only the arrow over Odile. After her, Joss gets one, then Pell, and then everybody else.
 
-You start with 160 gold and two healing potions.
+You start with 160 gold, and two healing potions in your own character's bag.
 
 ### Where the arrow points
 
@@ -340,18 +352,20 @@ The gold arrow is over the place that the line at the top is talking about. Pres
 1. Somebody has less than half of their hit points: the chapel.
 2. The story leads to somebody in town: that person.
 3. You're alone, you've used spells, prayers or arrows, or you have room and gold for somebody else: the inn.
-4. Somebody can learn a talent or raise an ability score: "Talents". There's no arrow in the street for this one.
-5. Somebody has smaller wounds, and you have the gold to heal everybody: the chapel.
-6. You have the gold for an improvement or for bell bronze: the forge. **This one is only a suggestion.** Look inside once, whether you buy anything or not, and the arrow moves on until you're back from your next trip.
-7. Late in the game, you have more gold than you need: Odile Marrick.
-8. There's nothing else left to do: the abbey gate.
+4. Pell still has a skeleton in his shop, and you haven't been below yet: his shop.
+5. Somebody can learn a talent or raise an ability score: "Talents". There's no arrow in the street for this one.
+6. Somebody has smaller wounds, and you have the gold to heal everybody: the chapel.
+7. You have the gold for an improvement or for bell bronze: the forge. **This one is only a suggestion.** Look inside once, whether you buy anything or not, and the arrow moves on until you're back from your next trip.
+8. Late in the game, you have more gold than you need: Odile Marrick.
+9. There's nothing else left to do: the abbey gate.
 
 ### The inn
 
-This is where you put your party together and where you sleep.
+This is where you put your party together and where you sleep. You come in at the bar, with Joss Tully behind it. From there you can hire somebody, spend the night, talk to Joss, or go back to town.
 
 **Hiring**
 
+- Click "Hire somebody" to see who is there. The first time, Joss tells you how it works. "To the bar" takes you back.
 - You can hire up to three people, in any mix. Eight are waiting, and new ones come each time you return from the abbey.
 - **If you're not sure who to take,** click "New to this? See a suggested party" at the top. It looks at four jobs (standing in front, healing, casting spells and sneaking), finds somebody for each one you're missing, and hires them all with one button. It never replaces anybody you already have. If you can't afford them all, Joss pays up to 40 gold. Somebody who fights in front goes to the head of the line. The button is only there before your first trip down, and only while a job is open.
 - **There's always a fighter, a cleric, a thief and a mage.** The other four are whatever the dice made of them. Each person gets the best of three rolls, so a paladin, a ranger or somebody with two classes is a lucky find. The same dice bring the same people to the inn of the [3D version](3d-version.md).
@@ -366,8 +380,8 @@ This is where you put your party together and where you sleep.
 
 **Sleeping**
 
-- **"Sleep"** brings back every spell, prayer, arrow and skill, and lets mages and clerics choose again. It costs 3 gold for each person, or nothing if you can't pay. **It doesn't heal anybody.** The chapel does that.
-- **"New spells"** is there instead when you haven't used anything and you have a mage or a cleric. They choose again, for free. Without either, the button says "Not tired".
+- **"Spend the night"** brings back every spell, prayer, arrow and skill. Then everybody who casts chooses spells or prayers for the next day, one after another. It costs 3 gold for each person, or nothing if you can't pay. If nobody is tired, you can't buy a night, because it wouldn't bring anything back. **It doesn't heal anybody.** The chapel does that.
+- **"New spells and prayers"** lets your mages and clerics choose again for free, as long as nobody is tired.
 
 ### Buying, selling and sharing
 
@@ -380,15 +394,18 @@ Bastien's forge and Pell's shop work the same way. On the left is the shopkeeper
 | Button | What it does |
 |---|---|
 | **"Buy"** | Puts it into the bag of the person on the right, even if they can't use it. It doesn't put it on. |
+| **"-"** and **"+"** | Beside "Buy" for potions, flasks and camping gear: how many you want. The button shows the total. The keys `-` and `+` do the same. |
+| **"Several..."** | At the forge, for weapons: choose how many each of your people gets, and pay for all of them at once. It says who can't use the weapon before you pay. |
 | **"Equip"** | Puts on something from the bag. What they had on goes into the bag. |
 | **"Take off"** | Puts something they're wearing into the bag. A weapon doesn't have this button: "Equip" another one instead. |
-| **"Give to..."** | Asks who should get it, and puts it into their bag. |
+| **"Give to..."** | Asks who should get it, and puts it into their bag. With several potions of a kind, "Give one" hands them round one by one, and "Give all" gives the whole stack. |
 | **"Sell"** | Sells something from the bag. Both shops buy everything. |
-| **"Undo"** | At the top, beside "Talk to". It takes back your last step, including an improvement or bronze. Press it again for the one before. It works until you go down to the abbey. |
+| **"Undo"** | At the top, beside "Talk to". It takes back your last step, including an improvement or bronze. Everything you bought with one press counts as one step. Press it again for the one before. It works until you go down to the abbey. |
 
 - **You get half the price back when you sell**, and half of what the improvements cost. Throwing Knives +2 bring 80 gold: 25 for the knives and 55 for the improvements.
 - **Green numbers** are better than what you have now, and **red** ones are worse.
-- A **red corner** means that the person on the right can't use it. They can still carry it for somebody else.
+- **The shelf shows what the person on the right can use,** and changes when you look at somebody else. "Show all" shows the rest as well, faded and in a grey frame. In the bag, too, faded things are ones that this person can't use. They can still carry them for somebody else.
+- **The colour of a frame** shows how good a thing is: blue for +1, purple for +2, orange for +3 or more, and green for a magic thing without a number. Ordinary things have a brown frame.
 - A **green frame** in the bag shows what fits the place you're pointing at.
 - A **green mark** on a portrait means that this person is carrying something better than what they're wearing.
 
@@ -414,7 +431,7 @@ Bastien makes your weapons and armour better. Click the weapon or the body armou
 
 **Magic weapons and armour** can be improved too, up to the same limit. A Short Bow +1 becomes a Short Bow +2 for the price of the second step. The only thing he can't improve is a find with a name of its own, such as The Old Guard +2.
 
-**A free swap.** Before their first trip, everybody can trade their weapon once for nothing. Click a weapon they can use, then "Exchange, for nothing". It has to be before you've improved the old one, and Bastien keeps that one.
+**A free swap.** Before their first trip, everybody can trade their weapon once for nothing. Click a weapon they can use, then "Swap: free". It has to be before you've improved the old one, and Bastien keeps that one.
 
 **Bell bronze.** Once you've reached the fifth level of the halls, you'll see **"Work with bell bronze"**. For 400 gold, Bastien gives somebody's weapon a power of its own. A second kind for the same person costs 600. The power follows that person to any other weapon they pick up. Choose carefully, because you can't change it once you've gone down.
 
@@ -440,7 +457,9 @@ It works for casters too: a mage's bronze hits the enemy that a spell hurts most
 
 The price is under each thing. See [Buying, selling and sharing](#buying-selling-and-sharing) for how the buttons work.
 
-- **Healing potions**, 25 gold each. Don't go down without a few.
+Potions and camping gear go into the bag of the person on the right, and Pell buys them back for half.
+
+- **Healing potions**, 25 gold each. Don't go down without a few, and see that everybody has one. Until your first trip down you get three for the price of two, if you buy them together.
 - **Six other potions**, for hard fights. They cost more, and one of each goes a long way. See [Potions](#potions).
 - **Camping gear**, 75 gold, and 20 more for each level you've reached. It lets you [rest](#resting) without walking home.
 - **Rings, necklaces and the Lantern of Small Hours**, when one of them is among the three [finds for sale](#the-forge). Often there's none. Weapons and armour are sold at the forge.
@@ -448,13 +467,15 @@ The price is under each thing. See [Buying, selling and sharing](#buying-selling
 
 ### The schoolhouse
 
-Miss CJ knows the old stories and can look up names for you. If you have a mage, she'll also give a lesson for 30 gold, once before each fight. Every spell can then be cast one more time in that fight.
+Miss CJ stands in her schoolroom. "Talk to Miss CJ" is for the old stories, and she can look up names for you. If you have a mage, "A lesson in magic" costs 30 gold, once before each fight. Every spell can then be cast one more time in that fight. The blackboard has a hint for the next level you'll reach.
 
 ### In the street
 
-Odile Marrick runs the town (the word for that is **reeve**) and stands by the notice board. Edda Harrow, the gravedigger, is at the gate of the churchyard. The notices change as the story goes on, and people walking by will say something if you click them.
+Odile Marrick runs the town (the word for that is **reeve**) and stands by the notice board. Edda Harrow, the gravedigger, is at the gate of the churchyard. The notices change as the story goes on. The villagers and the watchman are just passing by. Now and then one of them says something, unless you've turned off "Shaking and flashing".
 
-Late in the game, once the abbot has fallen, you may have more gold than you know what to do with. Tell Odile "We have gold to spare. What does the town need?" and she has three ideas: a sound door for every house (250 gold), grain until the harvest (350), and a roof and a stove for the school (500). None of them makes you any stronger. The end of the story tells you what became of each.
+Your own party stands in the street too. Point at somebody to see who it is (your own character has "(you)" after the name), and click to open [the page about them](#the-page-about-a-person).
+
+Late in the game, once the abbot has fallen, you may have more gold than you know what to do with. Tell Odile "I have gold to spare. What does the town need?" and she has three ideas: a sound door for every house (250 gold), grain until the harvest (350), and a roof and a stove for the school (500). None of them makes you any stronger. The end of the story tells you what became of each.
 
 ### The abbey gate
 
@@ -520,7 +541,7 @@ The stairs down are behind the last room of each level, and that room is harder 
 | **3** | The Bonesetters' Workshop | A Bone Giant, with two Bonesetters to mend it |
 | **5** | The Lamp Oil Cellar | A Slag Hulk, among barrels |
 
-**Old Marrow's Lair** is on level 4 as well, but not in front of the stairs, and you don't have to go in. The screen before the fight says whose door it is, so you can step back. He waits there with two gnolls, and guards something you can wear. His wounds close very fast, and only fire or acid stops that, for three rounds. If you have no fire, buy Burning Oil from Pell first. This matters most for a party of two.
+**Old Marrow's Lair** is on level 4 as well, but not in front of the stairs, and you don't have to go in. The screen before the fight says whose door it is, so you can step back. He waits there with two gnolls, and guards something you can wear. His wounds close very fast, and only fire or acid stops that, for three rounds. If you have no fire, buy two or three flasks of Burning Oil from Pell first, and [throw them](#burning-oil). This matters most for a party of two.
 
 If your level was made by a version of the game from before these rooms, it stays the way it is.
 
@@ -608,7 +629,9 @@ A yellow line below the result lists what you got, for example "+60 experience, 
 
 ### What Vessen thinks of the party
 
-Word gets around. Your companions talk at the inn, so Vessen hears how you treat people, the living and the dead. An answer counts if you give something up, go to some trouble for somebody, or gain by hurting or cheating. It counts whether or not your roll works out. A line below the result tells you, such as "Vessen will think better of you."
+Word gets around. Your companions talk at the inn, so Vessen hears how you treat people, the living and the dead. If you rob, cheat, hurt or disturb anybody for your own gain, or break a promise, Vessen thinks worse of you, every time. If you give something up or go to some trouble for somebody, it thinks better of you, every time. Violence against the harmless weighs most, and a small lie least.
+
+You can always tell from the answer itself: one that steals says so. It counts whether or not your roll works out. Opening chests, fighting what attacks you, and taking what you're offered or what nobody has a claim to never count against you. A line below the result tells you, such as "Vessen will think better of you."
 
 "What we have done" in the journal says where you stand:
 
@@ -815,7 +838,6 @@ You don't have to learn them. Point at a portrait or a figure, and the game list
 | Pink heart | Aided |
 | Orange arrow | Great Strength (potion) |
 | Blue drop | Resists fire (potion) |
-| Orange drop | Burning weapon (Burning Oil) |
 | Green bottle | Antidote (potion) |
 | Blue hammer | Hammer |
 | Three figures | Mirror Image |
@@ -864,7 +886,9 @@ If you change your mind, "Move" (`W`) puts the choice away, and clicking a portr
 
 ### Potions
 
-Pell sells eight kinds. The whole party shares them, and anybody can drink one or give it to somebody on the next square. Either way it takes the action.
+Pell sells eight kinds. **Everybody carries their own.** They lie in the bag of whoever bought or found them, in stacks with a number, and in a fight you can only use what you carry yourself. You can drink one or give it to somebody on the next square to drink. Either way it takes the action. So hand them round before you go down: click a stack in the bag, then "Give one".
+
+Your own character starts with two healing potions. Presents go to whoever leads the party. After a fight, or from a chest, a line tells you whose bag the potions went into.
 
 | Potion | Gold | What it does |
 |---|---|---|
@@ -875,7 +899,7 @@ Pell sells eight kinds. The whole party shares them, and anybody can drink one o
 | **Invisibility** | 65 | Enemies can't see whoever drinks it until they attack, cast something or use anything. Pell has it once you've been on the second level. |
 | **Antidote** | 30 | Ends paralysis, slowness, poison and weakness at once: somebody paralysed gets their turn back. For the rest of the fight, nothing can cause any of them again. |
 | **Fire Resistance** | 50 | For the rest of the fight, fire does half its damage |
-| **Burning Oil** | 45 | For the rest of the fight, every hit with the weapon of whoever gets it burns for 1d4 more. Trolls and Old Marrow can't close a burned wound. Pell has it once you've been on the third level. |
+| **Burning Oil** | 30 | Not for drinking: you [throw it](#burning-oil). Trolls and Old Marrow can't close a burned wound. Pell has it once you've been on the third level. |
 
 A silver shield on a bottle means that it protects whoever drinks it, such as Fire Resistance. Burning Oil harms enemies, and has no shield.
 
@@ -883,9 +907,19 @@ These are Pell's usual prices. They change a little with what Vessen thinks of y
 
 **In the halls you can find all of them except Burning Oil,** in chests, in coffins, crates and the like, and among the rewards after a fight. Most potions down there are ordinary healing potions. Strong Healing gets more common the deeper you go, and Fire Resistance is rare above the third level. If you break a locked chest open, its potions are lost, whatever they are.
 
-**In a fight,** the button with the red bottle opens a row of all the kinds you have, each with its number. Choose one, and then the person it's for. If you only have healing potions, the button chooses one at once, as it always has. `Esc` puts the row away.
+**In a fight,** the button with the red bottle opens a row of all the kinds that this person carries, each with its number. Choose one, and then the person it's for. If they only have healing potions, the button chooses one at once, as it always has. `Esc` puts the row away.
 
-**In the halls,** only the two that heal are any use. The button there (`P`) drinks the ordinary ones first and the strong ones last. Point at it to see what else you're carrying.
+**In the halls,** only the two that heal are any use. The button there (`P`) counts what everybody carries together. It drinks the ordinary ones first and the strong ones last, from the bag of whoever is hurt if they have one, or else from somebody else's. Point at it to see what else you're carrying.
+
+#### Burning oil
+
+Choose the flask, then an enemy or a square up to five squares away.
+
+- **Dexterity decides whether it hits,** and not how well somebody fights. The chance starts at 60%, and goes up by 5% for every two points of Dexterity above 10. Thieves, rangers and mages get 10% more. Heavy armour takes away only 5%.
+- **A hit** does 2d6 fire damage, and 1d3 to whoever stands on the four squares beside it, your own people too.
+- **A miss** breaks on a square next to the target, and burns whoever is there.
+- It lights grease, webs, barrels and candles like any other fire.
+- **A burned troll doesn't heal in its next turn,** and Old Marrow doesn't for three. Two or three flasks are enough for him, so throw the next one when his wounds start to close again.
 
 ### The room
 
@@ -919,7 +953,8 @@ Enemies can lose heart. When half of them have fallen in a crypt, the game rolls
 ### After the fight
 
 - Your party heals a little, and anybody who fell gets up again.
-- You find half of the arrows, stones and knives you used.
+- You pick up every knife, dart and javelin you threw, and about half of the arrows, bolts and stones you shot.
+- Potions you used are gone from the bag of whoever used them.
 - **Usually you can take one of three things.** In a guarded room, all three are [finds](#magic-weapons-armour-and-other-finds). Now and then you get "Take it all" and keep everything.
 
 Each card says who the find is for, or what Pell pays for it if nobody can use it. Below that, you see what would change for that person if they wore it. A weapon always shows "Damage", "Hit" and "Reach". Green is better than now, and red is worse. The colour of "Damage" is about a whole round: it counts the fire of a burning weapon, and that a crossbow has to be loaded, which is shown as "Reload 1". "Hit" and "Armour" are better when they're **lower**, so a smaller number there is green. Click a card or press its number to mark it, and then "Take it" (`F`).
@@ -931,7 +966,7 @@ From the fifth level on, there are finds that change how somebody fights. One pa
 You have two choices:
 
 - **Try the same fight again.**
-- **Be carried home.** That costs half of your gold, but it heals everybody, and the enemies in that room stay wounded.
+- **Be carried home.** That costs half of your gold, but it heals everybody, and the enemies in that room stay wounded. What you drank or threw in that fight is gone, and the knives, darts and javelins you threw stay behind. A night at the inn replaces them.
 
 If you can see that a fight is lost, you don't have to sit through it. Open "Menu", then "Give up the fight". It asks first, and counts as a loss.
 
@@ -941,7 +976,7 @@ If you set "When everybody falls" to "The game is over", you don't get those cho
 
 ## Resting
 
-Spells, prayers, "Lay on Hands", "Miracle", "Pillar of Light", and everything you shoot or throw run out. **A rest brings them all back.** The large picture in the row at the bottom warns you: "Out of spells" or "Out of prayers" when they're gone, and "Low on arrows" when you have a third or less left.
+Spells, prayers, "Lay on Hands", "Miracle", "Pillar of Light", and everything you shoot or throw run out. **A rest brings them all back.** The large picture in the row at the bottom warns you: "Out of spells" or "Out of prayers" when they're gone, and "Low on arrows" when the person shown has a third or less left.
 
 There are two ways to rest, and one difference that catches everybody out:
 
@@ -950,7 +985,7 @@ There are two ways to rest, and one difference that catches everybody out:
 | **Cost** | 3 gold for each person | One set of camping gear |
 | **Spells, prayers, arrows, skills** | All back | All back |
 | **Hit points** | **Not healed** | All healed |
-| **How** | "Sleep" at the inn | The campfire at the bottom, or `R` |
+| **How** | "Spend the night" at the inn | The campfire at the bottom, or `R` |
 
 **A night at the inn doesn't heal wounds.** For that, go to [the chapel](#the-chapel).
 
@@ -958,21 +993,24 @@ The picture goes dark for a moment while everybody sleeps. If you don't want to 
 
 ### The spells of your party
 
-<p align="center"><img src="images/spells.png" width="720" alt="The page Spells, with what each of the four has left to cast, and the advice to rest before the next fight"></p>
+<p align="center"><img src="images/spells.png" width="720" alt="The open spell book of a mage, with a list of spells on the left, and on the right what the chosen one does and whether the mage needs a rest"></p>
 
-**Not sure whether to rest? Press `B`,** or click "Spells" at the bottom. You see everybody at once: their hit points, and every spell, prayer, skill, arrow and knife with how many are left, such as "1/2". Green is untouched, gold is partly used, and red is used up. Point at one to read what it does.
+**Not sure whether to rest? Press `B`,** or click "Spells" at the bottom. You see the book of one person. Click a portrait, or use the left and right arrow keys, to see somebody else's.
 
-The box below tells you how your party stands:
+**The left page** lists everything that person can cast, with how often it still works before the next rest, such as "1 of 2". Green is untouched, brown is partly used, and red is used up. A cantrip says "Unlimited". Clerics and paladins have prayers instead of spells, and somebody with two classes can have both. Fighters, rangers and thieves have no spells, and the page tells you so.
+
+**The right page** explains the spell you point at. Click one, or use the up and down arrow keys, to keep it there. Below that, it says how this person stands:
 
 | It says | When |
 |---|---|
 | **Fully rested** | Nothing is used up |
-| **Ready for the next fight** | More than two thirds of your spells and of your prayers are left |
-| **Running low** | Two thirds or less of either are left, or somebody has a third or less of their arrows |
-| **Rest before the next fight** | A third or less of either is left, one kind can't be cast at all, or somebody has nothing left to shoot or throw |
-| **Badly hurt** | Somebody has less than half of their hit points, and you don't need a rest |
+| **Can go on without a rest** | Something is used up, but more than a third is left |
+| **Should rest** | A third or less of their spells, their prayers, or their arrows and knives is left |
+| **Badly hurt** | They have less than half of their hit points |
 
-It also tells you whether you have camping gear. If you do, `R` takes you from here to the camp. The page opens in Vessen, in the halls and before a fight. In a fight, the row at the bottom shows what's left.
+It also says how to get everything back. If you have camping gear in the halls, `R` takes you from here to the camp. The page opens in Vessen, in the halls and before a fight. In a fight, the row at the bottom shows what's left.
+
+Arrows, knives and other things to shoot or throw aren't in the book. They're on [the page about a person](#the-page-about-a-person), beside the weapon.
 
 ### Choosing spells and prayers
 
@@ -995,7 +1033,7 @@ This page has everything about one person. Open it with "Bag" at the bottom, wit
 
 **The left half** has their scores and talents. Point at any number to read what it means. **Every spell, prayer, cantrip and skill has a picture there**, with how often it can still be used. A cantrip has no number, because it never runs out.
 
-**The right half** has what they're wearing, and their bag. It works like in the [shops](#buying-selling-and-sharing).
+**The right half** has what they're wearing, and their bag. Arrows, knives and anything else they shoot or throw are counted beside the weapon. It works like in the [shops](#buying-selling-and-sharing).
 
 **To put something on,** click it in the bag, then "Equip". Or just double-click it. This works in the halls too.
 
@@ -1111,7 +1149,7 @@ Everybody you hire has a story, and there are two for each class.
 | **What we have done** | The story so far, through Vessen and every level. |
 | **Notes we found** | Every note that has been read. |
 
-Click a page or use the arrow keys to turn it. `Tab`, or `1` to `3`, goes to another part. `J`, `F` or `Esc` closes it.
+Click a page or use the arrow keys to turn it. `Tab`, or `1` to `3`, goes to another part. `J`, `F` or `Esc` closes it. "Bag", "Spells" and "Talents" at the top, or their keys, take you straight to those pages.
 
 ---
 
@@ -1133,7 +1171,7 @@ If you don't want either, set "Items from earlier games" under "Settings" to "Of
 
 ### Extra rules
 
-These are for when you've finished the game and want it harder. Once you've seen an ending, "Extra rules" appears beside "Enemies" when you make a new character. They're all off to begin with. They count for that game only, you can't change them later, and "Earlier games" remembers them.
+These are for when you've finished the game and want it harder. Once you've seen an ending, "Extra rules" appears on the page "Game setup" when you begin a new game. They're all off to begin with. They count for that game only, you can't change them later, and "Earlier games" remembers them.
 
 | Rule | What it does |
 |---|---|
@@ -1154,7 +1192,7 @@ These are for when you've finished the game and want it harder. Once you've seen
 | Setting | Choices (the default is in bold) | What it does |
 |---|---|---|
 | **When everybody falls** | **Retry, or go home** · The game is over | Whether a lost fight can be tried again. Counts from the next new game. |
-| **Enemies** | Gentle · **Ordinary** · Stronger | How hard enemies hit, how often, and how many hit points they have. "Gentle" is what "Ordinary" was before version 4.32.0, and a game from that time keeps it. Two people meet the same on "Gentle" and "Ordinary". Three people meet about half of what the setting adds, and four meet all of it, but a bigger party still loses fewer fights than two people. It can also be chosen in the last step of [creating a character](#creating-a-character), and after a second lost fight. A click also changes the current game, from its next fight on |
+| **Enemies** | Gentle · **Ordinary** · Stronger | How hard enemies hit, how often, and how many hit points they have. "Gentle" is what "Ordinary" was before version 4.32.0, and a game from that time keeps it. Two people meet the same on "Gentle" and "Ordinary". Three people meet about half of what the setting adds, and four meet all of it, but a bigger party still loses fewer fights than two people. It can also be chosen on the page [Game setup](#game-setup) of a new game, and after a second lost fight. A click also changes the current game, from its next fight on |
 | **Fight speed** | Slow · **Normal** · Fast · Very fast | How quickly moves and attacks are shown |
 | **End of the round** | **With the button** · Automatic | Whether the enemies wait for "End round", or take their turn as soon as nobody in the party can do more |
 | **Dice in fights** | **Visible dice roll** · Only the result | Whether a rolling die is shown for attacks and saving throws |
@@ -1255,7 +1293,7 @@ You can copy the text at the bottom into a [report](https://github.com/WeirDave/
 - **Your game stays with you.** Nothing is sent anywhere, and nobody else on the web page can see or change it.
 - The game asks your browser not to clear its saves when space runs low. Some browsers ask you about it, and some refuse.
 - If your browser can't save, the game tells you. "Save to a file" still works then.
-- If you open the game in a second window or tab, the first one stops, so that it can't save over it. "Go on here" takes the game back.
+- If you open the game in a second window or tab, the first one stops, so that it can't save over it. "Continue here" takes the game back.
 
 ---
 
@@ -1312,7 +1350,7 @@ Open the web page, choose "Pixel version" and hold your device sideways. You can
 
 Your race is what people you come from. It changes a few numbers and decides which classes you can be. **Your class matters a lot more**, so pick a race you like the look of.
 
-| Race | Known for | What everybody of them has | Classes | Two classes |
+| Race | Known for | What everybody of them has | Classes | Multi-class |
 | --- | --- | --- | --- | --- |
 | **Human** | Any one class | +4 hit points | All | None |
 | **Elf** | Sure aim | Dexterity +1, Constitution -1, +5% to hit | Fighter, Ranger, Cleric, Thief, Mage | Fighter/Mage, Fighter/Thief, Thief/Mage, Ranger/Mage |
@@ -1338,7 +1376,7 @@ Your class is your job in the party. "Needs at least" is the lowest score the cl
 | **Thief** | Sneak attacks | Dexterity 9 | 5 | 6 | Quick, with a bow and knives. Hides beside cover, and does double damage from hiding. |
 | **Mage** | Spells | Intelligence 9 | 6 | 5 | Frail, but nobody is more dangerous. Sets webs alight, and fills whole rooms with fire. |
 
-### Two classes
+### Multi-class characters
 
 One person can do two jobs. You get the skills of both, the better chance to hit, and the average of their hit points. You also get the lighter armour, and you need half as much experience again for each level. If one of the two is mage, you have 6 more hit points than the average.
 

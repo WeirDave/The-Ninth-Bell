@@ -48,7 +48,8 @@ const { ui, texts, wrap, tw } = await import('../pixel/draw.js'),
   { NOTICES, noticesFor, remark } = await import('../pixel/notices.js'),
   { drawTown, openPlace, inPlace, townKey } = await import('../pixel/town.js'),
   Shop = await import('../pixel/market.js'),
-  { brought } = await import('../pixel/growth.js');
+  { brought } = await import('../pixel/growth.js'),
+  { motion } = await import('../pixel/motion.js');
 
 const FLAGS = [{}, { prior: 1 }, { prior: 1, corvane: 1 }, { prior: 1, corvane: 1, founder: 1 }],
   GIVEN = { giftdoors: 1, giftgrain: 1, giftschool: 1 },
@@ -120,18 +121,41 @@ test('while the bell still rings, no notice and nobody in the street says that i
     if (flags.founder) assert.doesNotMatch(said, /feel the hammer|smoke coming out of the hill/);
   }
 });
-test('whoever walks by has something to say, and it fits on the screen', () => {
+test('whatever somebody who walks by says fits on the screen', () => {
   for (const who of ['villager', 'watchman'])
     for (const flags of FLAGS) for (let i = 0; i < 9; i++) assert.ok(tw(remark({ flags, deepest: 6, party: [{ hp: 9 }] }, who, i)) < 440);
-  const { draw } = town(['fighter']);
-  openPlace();
-  draw();
-  const b = ui.hot.find(q => q.tipKey?.walker !== undefined);
-  assert.ok(b);
-  const n = words.length;
-  b.fn();
-  draw();
-  assert.ok(words.length > n);
+});
+test('somebody in the street says something by themselves now and then, but not to a new party, in between other words, or without motion', () => {
+  const LINES = S => ['villager', 'watchman'].flatMap(w => Array.from({ length: 30 }, (_, i) => remark(S, w, i))),
+    /** How many seconds of the next three minutes somebody speaks. */
+    spoken = (T, tip = null) => {
+      let n = 0;
+      const L = LINES(T.S);
+      openPlace();
+      for (let i = 0; i < 1800; i++) {
+        ui.tip = tip;
+        const q = T.draw();
+        if (L.some(s => q.includes(s))) n++;
+      }
+      ui.tip = null;
+      return n / 10;
+    },
+    T = town(['fighter', 'mage']);
+  ui.now += 1e5;
+  T.S.deepest = 0;
+  T.S.flags = {};
+  assert.equal(spoken(T), 0, 'Odile comes first');
+  T.S.flags = { odile: 1 };
+  ui.now += 1e5;
+  const n = spoken(T);
+  assert.ok(n >= 4 && n < 40, `${n} seconds`);
+  ui.now += 1e5;
+  assert.equal(spoken(T, { place: 'forge' }), 0, 'the player reads about the forge');
+  motion.on = false;
+  ui.now += 1e5;
+  assert.equal(spoken(T), 0);
+  motion.on = true;
+  assert.ok(!ui.hot.some(b => b.tipKey?.walker !== undefined), 'and nobody can point at them');
 });
 test('F in the shop does what the first button about the marked thing does, and nothing while nothing is marked', () => {
   const { S, G, draw } = town(['fighter']);

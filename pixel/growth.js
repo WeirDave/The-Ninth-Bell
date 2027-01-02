@@ -40,6 +40,7 @@ import {
   inBox,
   button,
   wideButton,
+  withKey,
   big,
   wash,
   short,
@@ -453,12 +454,12 @@ export function drawGrowth(G) {
   const p = busy(m) ? m.points : 0,
     r = Saga.canRaise(m) ? m.raise : 0,
     L = [p && plural(p, 'talent point'), r && plural(r, 'ability point')].filter(Boolean);
-  mid(
-    W / 2,
-    5,
-    L.length ? `${m.name} has ${L.join(' and ')} to spend` : saved(m) ? `${m.name}: ${saved(m)}.` : 'Talents and ability scores',
-    GOLD,
-  );
+  wideButton(W - 84, 3, 58, withKey('Esc', 'Back'), () => tree(false), true, 14);
+  // Without anything to spend there is nothing else to press here, so the cursor of the keys begins on it.
+  if (!S.party.some(Saga.pointsOf)) Object.assign(ui.hot.at(-1), { start: true, away: false });
+  const says = L.length ? `${m.name} has ${L.join(' and ')} to spend` : saved(m) ? `${m.name}: ${saved(m)}.` : 'Talents and ability scores';
+  // The longest one moves a little to the left, out of the way of "Back".
+  mid(min(W / 2, W - 90 - tw(says) / 2), 5, says, GOLD);
   people(G, m);
   tabs(m);
   if (at.tab === 'scores') drawScores(G, m, k);
@@ -474,7 +475,7 @@ function onward(S, m, k) {
   if (q) {
     show(q);
     SFX.tick();
-    // With nothing left to choose, the key means "Done", where the cursor is as well.
+    // With nothing left to choose, the key means "Back", where the cursor is as well.
   } else tree(false);
   return true;
 }
@@ -713,7 +714,7 @@ export function drawRise(G) {
       166,
       y,
       306,
-      keyed(others ? 'Next person' : 'Go on'),
+      keyed(others ? 'Next person' : 'Continue'),
       () => {
         SFX.tick();
         next(G);

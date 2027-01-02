@@ -6,6 +6,7 @@ import { checkMod } from './party.js';
 import { LATE_FROM, CORES, CORE_COST, SECOND_COST, coresOf } from './late.js';
 import { ruled } from './extra-rules.js';
 import { BREWS } from './brews.js';
+import { gain, goodsIn, has, put, share, tally } from './goods.js';
 import { asked, feeFrom, heardOf } from './standing.js';
 import {
   dice,
@@ -17,7 +18,6 @@ import {
   wear,
   letGo,
   packOf,
-  stow,
   treasure,
   putDown,
   mayImprove,
@@ -33,7 +33,7 @@ import {
   alone,
 } from './saga.js';
 export { alone };
-import { say, GOALS, arrive, talkOf, noNews } from './story.js';
+import { TALK, say, GOALS, arrive, talkOf, noNews } from './story.js';
 import { calls } from './lesson.js';
 
 export { maxOf, member, called, fits, topOf, packOf };
@@ -182,6 +182,8 @@ export function dismiss(S, id) {
   const armed = at(m, 'weapon');
   // What they wore and carried stays with the party, in the bag of the first.
   packOf(S.party[0]).push(...m.finds, ...packOf(m));
+  for (const k in m.goods) put(S.party[0], k, m.goods[k]);
+  delete m.goods;
   if (armed) Object.assign(m, { wep: usual(m.cls), shot: 0 });
   delete m.low;
   m.finds = [];
@@ -295,6 +297,8 @@ export const whyWear = (it, m) =>
         : GEAR[it].hand && isA(m, ...GEAR[it].cls)
           ? 'No hand is free'
           : 'Cannot use it';
+/** Whether this is a thing for somebody at all, also while they have one already or both hands are full. */
+export const suits = (it, m) => whyWear(it, m) !== 'Cannot use it';
 /** Puts something on that is not in a bag any more. What was there goes into the bag of the same person. */
 function don(it, m) {
   if (!isArm(it)) return wear(it, m);
@@ -350,7 +354,7 @@ export function sell(S, id, i) {
 }
 
 // Everything that is done with things in town can be taken back in turn, until the party goes down. Each step keeps what everybody had before it.
-const KEPT = ['wep', 'plus', 'traded', 'core', 'core2', 'shot', 'low', 'finds', 'pack'],
+const KEPT = ['wep', 'plus', 'traded', 'core', 'core2', 'shot', 'low', 'finds', 'pack', 'goods'],
   COUNTED = ['gold', 'potions', 'camps'],
   STEPS = 30,
   copy = q => JSON.parse(JSON.stringify(q));
@@ -358,8 +362,6 @@ const thingsOf = (S, ids) =>
   copy({
     stock: S.stock || [],
     parts: partsOf(S),
-    // Left out where there are none, so that steps from before version 4.130.0 can still be taken back.
-    ...(S.brews && { brews: S.brews }),
     party: (ids ? ids.map(id => member(S, id)).filter(Boolean) : S.party).map(m => ({
       id: m.id,
       ...Object.fromEntries(KEPT.map(k => [k, k === 'pack' ? packOf(m) : m[k]])),
@@ -372,6 +374,7 @@ function markOf(q) {
   return h;
 }
 function deal(S, t, fn) {
+  share(S);
   if (S.stage !== 'town') {
     fn();
     return true;
@@ -407,7 +410,6 @@ export function undo(S) {
   });
   const was = copy(q.was);
   S.stock = was.stock;
-  stow(S, was.brews);
   if (was.parts.length) S.parts = was.parts;
   else delete S.parts;
   for (const { id, ...o } of was.party) {
@@ -416,6 +418,7 @@ export function undo(S) {
       if (o[k] === undefined) delete m[k];
       else m[k] = o[k];
   }
+  tally(S);
   return true;
 }
 
@@ -433,36 +436,70 @@ export function buy(S, id, to) {
 /** An added rule can keep potions or camping gear out of the shop. */
 export const sells = (S, k) => !ruled(S, k);
 export const potionCost = S => asked(S, POTION);
-export function buyPotion(S) {
-  const c = potionCost(S);
-  if (S.gold < c || !sells(S, 'potion')) return false;
-  return deal(S, 'a healing potion', () => {
-    pay(S, c);
-    S.potions++;
+/** Until the party goes down for the first time, every third healing potion of one purchase costs nothing. */
+export const threeForTwo = S => !S.deepest && sells(S, 'potion');
+/** What one piece costs of what Pell always has: 'potion', 'camp', or one of the other potions. */
+const eachOf = (S, k) => (k === 'potion' ? potionCost(S) : k === 'camp' ? campCost(S) : brewCost(S, k));
+/** How many of `n` cost nothing. */
+export const freeOf = (S, k, n) => (k === 'potion' && threeForTwo(S) ? Math.floor(n / 3) : 0);
+/** What `n` of them cost in one purchase. */
+export const totalOf = (S, k, n = 1) => eachOf(S, k) * (n - freeOf(S, k, n));
+const many = n => Number.isInteger(n) && n > 0;
+/** Pays for `n` of something that lies in stacks, and puts them into the bag of somebody. */
+function stack(S, id, k, n, t) {
+  const m = member(S, id);
+  if (!m || !many(n) || S.gold < totalOf(S, k, n)) return false;
+  return deal(S, t, () => {
+    pay(S, totalOf(S, k, n));
+    gain(S, k, n, m);
+  });
+}
+/** What a kind of goods is called in the bag of somebody who has `n` of it. */
+export const goodName = (k, n = 1) =>
+  k === 'camp'
+    ? n > 1
+      ? `${n} sets of camping gear`
+      : 'camping gear'
+    : n > 1
+      ? k === 'potion'
+        ? `${n} healing potions`
+        : `${n} ${BREWS[k].many || BREWS[k].n.replace(/^(Potion|Antidote)/, '$1s')}`
+      : k === 'potion'
+        ? 'a healing potion'
+        : BREWS[k].n;
+/** Buys `n` healing potions for the bag of `id`. */
+export const buyPotion = (S, id, n = 1) => sells(S, 'potion') && stack(S, id, 'potion', n, goodName('potion', n));
+/** What Pell pays for one. It is half of what he asks strangers, and for camping gear half of its lowest price, or keeping it for a while would be a trade. */
+export const goodWorth = k => Math.floor((k === 'potion' ? POTION : k === 'camp' ? CAMP : BREWS[k].price) / 2);
+export function sellGood(S, id, k, n = 1) {
+  const m = member(S, id);
+  if (!many(n) || has(m, k) < n) return false;
+  return deal(S, `the sale of ${goodName(k, n)}`, () => {
+    put(m, k, -n);
+    tally(S);
+    S.gold += goodWorth(k) * n;
+  });
+}
+/** From one bag into another. In town it can be taken back like everything else. */
+export function giveGood(S, id, k, to, n = 1) {
+  const a = member(S, id),
+    b = member(S, to);
+  if (!b || a === b || !many(n) || has(a, k) < n) return false;
+  return deal(S, `${a.name} gives ${goodName(k, n)} to ${b.name}`, () => {
+    put(a, k, -n);
+    put(b, k, n);
   });
 }
 
 /** The other potions that Pell has. An added rule keeps them out of the shop together with the first. */
 export const brewsFor = S => Object.keys(BREWS).filter(k => (S.deepest || 0) >= (BREWS[k].from || 0));
 export const brewCost = (S, k) => asked(S, BREWS[k].price);
-export function buyBrew(S, k) {
-  if (!brewsFor(S).includes(k) || !sells(S, 'potion') || S.gold < brewCost(S, k)) return false;
-  return deal(S, BREWS[k].n, () => {
-    pay(S, brewCost(S, k));
-    stow(S, { ...S.brews, [k]: (S.brews?.[k] || 0) + 1 });
-  });
-}
+export const buyBrew = (S, id, k, n = 1) => brewsFor(S).includes(k) && sells(S, 'potion') && stack(S, id, k, n, goodName(k, n));
 
 /** Camping gear costs more with every new level reached, or it would be nothing to a party that comes back from the Foundry. */
-export const campCost = S => asked(S, 75 + 20 * (S.deepest || 0));
-export function buyCamp(S) {
-  const c = campCost(S);
-  if (S.gold < c || !sells(S, 'camp')) return false;
-  return deal(S, 'camping gear', () => {
-    pay(S, c);
-    S.camps = (S.camps || 0) + 1;
-  });
-}
+const CAMP = 75;
+export const campCost = S => asked(S, CAMP + 20 * (S.deepest || 0));
+export const buyCamp = (S, id, n = 1) => sells(S, 'camp') && stack(S, id, 'camp', n, goodName('camp', n));
 
 /** The parts of disarmed traps, as { k, n }: the kind of trap, and what Pell pays. They belong to the whole party and are good for nothing else, so he takes them all at once. */
 export const partsOf = S => S.parts || [];
@@ -551,16 +588,20 @@ export function rarities(S) {
 export const PLAIN = 50;
 /** The weapons without magic at the forge on this visit: every ordinary one, and the rarer ones that Bastien has now. */
 export const armsFor = S => [...Object.keys(WEAPONS).filter(k => !WEAPONS[k].cost), ...rarities(S)];
-/** Buys a weapon for somebody's bag. */
-export function buyWeapon(S, id, k) {
-  const m = member(S, id),
-    it = newArm(k);
-  if (!m || !armsFor(S).includes(k) || S.gold < costOf(it)) return false;
-  return deal(S, nameOf(it), () => {
-    pay(S, costOf(it));
-    packOf(m).push(it);
+/** Buys weapons of one kind for several people at once. `counts` says how many go into the bag of each, by id. */
+export function buyArms(S, k, counts) {
+  const L = Object.entries(counts).filter(q => q[1]),
+    n = L.reduce((a, q) => a + q[1], 0);
+  if (!L.length || !L.every(([id, i]) => member(S, id) && many(i)) || !armsFor(S).includes(k)) return false;
+  const c = n * costOf(newArm(k));
+  if (S.gold < c) return false;
+  return deal(S, nameOf(newArm(k)) + (n > 1 ? ` (${n})` : ''), () => {
+    pay(S, c);
+    for (const [id, i] of L) for (let j = 0; j < i; j++) packOf(member(S, id)).push(newArm(k));
   });
 }
+/** Buys a weapon for somebody's bag. */
+export const buyWeapon = (S, id, k, n = 1) => buyArms(S, k, { [id]: n });
 
 // ---------- the gate, and what to do next
 
@@ -676,6 +717,24 @@ function untold(gains, words) {
 }
 /** What a natural 20 brings, as a list of words. Everything that is rolled on the large die uses this. */
 export const natural20 = (S, who) => effect(S, { xp: 100, ...(S.next.blessed ? { potion: 1 } : { blessed: 1 }) }, who);
+
+/** The lesson of Miss CJ, which can also be had without asking for it in the conversation with her. What it costs and does is written there. */
+const taught = () => TALK.perpetua.nodes.a.o.find(o => o.ok?.fx?.flag === 'lesson').ok.fx;
+export const LESSON = -taught().gold;
+/** Why there is no lesson now, or null. */
+export const whyLesson = S =>
+  !S.party.some(m => isA(m, 'mage'))
+    ? 'Only for a party with a mage in it.'
+    : S.flags.lesson
+      ? 'You have had one. The next one is after your next fight.'
+      : S.gold < LESSON
+        ? `Not enough gold. You have ${S.gold}.`
+        : null;
+export function lesson(S) {
+  if (whyLesson(S)) return false;
+  effect(S, taught(), leaderOf(S.party));
+  return true;
+}
 
 /** What has to be rolled for an answer by `who`, and `base`, which is what the die and `mod` have to come to together. A better score in what is checked makes it less, but a 1 always fails and a 20 always succeeds. */
 export function needFor(o, who) {

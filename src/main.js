@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { UI } from './ui.js';
 import { Game } from './game.js';
 import { Builder, Rig, charSpec, mat, box, cyl } from './models.js';
-import { bellShape } from './props.js';
+import { ninthBell } from './props.js';
 import { headstock, bearings, BEAM, DROP, SWING } from './hanger.js';
 import { propMaterial, U } from './gfx.js';
 import { onWish } from './motion.js';
@@ -59,15 +59,18 @@ T.scene.environment = g.scene.environment;
 T.scene.environmentIntensity = 0.32;
 T.dark = new THREE.Color('#050407');
 T.scene.background = T.dark;
-T.vista = new Vista();
+T.vista = new Vista(g.renderer);
+T.scene.add(T.vista.group);
+/** The view behind the bell, as large as the window. */
+const view = t => T.vista.at(innerWidth * devicePixelRatio, innerHeight * devicePixelRatio, t);
 /** What moves aside with the bell, so that it hangs at the right in a window of any shape. */
 T.hang = new THREE.Group();
 T.scene.fog = new THREE.Fog('#050407', 9, 22);
 {
   const b = new Builder(),
     into = q => (ge, m, c, mr) => q.add(ge, m, c, mr);
-  // A quarter turn, so that the strap of the headstock goes through the ring from side to side.
-  bellShape(into(b), mat(0, -1.5 - DROP, 0, 0, Math.PI / 2), '#7a5a30', [1, 0.4, 0, 0]);
+  // A quarter turn, so that the strap of the headstock goes through the ring from side to side. The number looks towards the camera, which is to the left of it.
+  ninthBell(into(b), mat(0, -1.5 - DROP, 0, 0, Math.PI / 2), '#7a5a30', [1, 0.4, 0, 0], -Math.PI / 2 - 0.16);
   headstock(into(b));
   T.bell = new THREE.Mesh(b.geometry(), propMaterial({ vis: false }));
   T.bell.castShadow = T.bell.receiveShadow = true;
@@ -80,20 +83,25 @@ T.scene.fog = new THREE.Fog('#050407', 9, 22);
   T.rope = new THREE.Mesh(r.geometry(), T.bell.material);
   T.piv.add(T.rope);
   const w = new Builder();
-  w.add(box(), mat(0, BEAM.up + BEAM.h / 2, 0, 0, 0, 0, 24, BEAM.h, BEAM.d), '#3a2a1c', [0, 0.85, 0, 2]);
-  bearings(into(w));
-  T.beam = new THREE.Mesh(w.geometry(), T.bell.material);
+  // The grain of the wood runs upwards, and so the beam is made standing and then laid down.
+  w.add(box(), mat(-(BEAM.up + BEAM.h / 2), 0, 0, 0, 0, 0, BEAM.h, 24, BEAM.d), '#3a2a1c', [0, 0.85, 0, 2]);
+  const i = new Builder();
+  bearings(into(i));
+  T.beam = new THREE.Group();
+  T.beam.add(new THREE.Mesh(w.geometry(), T.bell.material), new THREE.Mesh(i.geometry(), T.bell.material));
+  T.beam.children[0].rotation.z = -Math.PI / 2;
+  for (const m of T.beam.children) m.castShadow = m.receiveShadow = true;
   T.beam.position.copy(T.piv.position);
-  T.beam.castShadow = T.beam.receiveShadow = true;
-  const k = new THREE.SpotLight('#ffab62', 130, 18, 0.55, 0.7, 1.7);
+  const k = new THREE.SpotLight('#ffc592', 125, 18, 0.55, 0.7, 1.7);
   k.position.set(-2.6, 2.6, 4.2);
   k.target.position.set(1.7, -0.3, 0);
   k.castShadow = true;
   k.shadow.mapSize.set(1024, 1024);
   k.shadow.normalBias = 0.03;
-  const c = new THREE.PointLight('#5f86d8', 26, 14);
-  c.position.set(4.6, 1.2, -2.6);
-  const e = new THREE.PointLight('#ff5a1a', 9, 7);
+  // The moon stands behind the bell and draws its edge.
+  const c = new THREE.PointLight('#86a6ee', 34, 14);
+  c.position.set(4.4, 1.4, -2.4);
+  const e = new THREE.PointLight('#ff8a48', 6, 7);
   e.position.set(1.4, -2.6, 0.8);
   T.hang.add(T.piv, T.beam, k, k.target, c, e);
   T.scene.add(T.hang);
@@ -121,8 +129,15 @@ T.scene.fog = new THREE.Fog('#050407', 9, 22);
   sg.setAttribute('position', new THREE.BufferAttribute(f, 3));
   T.snow = new THREE.Points(
     sg,
-    new THREE.PointsMaterial({ color: '#dcd8f4', size: 0.026, transparent: true, opacity: 0.6, depthWrite: false }),
+    new THREE.PointsMaterial({ color: '#dcd8f4', size: 0.034, transparent: true, opacity: 0.7, depthWrite: false }),
   );
+  // A point is a square by itself, and on a large screen that shows.
+  T.snow.material.onBeforeCompile = s => {
+    s.fragmentShader = s.fragmentShader.replace(
+      '#include <map_particle_fragment>',
+      'diffuseColor.a*=smoothstep(.5,.1,length(gl_PointCoord-.5));',
+    );
+  };
   T.snow.frustumCulled = false;
   T.scene.add(T.snow);
 }
@@ -184,6 +199,7 @@ ui.ringBell = (x, y) => {
 };
 ui.endTitle = () => {
   T.on = false;
+  T.vista.free();
   pass.scene = g.scene;
   pass.camera = g.cam;
 };
@@ -320,6 +336,8 @@ function firstChoice() {
   }
 }
 g.warm(T.scene, T.cam)
+  .then(() => g.warm(T.vista.scene, T.vista.cam))
+  .then(() => view(0))
   .then(firstChoice)
   .finally(() => {
     shown();
@@ -355,11 +373,12 @@ function draw(n) {
     T.stand.visible = cr;
     T.piv.visible = T.beam.visible = T.snow.visible = !cr;
     T.dust.visible = cr;
-    T.scene.background = cr ? T.dark : T.vista.at(innerWidth / innerHeight);
+    T.vista.group.visible = !cr;
     const calm = g.still,
       since = T.t - T.rung,
       sw = calm ? 0 : Math.sin(T.t * 0.7) * SWING * 0.6 + 0.1 * Math.sin(since * 2.4) * Math.exp(-since / 2.4),
       tt = calm ? 0 : T.t;
+    if (!cr) view(tt);
     T.piv.rotation.z = sw;
     T.rope.rotation.z = -sw * 1.5;
     if (T.rig && cr) {

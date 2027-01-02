@@ -137,8 +137,8 @@ function party(G, supplies) {
       : undefined,
     quiet: tree.open,
     plain: rising(G.S) || (G.S.stage === 'reward' && G.S.rises?.length > 0),
-    shut: tree.open,
-    button: tree.open ? { n: 'Done', f: () => tree(false), start: !G.S.party.some(Saga.pointsOf) } : undefined,
+    page: tree.open ? 'talents' : undefined,
+    close: () => tree(false),
   });
 }
 
@@ -193,7 +193,7 @@ function drawUnpacked(G) {
       about.forEach((l, i) => text(x + pic + 14, y + 31 + i * 10, l, GREEN));
     }
     L.forEach((l, i) => mid(W / 2, y + 9 + top + i * 11, l, '#ffe9a0'));
-    wideButton(W / 2 - 50, y + h - 25, 100, keyed(box.last ? 'Go on' : 'More'), () => unpacked(G), true, 18);
+    wideButton(W / 2 - 50, y + h - 25, 100, keyed(box.last ? 'Continue' : 'More'), () => unpacked(G), true, 18);
   };
   if (huge) zoomed(W / 2, 20, () => draw(20));
   else draw(Math.round(118 - h / 2));
@@ -530,7 +530,9 @@ const roomFor = m => {
 };
 const stateOf = L => L.map(m => m.id + Saga.openFor(m)).join();
 let warned = '',
-  leaf = 'harm';
+  leaf = 'harm',
+  /** Who has had their turn to choose since the party woke up in Vessen, by id. */
+  hadTurn = [];
 /** The pages for somebody: those of a mage, of a cleric, or of both. */
 const leavesOf = m => Object.keys(PAGES).filter(k => isA(m, PAGES[k].of)),
   leafOf = m => {
@@ -543,8 +545,16 @@ function turnLeaf(m, d) {
   leaf = L[(L.indexOf(leafOf(m)) + d + L.length) % L.length];
   SFX.tick();
 }
+/** In Vessen everybody who casts gets their turn, one after another: whoever comes next, or undefined. */
+const afterThem = S => (S.depth ? undefined : Saga.choosersOf(S).find(m => !hadTurn.includes(m.id)));
 /** Goes on once everybody has chosen. Until then, a click names whoever is short and shows their spells. */
 function rise(G) {
+  const after = afterThem(G.S);
+  if (after) {
+    SFX.tick();
+    showMage(after.id);
+    return;
+  }
   const L = Saga.lackingOf(G.S);
   if (L.length) {
     warned = stateOf(L);
@@ -555,11 +565,17 @@ function rise(G) {
     return;
   }
   warned = '';
+  hadTurn = [];
   SFX.tick();
   G.act(Saga.wake);
   if (G.S.stage === 'walk') G.halls();
 }
 function drawSpells(G) {
+  if (!G.S.depth) {
+    if (!hadTurn.length) showMage(Saga.choosersOf(G.S)[0].id);
+    const { m } = mages(G);
+    if (!hadTurn.includes(m.id)) hadTurn.push(m.id);
+  }
   const { S, m, M } = mages(G),
     max = Saga.slots(m),
     holy = Saga.praying(m),
@@ -696,7 +712,16 @@ function drawSpells(G) {
         : `${touch ? 'Tap' : 'Click'} to have it ready`
       : pick && spellHint(tip, m[key], most),
   );
-  wideButton(W / 2 - 55, 202, 110, keyed('Done'), () => rise(G), true, 22);
+  const then = afterThem(S);
+  wideButton(
+    W / 2 - (then ? 62 : 55),
+    202,
+    then ? 124 : 110,
+    keyed(then ? `Next: ${short(then.name, 72)}` : 'Done'),
+    () => rise(G),
+    true,
+    22,
+  );
   party(G);
 }
 /** What everybody has used up or is short of, or only who, if the whole list does not fit in two lines. */
@@ -967,7 +992,7 @@ function drawSkills(G) {
     const y = drawListening(S, who),
       next = T.roll ? drawResult(T.roll, y) : y + 6;
     if (T.gains.length) mid(W / 2, next, wrap(T.gains.join('. ').replaceAll('..', '.'), 460)[0], GOLD);
-    wideButton(W / 2 - 55, 202, 110, keyed('Go on'), () => leaveResult(G), true, 22);
+    wideButton(W / 2 - 55, 202, 110, keyed('Continue'), () => leaveResult(G), true, 22);
     party(G);
     return;
   }
@@ -989,7 +1014,7 @@ function drawSkills(G) {
     );
     const next = T.roll ? drawResult(T.roll, 165) : 178;
     if (T.gains.length) mid(W / 2, next, wrap(T.gains.join('. ').replaceAll('..', '.'), 460)[0], GOLD);
-    wideButton(W / 2 - 55, 202, 110, keyed('Go on'), () => leaveResult(G), true, 22);
+    wideButton(W / 2 - 55, 202, 110, keyed('Continue'), () => leaveResult(G), true, 22);
     party(G);
     return;
   }
@@ -1145,8 +1170,8 @@ function drawReward(G) {
             t: o.n > 1 ? `${o.n} Healing Potions` : 'Healing Potion',
             d:
               o.n > 1
-                ? 'Anybody can drink one, or give it to somebody beside them.'
-                : 'Anybody can drink it, or give it to somebody beside them.',
+                ? 'They go into one bag. Whoever has them can drink one, or give it to somebody beside them.'
+                : 'It goes into one bag. Whoever has it can drink it, or give it to somebody beside them.',
             icon: 'potion',
             glow: '#c83a3a',
             f,
@@ -1314,7 +1339,7 @@ function drawDone(G) {
   big(W / 2, 20, ENDINGS[endingOf(S)].n, '#ffd860', 3);
   const go = () => {
     for (let i = 0; i <= n; i++) rect(W / 2 - n * 5 + i * 10, 208, 4, 4, i === page ? GOLD : '#4a4058');
-    wideButton(W / 2 - 55, 222, 110, keyed('Go on'), () => {
+    wideButton(W / 2 - 55, 222, 110, keyed('Continue'), () => {
       SFX.tick();
       page++;
     });

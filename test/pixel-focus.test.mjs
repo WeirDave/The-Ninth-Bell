@@ -45,12 +45,13 @@ test('a new game, from the title to the street', async () => {
   while (!button('Choose for me')) await key('Enter');
   await press('Choose for me');
   await press('Begin');
+  await press('Start');
   assert.ok(!B.game.making && B.S.party.length === 1);
 });
 test('hiring, healing and a better weapon', async () => {
   const S = game(1, ['fighter', 'thief'], 900);
   await playOn(S);
-  Town.openPlace('inn');
+  Town.openPlace('hire');
   await frame(2);
   const n = B.S.party.length;
   for (let i = 0; i < 20 && !button('Hire') && !button('(F) Hire'); i++) await key('ArrowRight');
@@ -94,7 +95,7 @@ test('a fight is won', async () => {
     await rest();
     if (B.S.stage === 'fight' && B.sel === u) {
       await key('Escape');
-      if (button('Go on')) await key('Escape');
+      if (button('Resume')) await key('Escape');
       await key(' ');
       await rest();
     }

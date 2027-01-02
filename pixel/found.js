@@ -64,7 +64,7 @@ function outcome(G, y, h) {
   panel(70, y, 340, h, T.ok ? '#6a9a58' : '#a04848', '#17121f');
   const L = wrap(T.said, 316).slice(0, (h / 11) | 0);
   L.forEach((l, i) => text(82, y + (h - L.length * 11) / 2 + 2 + i * 11, l, T.ok ? '#d8f0c8' : '#ffc0b0'));
-  wideButton(W / 2 - 60, 200, 120, keyed('Go on'), () => close(G), true, 22);
+  wideButton(W / 2 - 60, 200, 120, keyed('Continue'), () => close(G), true, 22);
 }
 function close(G) {
   SFX.tick();

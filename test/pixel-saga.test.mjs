@@ -201,13 +201,13 @@ test('a game saved when there were campfires has lanterns in their place, and on
 });
 test('camping gear is bought for a lot of gold, and gives one full rest anywhere in the halls', () => {
   const S = game(SEED, ['fighter', 'mage', 'cleric'], 75);
-  assert.ok(Market.buyCamp(S));
+  assert.ok(Market.buyCamp(S, S.party[0].id));
   assert.equal(S.camps, 1);
   assert.equal(S.gold, 160);
   S.deepest = 6;
   assert.equal(Market.campCost(S), 195);
   S.gold = 194;
-  assert.equal(Market.buyCamp(S), false);
+  assert.equal(Market.buyCamp(S, S.party[0].id), false);
   S.deepest = 0;
   assert.equal(Saga.pitch(S), false, 'not in town');
   Saga.descend(S, 1);

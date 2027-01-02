@@ -98,12 +98,12 @@ test('the reeve hires the party, and pays in parts for what it finds out', () =>
   const g = setup();
   assert.equal(g.goldN, 160);
   talk(g, 'odile');
-  pick(g, /What should we do/);
+  pick(g, /What needs to be done/);
   pick(g, /What does it pay/);
   pick(g, /Keep half/);
   pick(g, /hear it again/);
   const p = SG.view(g).potions;
-  pick(g, /come back/);
+  pick(g, /Thank you, Odile/);
   assert.equal(g.goldN, 200);
   assert.equal(SG.view(g).potions, p + 1);
   assert.equal(g.q('main'), 1);
@@ -127,12 +127,12 @@ test('the reeve does not send a party of two to look for company, and still tell
   const heard = g => {
       talk(g, 'odile');
       const L = [g.ui.at.t];
-      pick(g, /What should we do/);
-      pick(g, /We will do it/);
+      pick(g, /What needs to be done/);
+      pick(g, /Agreed/);
       L.push(g.ui.at.t);
       return L.join('\n');
     },
-    ALONE = /hoped there would be more of you|hire help|go down alone/;
+    ALONE = /the money and run!\nDarn it|hire help|go down alone/;
   const g = setup();
   assert.match(heard(g), ALONE);
   const h = setup();
@@ -699,5 +699,10 @@ test('Miss CJ knows what to do about trolls in both versions, once the party has
   talk(g, 'perpetua');
   pick(g, /heals as fast/);
   assert.match(g.ui.at.t, /fire or acid/);
-  assert.match(g.ui.at.t, /burning oil/);
+  // Here the oil is rubbed on a weapon, and the chapel sells it.
+  assert.match(g.ui.at.t, /rub burning oil on a weapon.*Brother Anselm/);
+  assert.ok(!g.ui.at.o.some(o => /mage's fire/.test(label(g, o))), 'there is no mage in this party');
+  pick(g, /flasks from Brother Anselm/);
+  assert.match(g.ui.at.t, /hits most often/);
+  assert.doesNotMatch(g.ui.at.t, /throw/);
 });

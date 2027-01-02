@@ -1,7 +1,7 @@
 // How the party and the people for hire can look. The figures themselves are painted in figures.js.
 import { PAL } from './art.js';
 import { usual } from './weapons.js';
-import { build } from './figures.js';
+import { build, WOMEN } from './figures.js';
 import { blend } from './shade.js';
 
 /** d and D are hair, i and I are a second cloth, and the numbers are weapons (see arms.js). Looks recolour them, so nobody is stuck with one head of hair. */
@@ -213,8 +213,10 @@ const CLOTH = {
   knives: 'rR',
   rapier: 'iI',
 };
-const looksOf = m => LOOKS[m.cls][(m.look || 0) % LOOKS[m.cls].length],
-  tint = (kind, name) => TINTS[kind].find(q => q[0] === name),
+const looksOf = m => LOOKS[m.cls][(m.look || 0) % LOOKS[m.cls].length];
+/** 'f' or 'm'. Somebody from a game that is older than the choice is whatever their picture has always shown: a dwarf had a beard in all of them. */
+export const sexOf = m => (['f', 'm'].includes(m.sex) ? m.sex : m.race !== 'dwarf' && WOMEN.includes(looksOf(m).spr) ? 'f' : 'm');
+const tint = (kind, name) => TINTS[kind].find(q => q[0] === name),
   /** An old man's hair is his beard, which has letters of its own. */
   hairOf = spr => (spr === 'corvin' ? 'tT' : 'dD');
 /** The colours of somebody: those of their look, with the hair and the cloth that were chosen for them. `lock` is there only for chosen hair, and then it shows under a helmet too. */
@@ -252,8 +254,9 @@ const drawn = {};
  */
 export function person(who, { flip = false, mode = '', extra = null } = {}) {
   const { cls, look = 0, race = 'human', wep = null, hair = '', cloth = '' } = who,
-    key = [cls, look, race, wep, hair, cloth, flip, mode, extra ? JSON.stringify(extra) : ''].join();
+    sex = sexOf(who),
+    key = [cls, look, race, sex, wep, hair, cloth, flip, mode, extra ? JSON.stringify(extra) : ''].join();
   if (drawn[key]) return drawn[key];
   const P = { ...PAL, ...PAL_PEOPLE, ...paletteOf(who), ...extra };
-  return (drawn[key] = build(looksOf(who).spr, race, wep || usual(cls), P, { flip, mode }));
+  return (drawn[key] = build(looksOf(who).spr, race, wep || usual(cls), P, { flip, mode, sex }));
 }

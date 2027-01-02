@@ -204,21 +204,21 @@ const PAGES = [
     () => [
       [
         'What it is',
-        'You lead a party of up to four. One of them you make yourself, and the others are for hire at the inn. Go down below the abbey, fight, and come back to heal, rest and buy better things.',
+        'You lead a party of up to four. You make one of them yourself, and hire the others at the inn. Go down below the abbey and fight the dead, then come back to town to heal, rest and buy better things.',
       ],
       [
         'Where to go',
-        `The line at the top of the street says what to do next. An exclamation mark on a sign means that somebody has something new to say. The journal${by('J', ', ')}, keeps what you know.`,
+        `The text at the top of the town screen tells you what to do next. An exclamation mark above a building or a person means that they have something new to say. Your journal${touch ? '' : ` (press ${cap('J')})`} lists what you have to do and every note you have found.`,
       ],
       [
         'Who does what',
         'A fighter stands in front, a cleric heals, a thief finds traps and hidden doors, and a mage hurts many enemies at once. The inn can suggest a party.',
       ],
       [
-        'Practise first',
-        'As soon as there are two of you, Pell asks for help at his shop. That fight explains itself, and nothing can be lost in it.',
+        'Practice',
+        "Once you have hired somebody, go to Pell's shop. The fight there explains itself step by step, and you can't lose anything in it.",
       ],
-      ['Saving', 'The game saves itself after every action. "Save" in the menu keeps up to three more saves of a game to go back to.'],
+      ['Saving', 'The game saves itself after every action. "Save" in the menu also keeps up to three saves of your own.'],
     ],
   ],
   [
@@ -227,8 +227,8 @@ const PAGES = [
       [
         'Walk',
         at(
-          'The stick at the lower left walks and turns. A finger anywhere else looks round.',
-          `Walk and turn with ${['W', 'A', 'S', 'D'].map(cap).join(' ')} or the arrows, or click where to go. Drag to look round.`,
+          'Use the stick at the lower left to walk and turn. Drag a finger anywhere else to look round.',
+          `Walk and turn with ${['W', 'A', 'S', 'D'].map(cap).join(' ')} or the arrows, or click where you want to go. Drag with the mouse to look round.`,
         ),
       ],
       [
@@ -237,31 +237,40 @@ const PAGES = [
       ],
       [
         'Traps',
-        `Thin wires just above the floor are traps. Jump over them${at(' with the button at the lower right', ` with ${cap('Space')}`)}, or let a thief see to them.`,
+        `Thin wires just above the floor are traps. Jump over them${at(' with the button at the lower right', ` with ${cap('Space')}`)}, or let a thief disarm them.`,
       ],
       [
         'Doors',
-        'The party stops before a closed door that may have enemies behind it. One person can listen, for nothing, and everybody can try one thing. Then choose how to open it, or step back.',
+        'The party stops at a closed door if there may be enemies behind it. One person can listen for free, and everybody can try one thing to make the fight easier. Then open it, or step back.',
       ],
       [
         'The map',
         `${at('Tap the small map', `${cap('M')} opens the map`)}${at(' to open it. A tap', '. A click')} on a place walks there, if the way has been explored.`,
       ],
-      ['The way home', 'Every level has an old bronze lantern. Ask Pell about it. Once lit, it is a short way to Vessen and back.'],
+      [
+        'The way home',
+        'Every level has an old bronze lantern. Ask Pell in his shop how to light it. A lit lantern takes you straight to Vessen and back.',
+      ],
     ],
   ],
   [
     'Fights',
     () => [
-      ['Walk', `${at('Tap', 'Click')} a blue square. "Take back" undoes a step that nothing came of.`],
-      ['Act', `One action in each turn, before or after walking. ${at('Tap', 'Click')} an enemy, or choose from the row at the bottom.`],
-      ['End the turn', 'The next in the party follows. When all are done, "End round" lets the enemies move.'],
-      ['The goal', 'It stands at the upper right. A bell with a seal is struck three times, and calls more of the dead until then.'],
+      ['Walk', `${at('Tap', 'Click')} a blue square to walk there. "Take back" undoes the step, unless something came of it.`],
+      [
+        'Act',
+        `One action in a turn, before or after walking. ${at('Tap', 'Click')} an enemy to attack it, or choose from the row at the bottom.`,
+      ],
+      ['End the turn', '"End turn" goes on to your next person. When everybody is done, "End round" lets the enemies move.'],
+      [
+        'The goal',
+        'The upper right of the screen says how to win. In many rooms a bell calls more of the dead, until you have struck it three times.',
+      ],
       [
         'Look first',
-        `${at('Tap', 'Point at')} an enemy to read about it. Red squares: it can walk there. The pale line: it can strike that far.`,
+        `${at('Tap', 'Point at')} an enemy to read about it. Red squares show where it can walk, the pale line how far it strikes.`,
       ],
-      ['Stay safe', 'Pillars, furniture and barrels give cover from arrows. "Defend" helps whoever has nothing better to do.'],
+      ['Stay safe', 'Pillars, furniture and barrels give cover from arrows. "Defend" makes somebody harder to hit.'],
       ['Not sure?', `"Suggest"${by('N', ', or ')}${touch ? '' : ','} says what the person whose turn it is could do, and why.`],
     ],
   ],
@@ -270,12 +279,19 @@ const PAGES = [
     () => [
       [
         'To hit',
-        'The game rolls a twenty-sided die for every attack, and shows the chance before you decide. A natural 20 does double damage.',
+        'The game rolls a twenty-sided die for every attack, and shows the chance before you decide. If the die shows 20, the hit does double damage.',
       ],
       ['Armour class', 'How hard somebody is to hit. A lower number is better.'],
-      ['Both sides', 'An enemy with one of you on each side is hit 10% more often, and a thief\'s "Backstab" then does double damage.'],
-      ['Checks', 'What somebody tries at a door or in a conversation is a roll as well, and a high ability score helps.'],
-      ['Saving throws', 'A roll to escape a spell, an explosion or a touch that paralyses, or the worst of it.'],
+      ['Two sides', 'Two of you on opposite sides of an enemy hit it 10% more often, and a thief\'s "Backstab" then does double damage.'],
+      [
+        'Checks',
+        'What somebody tries at a door or in a conversation needs a roll as well. A high score in the right ability, such as Charisma, helps.',
+      ],
+      [
+        'Your name',
+        'Rob, cheat or hurt anybody, living or dead, and Vessen thinks worse of you, whether or not the roll succeeds. Help them, or give something up, and it thinks better of you. Prices follow.',
+      ],
+      ['Saving throws', 'A roll to escape the worst of a spell, an explosion or a paralysing touch.'],
     ],
   ],
   [
@@ -284,34 +300,34 @@ const PAGES = [
       ['Cantrips', 'The small spells of a mage, such as "Firefinger". They never run out.'],
       [
         'Spells',
-        'Those of a mage are strong, but used up until the next rest. "Fireball" and burning webs hurt your friends too, so look who is in them.',
+        'The strong magic of a mage. Each can only be cast so often before the next rest. "Fireball" and burning webs hurt your friends too, so look who stands in them.',
       ],
       [
         'Prayers',
-        'The magic of a cleric, also used up until the next rest. "Cure Wounds" heals from five squares away, and "Turn Undead" makes the dead run.',
+        'The magic of a cleric. Prayers run out too, and come back with a rest. "Cure Wounds" heals from five squares away, and "Turn Undead" makes the dead run.',
       ],
       [
         'Resting',
-        `A night at the inn brings back spells, prayers and arrows, but heals nobody. A camp in the halls${by('R', ', ')}${touch ? '' : ','} does both, and takes camping gear.`,
+        `A night at the inn brings back spells, prayers and arrows, but heals nobody. A camp in the halls${touch ? '' : ` (press ${cap('R')})`} does both, but uses up camping gear.`,
       ],
     ],
   ],
   [
     'Vessen',
     () => [
-      ['Inn', 'Hire companions, and sleep.'],
-      ['Forge', 'Buy and improve weapons and armour. Before the first trip, everybody can exchange a weapon for nothing.'],
+      ['Inn', 'Hire companions, or sleep to get spells and prayers back.'],
+      ['Forge', 'Buy and improve weapons and armour. Before the first trip, everybody can exchange their weapon for free.'],
       ["Pell's", 'Buy potions and camping gear, and sell what you find.'],
-      ['Chapel', 'Heal wounds. The inn does not.'],
-      ['School', 'Ask about the old stories.'],
+      ['Chapel', 'Have wounds healed. A night at the inn does not do that.'],
+      ['School', 'Ask about the old stories, and read the hint on the blackboard.'],
       ['Abbey Gate', 'The way down. It opens for two people or more.'],
       [
         'Growing',
-        'Won fights bring experience, and enough of it a new level. Every level gives a talent point, to be spent under "Talents".',
+        'Winning fights gives you experience, and enough of it a new level. Every level gives a talent point, which you spend under "Talents".',
       ],
       [
         'Falling',
-        'A potion or "Cure Wounds" gets somebody up again. If everybody falls, the fight can be tried again, unless you chose otherwise.',
+        'Somebody without hit points falls. A potion or "Cure Wounds" gets them up again. If everybody falls, "Game setup" decides whether you can try again.',
       ],
     ],
   ],
@@ -349,7 +365,7 @@ const KEYS = [
     [
       ['J', 'Journal'],
       ['C', 'Person'],
-      ['B', 'Spells left'],
+      ['B', 'Spells'],
       ['T', 'Talents'],
       ['Home', 'Menu'],
       ['Esc', 'Back'],

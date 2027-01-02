@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load, fakeUI } from './sim/load.mjs';
+import { LIKED, WARY } from '../pixel/standing.js';
 const M = await load(),
   { R, I, NPCS, LN } = M;
 function setup(cls = 'fighter', ab = {}) {
@@ -230,9 +231,13 @@ test('answers count as in the pixel version, and Vessen says so', () => {
   assert.equal(g.fame(), 2, 'an answer with a flag counts once');
   g.pay({ fame: 2, flag: 'kind' });
   assert.equal(g.fame(), 4, 'and so does the seed, which has a flag of its own');
-  assert.equal(g.trust(), 1);
+  assert.equal(g.trust(), 0);
   assert.ok(L.includes('Vessen will think better of you.'));
-  g.pay({ fame: -8 });
+  for (let i = 0; i < 2; i++) g.pay({ fame: -1, flag: 'pellno' + i, mark: 'peeked' });
+  assert.equal(g.fame(), 3, 'and so does one with a mark');
+  g.pay({ fame: LIKED - 3 });
+  assert.equal(g.trust(), 1);
+  g.pay({ fame: WARY - LIKED });
   assert.equal(g.trust(), -1);
   assert.ok(L.includes('Vessen does not trust you any more.'));
   assert.equal(g.regard(), 'Doubted');
@@ -245,7 +250,7 @@ test('prices, fees and greetings follow what Vessen thinks', () => {
       g.flags.esteem = fame;
       return g;
     },
-    [bad, mid, good] = [-3, 0, 4].map(at),
+    [bad, mid, good] = [WARY, 0, LIKED].map(at),
     i = I.mk('ringj');
   i.value = 1000;
   assert.ok(good.price(i) < mid.price(i) && mid.price(i) < bad.price(i));
@@ -272,7 +277,7 @@ test('prices, fees and greetings follow what Vessen thinks', () => {
 test('hiring somebody and letting them go again does not make them cheaper', () => {
   const g = px();
   Object.assign(g, { goldN: 5000 });
-  g.flags.esteem = 5;
+  g.flags.esteem = LIKED;
   const q = g.atInn().find(e => e.fee >= 50),
     { id, fee } = q,
     gold = g.goldN;

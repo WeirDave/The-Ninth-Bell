@@ -8,17 +8,16 @@ import { W, DIM, GOLD, rect, text, tw, mid, right, wrap, panel, ui, button, wash
 import { TALENTS } from './talents.js';
 import { drawParty, whoIs } from './talk.js';
 import { bigger } from './bar.js';
-import { cap } from './keys.js';
 import { SFX } from './sound.js';
 import * as Shop from './market.js';
 import { knownOf, aboutKnown, drawKnown } from './known.js';
-import { drawSpellbook } from './spellbook.js';
+import { drawSpellbook, pickSpell } from './spellbook.js';
 import { LEFT, held, lookAt, mark, turn, drawDoll, drawBox } from './doll.js';
 
 /** Whose page is open, by id. Everything else on the screen waits for as long as there is one. */
 export const sheet = {
   id: null,
-  /** Whether the spells of the whole party are shown instead, with this person marked. */
+  /** Whether the book with the spells of this person is shown instead. */
   book: false,
 };
 let main = null,
@@ -81,13 +80,13 @@ export function drawCharacter(G) {
     hp = Math.max(0, G.hpOf?.(m) ?? m.hp),
     { x, w } = LEFT;
   wash();
-  mid(W / 2, 12, 'Who they are, and what they wear', GOLD);
-  wideButton(W - 84, 5, 58, withKey('Esc', 'Back'), close, true, 19);
+  mid(W / 2 - 12, 12, 'Who they are, and what they wear', GOLD);
+  wideButton(W - 92, 5, 66, withKey('Esc', 'Back'), close, true, 19);
   // Something that is marked, or another person, takes the place of the question.
   if (leaving !== m.id || held.sel || !mayGo(S, m)) leaving = null;
   if (mayGo(S, m)) {
     wideButton(
-      W - 146,
+      W - 154,
       5,
       58,
       'Let go',
@@ -167,24 +166,24 @@ export function drawCharacter(G) {
       bigger.id = q.id;
       openSheet(q.id);
     },
-    shut: 1,
     page: 'bag',
-    button: fight ? { n: 'Back', f: close } : { n: 'Talents', key: cap('T'), f: () => toTalents(G) },
+    close,
+    button: fight ? { n: 'Back', f: close } : undefined,
   });
 }
-/** The spells of everybody, on the same terms as the page about one person. */
+/** The spells of one person, on the same terms as the page about them. */
 function drawBook(G) {
-  drawSpellbook(G, sheet.id, close);
+  drawSpellbook(G, Shop.member(G.S, sheet.id), close, d => leaf(G, d));
   drawParty(G, {
     on: sheet.id,
     quiet: 1,
     pick: q => {
       bigger.id = q.id;
-      (q.id === sheet.id ? openSheet : openSpells)(q.id);
+      SFX.tick();
+      openSpells(q.id);
     },
-    shut: 1,
     page: 'spells',
-    button: { n: 'Talents', key: cap('T'), f: () => toTalents(G) },
+    close,
   });
 }
 /** What is left of spells, prayers and arrows until the next rest, once some of it is used up. `uses` is what a fight that is going on has left. */
@@ -198,10 +197,15 @@ function left(m, uses) {
 }
 /** Escape takes back a choice first, and then it closes the page, as C does. The arrows turn to the next person, and with Shift they move this one in line. True if the key was used. */
 const toTalents = G => {
-  const id = sheet.id;
-  sheet.id = null;
-  G.party(true, id);
+  G.party(true, sheet.id);
 };
+/** To the book of the next person in line, or of the one before. */
+function leaf(G, d) {
+  const P = G.S.party;
+  SFX.tick();
+  openSpells(P[(P.findIndex(m => m.id === sheet.id) + d + P.length) % P.length].id);
+  bigger.id = sheet.id;
+}
 export function sheetKey(G, key, shift = false) {
   const d = { arrowleft: -1, arrowup: -1, arrowright: 1, arrowdown: 1 }[key];
   if (key === 'escape' && leaving) {
@@ -227,6 +231,10 @@ export function sheetKey(G, key, shift = false) {
     toTalents(G);
     return true;
   }
+  if (key === 'j' && G.S.stage !== 'fight') {
+    G.journal();
+    return true;
+  }
   if (sheet.book && (key === 'f' || key === 'enter')) {
     close();
     return true;
@@ -237,10 +245,8 @@ export function sheetKey(G, key, shift = false) {
   }
   if (!d) return false;
   if (sheet.book) {
-    const P = G.S.party;
-    SFX.tick();
-    openSpells(P[(P.findIndex(m => m.id === sheet.id) + d + P.length) % P.length].id);
-    bigger.id = sheet.id;
+    if (key === 'arrowup' || key === 'arrowdown') pickSpell(Shop.member(G.S, sheet.id), d);
+    else leaf(G, d);
     return true;
   }
   if (shift) {

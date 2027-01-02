@@ -32,7 +32,8 @@ export function pagesOf(lines, answers) {
     room = LH - 14 - 17,
     all = answers.reduce((n, a) => n + high(a), 0),
     last = P.at(-1);
-  if (all && last.L.length * 10 + 14 + all <= room) {
+  // A few words above answers still take the height of the picture beside them.
+  if (all && (last.L.length ? Math.max(last.L.length * 10 + 11, 52) + 3 : 0) + all <= room) {
     last.A = answers;
     return P;
   }
@@ -88,7 +89,7 @@ export function drawBigTalk(key, o) {
     foot(o.next);
   });
 }
-function foot(next, words = 'Go on') {
+function foot(next, words = 'Continue') {
   const y = LH - 16,
     more = at.p < at.n - 1;
   if (at.n > 1) text(LW - 30, y + 4, `${at.p + 1} of ${at.n}`, DIM);

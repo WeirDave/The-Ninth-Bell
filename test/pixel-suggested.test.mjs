@@ -19,7 +19,7 @@ async function atTheInn(cls = 'mage', seed = 7) {
   S.stage = 'town';
   S.flags.spoke_innkeeper = 9;
   const T = await playOn(S);
-  openPlace('inn');
+  openPlace('hire');
   await frame(2);
   return T;
 }
@@ -33,7 +33,7 @@ test('one button at the inn shows a whole party, says what each of them does, an
     for (const q of ui.words) assert.ok(q.x >= 0 && q.x + q.w <= 481, q.s);
     assert.equal(S.party.length, 1, 'looking hires nobody');
     await key('Escape');
-    assert.ok(see('The inn') && inPlace() === 'inn');
+    assert.ok(see('People for hire') && inPlace() === 'hire');
     await push(BUTTON);
     await key('f');
     assert.ok(globalThis.bell.S.party.length >= 3);

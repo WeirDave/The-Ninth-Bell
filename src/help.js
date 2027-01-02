@@ -82,7 +82,7 @@ export const HELP = [
   [
     'Rest and the town',
     (g, k) =>
-      `<h3>Camp</h3><p>Press ${k('rest')} to make camp. Your companions will sometimes want to talk beside the fire, and what you say to them matters later. A companion who comes to trust you completely gains +1 to hit and +1 on every saving throw.</p><p>Going on without resting pays. Every fight that the party wins makes later enemies worth 5% more experience, up to 25%. Resting takes this bonus away. Point at "Rest", at the lower right, to see how much it is.</p><h3>Your name in Vessen</h3><p>The town remembers what you do for it, and what you do to it. If it trusts you, the shops and the people at the inn ask 10% less. If it does not, they ask 10% more. Bastien asks everybody the same. Your journal says what people think of you, and lists what they have heard.</p>`,
+      `<h3>Camp</h3><p>Press ${k('rest')} to make camp. Your companions will sometimes want to talk beside the fire, and what you say to them matters later. A companion who comes to trust you completely gains +1 to hit and +1 on every saving throw.</p><p>Going on without resting pays. Every fight that the party wins makes later enemies worth 5% more experience, up to 25%. Resting takes this bonus away. Point at "Rest", at the lower right, to see how much it is.</p><h3>Your name in Vessen</h3><p>If you rob, cheat or hurt anybody, living or dead, Vessen thinks worse of you. If you help somebody or give something up, it thinks better of you. If it trusts you, the shops and the people at the inn ask 10% less. If it does not, they ask 10% more. Bastien asks everybody the same. Your journal says what people think of you, and lists what they have heard.</p>`,
   ],
   [
     'House rules',

@@ -838,7 +838,7 @@ Object.assign(NPCS, {
             `I'd sell you something if I could, but those apples are counted, and so are the turnips. Odile hands them out in the morning, the same amount to everyone, and that includes me.`,
           ],
         ],
-        drop: ['shelves', 'window', 'napkin', 'feet', 'lamp', 'jars', 'brew', 'half', 'root', 'purse'],
+        drop: ['shelves', 'window', 'napkin', 'feet', 'lamp', 'jars', 'she', 'brew', 'half', 'root', 'purse'],
         more: [['Why do you keep the stall open?', 'stall', { if: g => !g.flag('ended') }]],
       },
       {

@@ -152,10 +152,12 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `character.js` | The page about one person |
 | `spellbook.js` | The page "Spells": what everybody has left until a rest, and whether it is time for one |
 | `known.js` | The pictures of what somebody can cast or use, for that page and the inn |
+| `goods.js` | The potions, flasks and camping gear that each person carries, and the sums for the whole party |
 | `doll.js` | Somebody with what they wear and their bag, and the box with the buttons, for that page and both shops |
 | `growth.js` | A new level, and the page with the talents and ability scores |
 | `opening.js` | The story before the game |
 | `create.js` | The new character |
+| `setup.js` | "Game setup", the page after the new character |
 | `campaign.js` | The screens between the others |
 | `found.js`, `hidden.js`, `sprung.js` | The screens for a find and for a lock, the scene in front of a hidden door, and the traps going off |
 | `vista.js` | Where the moon, the abbey and the roofs behind the title are, for both versions |

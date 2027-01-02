@@ -2,9 +2,9 @@
 import { GEAR, placeOf } from './rules.js';
 import { PAL, PAL_FOES, FLAME, FIRE } from './art.js';
 import { shape } from './letters.js';
-import { PAL_PEOPLE, LOOKS, paletteOf } from './art-people.js';
+import { PAL_PEOPLE, LOOKS, paletteOf, sexOf } from './art-people.js';
 import { edgeOf } from './arms.js';
-import { emblem } from './icons.js';
+import { emblem, filling } from './icons.js';
 import { finer } from './shade.js';
 import { FINE } from './model.js';
 import { usual } from './weapons.js';
@@ -161,6 +161,8 @@ export function signature(x, y, s, c) {
   g.fillText(s, x, y);
 }
 export const wrap = (s, w) => {
+  // A text can say itself where a line ends.
+  if (s.includes('\n')) return s.split('\n').flatMap(q => wrap(q, w));
   const L = [];
   let l = '';
   for (const q of s.split(' ')) {
@@ -224,14 +226,14 @@ export function sprite(kind, pal = '', flip = false, mode = '') {
   let worn;
   if (isStand(kind)) return (looks[key] = stand(kind, { flip, mode }));
   if (isMonster(kind)) return (looks[key] = monster(kind, P, { flip, mode }));
-  const { spr, race, wep, dead } = cast[kind] || { spr: kind, race: 'human', wep: ON_TITLE[kind] };
+  const { spr, race, wep, dead, sex } = cast[kind] || { spr: kind, race: 'human', wep: ON_TITLE[kind] };
   if (!isBody(spr)) throw new Error(`There is no picture of ${kind}`);
   for (const k of pal ? pal.split(',') : [])
     if (bodyPal[k]) {
       Object.assign(P, bodyPal[k].pal);
       worn = bodyPal[k].worn;
     }
-  return (looks[key] = build(spr, race, wep, P, { flip, mode: mode === 'ear' ? '' : mode, ear: mode === 'ear', worn, dead }));
+  return (looks[key] = build(spr, race, wep, P, { flip, mode: mode === 'ear' ? '' : mode, ear: mode === 'ear', worn, dead, sex }));
 }
 /** How tall somebody is on the screen, for what floats over their head. */
 export const tall = k => sprite(k, palOf(k)).height;
@@ -243,6 +245,10 @@ export function enlarged(S, x, y, k) {
 export function icon(k, x, y, size = 1) {
   const S = emblem(k, false, size);
   g.drawImage(S, x, y, S.width * size, S.height * size);
+}
+/** The same, without its margins, so that it fills a square of `n` by `n`. */
+export function iconIn(k, x, y, n) {
+  g.drawImage(filling(k, n * FINE * (ui.zoom ? 2 : 1)), x, y, n, n);
 }
 /** The glow of a weapon after each visit to the forge. */
 const SHINE = [, ['b8d8f0', 'ffffff'], ['58c8f8', 'e8fcff'], ['ffc840', 'fff8c0'], ['ff8a5a', 'ffe8d0'], ['c88aff', 'f8ecff']];
@@ -256,7 +262,7 @@ const cast = {},
   bodyPal = {};
 /** Everything about somebody that can be seen. */
 const signOf = m =>
-  [m.cls, m.look || 0, m.hair || '', m.cloth || '', m.race, m.wep, m.plus.w, m.plus.a, m.core || '', ...m.finds].join('/');
+  [m.cls, m.look || 0, m.hair || '', m.cloth || '', m.race, sexOf(m), m.wep, m.plus.w, m.plus.a, m.core || '', ...m.finds].join('/');
 /** Whether the picture that is kept of somebody still shows what they wear. */
 export const dressed = m => cast[m.id]?.sign === signOf(m);
 /** The name under which the colours and the finds of somebody are kept. Every change in what they wear gives another one, so that no old picture is shown. */
@@ -290,6 +296,7 @@ export function dress(m) {
     sign: signOf(m),
     spr: LOOKS[m.cls][(m.look || 0) % LOOKS[m.cls].length].spr,
     race: m.race,
+    sex: sexOf(m),
     wep: m.wep || usual(m.cls),
   };
   // The same person as an undead copy: see mirror.js.
@@ -355,7 +362,7 @@ const keyless = s => s.replace(/^\((\S+)\)( ?)/, (_, c, gap) => (gap ? '' : c));
 /** The way to the menu, at the upper left of every page of a game. It names its key, because Esc often only goes one step back. Returns where it ends. */
 export function menuButton(fn, y = 3, x = 2) {
   const s = withKey('Home', 'Menu'),
-    b = { x, y, w: Math.max(54, tw(s) + 5), h: touch ? 14 : 13 },
+    b = { x, y, w: Math.max(54, tw(s) + 12), h: touch ? 14 : 13 },
     on = inBox(b);
   panel(b.x, b.y, b.w, b.h, on ? GOLD : '#a88654', on ? '#7a3040' : '#2a1e30');
   mid(b.x + b.w / 2, b.y + (touch ? 4 : 3), s, on ? GOLD : CR);
@@ -366,13 +373,19 @@ export function menuButton(fn, y = 3, x = 2) {
 /** The words on a button that F presses. */
 export const keyed = s => withKey('F', s);
 /** A key with a long name is left out where it has no room. */
-export function wideButton(x, y, w, s, fn, live = true, h = 23) {
+/** `gold` marks the one button of a screen that it recommends. */
+export function wideButton(x, y, w, s, fn, live = true, h = 23, gold = false) {
   const main = s.startsWith(`(${cap('F')})`),
     away = s.startsWith('(Esc)');
   if (tw(s) > w - 4) s = keyless(s);
   const on = live && inBox({ x, y, w, h });
-  panel(x, y, w, h, on ? GOLD : '#a88654', live ? (on ? '#7a3040' : '#5a2430') : '#2a2030');
-  mid(x + w / 2, y + (h >> 1) - 3, s, live ? CR : DIM);
+  if (gold) {
+    panel(x, y, w, h, on ? '#ffffff' : '#ffe9a0', on ? '#ffd860' : '#d9a441');
+    mid(x + w / 2, y + (h >> 1) - 3, s, '#1a1008', false);
+  } else {
+    panel(x, y, w, h, on ? GOLD : '#a88654', live ? (on ? '#7a3040' : '#5a2430') : '#2a2030');
+    mid(x + w / 2, y + (h >> 1) - 3, s, live ? CR : DIM);
+  }
   if (live) {
     button(x, y, w, h, fn);
     Object.assign(ui.hot.at(-1), { s, main, away });

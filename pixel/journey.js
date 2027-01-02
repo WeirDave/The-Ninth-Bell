@@ -6,6 +6,7 @@
 // `journey` is the same in both games of one party. Everybody has a `tid`, which never changes, and `own3d`: whatever only the 3D version knows about
 // them. `kept` holds the rest of what one version cannot use, by the name of the version, until the party is back there.
 import { CLASSES, RACES, TOP_LEVEL, xpFor, raisesBy, slots, praying, chooses } from './party.js';
+import { sexOf } from './art-people.js';
 import { GEAR, SPELLBOOK, PRAYERBOOK, CANTRIPS, opensAt, placeOf, roomIn } from './rules.js';
 import { WEAPONS, mayUse, usual } from './weapons.js';
 import { TALENTS } from './talents.js';
@@ -15,7 +16,8 @@ import { STRENGTHS, ORDINARY } from './danger.js';
 import { coresOf } from './late.js';
 import { check } from './check.js';
 import { brewsIn } from './brews.js';
-import { newGame, levelAt, maxOf, restock, settled, stow, DEEPEST } from './saga.js';
+import { share } from './goods.js';
+import { newGame, levelAt, maxOf, restock, settled, DEEPEST } from './saga.js';
 
 /** What a file with a party in it is called for `pack` in keep.js. */
 export const PARTY = 'party';
@@ -80,6 +82,7 @@ function person(q) {
   m.tid = q.tid;
   m.name = (typeof q.name === 'string' && text(q.name, 40).trim()) || CLASSES[cls].name;
   Object.assign(m, { cls, race: q.race, look: num(q.look) ? within(q.look, 0, 99) : 0 });
+  m.sex = sexOf({ ...m, sex: q.sex });
   for (const k of ['hair', 'cloth', 'lean']) if (typeof q[k] === 'string') m[k] = text(q[k], 30);
   m.wep = has(WEAPONS, q.wep) && mayUse(cls, q.wep) ? q.wep : usual(cls);
   m.ab = {};
@@ -200,7 +203,8 @@ export function mayLeave(S) {
   if (over(S)) return 'The story of this party is over.';
   if (S.depth) return 'The party can only leave from Vessen.';
   if (S.drill || S.fight) return 'Finish the fight first.';
-  if (S.stage !== 'town') return 'Finish what you are doing first.';
+  if (S.stage !== 'town')
+    return 'Your party can only leave from the street of Vessen. Finish what you are doing in town first, or go without them.';
   return '';
 }
 /** The parts of a game that the 3D version has no use for, but which a new game would need if this one is lost. */
@@ -319,7 +323,9 @@ function enter(R, S, seed) {
     delete m.part;
     const id = m.tid === hero.tid ? 'm1' : same(m)?.id || (m.id && !taken.has(m.id) ? m.id : 'm' + ++S.made);
     taken.add(id);
-    return { ...m, id };
+    // The record only tells how much there is of everything. Whoever had something here gets it back, as far as it is still there.
+    const { goods } = old.find(o => o.tid === m.tid) || {};
+    return { ...m, id, ...(goods && { goods }) };
   });
   const here = q => S.party.some(m => m.tid === q.tid || m.id === q.id);
   S.friends = (S.friends || []).filter(q => !here(q));
@@ -328,11 +334,12 @@ function enter(R, S, seed) {
   for (const m of old)
     if (!here(m)) {
       if (m.finds.some(k => GEAR[k].arm)) Object.assign(m, { wep: usual(m.cls), shot: 0 });
-      for (const k of ['pack', 'low', 'asks', 'paid', 'since']) delete m[k];
+      for (const k of ['pack', 'goods', 'low', 'asks', 'paid', 'since']) delete m[k];
       S.friends.push(Object.assign(m, { finds: [], fee: 0 }));
     }
-  Object.assign(S, { gold: R.gold, potions: R.potions, journey: R.journey, next: R.story.next });
-  stow(S, R.brews);
+  Object.assign(S, { gold: R.gold, potions: R.potions, brews: R.brews, journey: R.journey, next: R.story.next });
+  if (!Object.keys(R.brews).length) delete S.brews;
+  share(S);
   if (R.story.fame || S.fame) S.fame = R.story.fame;
   for (const k in S.flags) if (!lasting(k)) delete S.flags[k];
   Object.assign(S.flags, R.story.flags);
