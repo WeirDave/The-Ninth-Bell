@@ -742,7 +742,7 @@ export const TALK = {
       `What else would you like to know?`,
     ],
     back: [
-      `Good evening. Buying, selling, or only getting warm?`,
+      `Welcome back. Buying, selling, or only getting warm?`,
       `He pushes his hat back. "There you are," he says. "What can I do for you?"`,
       `Mind the step, it's icy. What is it today?`,
     ],
@@ -760,7 +760,7 @@ export const TALK = {
           {
             re: 'window',
             if: { flag: 'corvane' },
-            t: `One of the dead came into my shop this evening. He looked behind the counter, shook his head, and held the door open for the next customer. I put a lamp in the window for them now, so that they can see where they're going.`,
+            t: `One of the dead came into my shop last night. He looked behind the counter, shook his head, and held the door open for the next customer. I put a lamp in the window for them now, so that they can see where they're going.`,
           },
           {
             re: 'shelves',
@@ -1102,7 +1102,7 @@ export const TALK = {
       `Is that all? There's no shame in asking twice.`,
     ],
     back: [
-      `Ah, my evening class. What is it today?`,
+      `Ah, my grown-up class. What is it today?`,
       `She puts a ribbon in her book and closes it. "Well?" she says. "What would you like to know?"`,
       `Wipe your feet, please. Now, what is the question?`,
     ],
@@ -1426,7 +1426,7 @@ export const TALK = {
         t: `"Did he?" says Edda. "That isn't like him. But I'm glad." She wipes her eyes. Then she fetches something heavy from her shed, wrapped in a sack. "We dug this up years ago, and nobody ever asked for it. Take it, because you were good to him."`,
         o: [
           {
-            n: 'Good night, Edda.',
+            n: 'Goodbye, Edda.',
             to: null,
             ok: {
               say: `Edda puts the ring on, beside her own, and goes back to work. She believes the lie. Not everybody in the party can look at her.`,
@@ -1439,7 +1439,7 @@ export const TALK = {
         t: `She laughs, and then she has to press the back of her hand to her mouth. "Of course he was," she says. "Twenty-six years, and I never once saw him leave a job until the morning." She fetches something heavy from her shed, wrapped in a sack. "We dug this up years ago, and nobody ever asked for it. You need it more than I do."`,
         o: [
           {
-            n: 'Good night, Edda.',
+            n: 'Goodbye, Edda.',
             to: null,
             ok: {
               say: `Edda puts the ring on, beside her own. It is too big for her, so she holds that hand closed. Then she picks up her spade and goes back to work.`,

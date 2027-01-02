@@ -188,3 +188,21 @@ test('the moon and the abbey stand clear of the words and of each other, and the
   assert.ok(HOUSES.every(h => h.top + 16 <= FOOT));
   assert.ok(HOUSES.at(-1).x + HOUSES.at(-1).w >= 480);
 });
+
+test('the party arrives in the evening, and comes back from the abbey by day, when no window is lit', async () => {
+  const { daylight, HOUSES } = await import('../pixel/street.js'),
+    { isDay } = await import('../pixel/town.js'),
+    q = { globalAlpha: 1, clearRect() {} },
+    /** How much of a house has the yellow of a lit window. */
+    lit = (k, day) => {
+      let n = 0;
+      const p = (x, y, w, h, c) => {
+        const [r, v, b] = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+        if (r > 225 && v > 180 && b > 80 && b < 190) n += w * h;
+      };
+      day ? daylight(p, 0.27, b => HOUSES[k].paint(b, q)) : HOUSES[k].paint(p, q);
+      return n;
+    };
+  assert.deepEqual([null, { deepest: 0 }, { deepest: 1 }, { deepest: 6 }].map(isDay), [false, false, true, true]);
+  for (const k of ['inn', 'shop', 'school']) assert.ok(lit(k, true) < lit(k, false) / 4, `${k}: ${lit(k, true)} of ${lit(k, false)}`);
+});

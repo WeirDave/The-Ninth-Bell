@@ -153,7 +153,7 @@ test('people in town and in the street show what they think, and so do the journ
 test('whoever took the ring from Tam is asked about it by Edda, and is given the same for the truth and for a lie', () => {
   for (const [says, fame] of [
     [['I took it', "I'm sorry"], 1],
-    [['He gave it', 'Good night'], -1],
+    [['He gave it', 'Goodbye'], -1],
   ]) {
     const S = game();
     talk(S, 'tam', ['Wren steals']);
@@ -164,7 +164,7 @@ test('whoever took the ring from Tam is asked about it by Edda, and is given the
   }
   const S = game(0, 'fighter');
   talk(S, 'tam', ['Wren picks up']);
-  talk(S, 'edda', ['Give her the ring', 'Yes.', 'Good night']);
+  talk(S, 'edda', ['Give her the ring', 'Yes.', 'Goodbye']);
   assert.equal(S.fame, 1, 'nobody else is asked');
 });
 
@@ -196,7 +196,7 @@ const COUNTS = {
     'A roof and a stove for the school: 500 gold.': 2,
   },
   pell: { '{who} reads the recipe over his shoulder': -1 },
-  edda: { "I'm sorry, Edda.": 1, 'Good night, Edda.': -1 },
+  edda: { "I'm sorry, Edda.": 1, 'Goodbye, Edda.': -1 },
   shoe: { '{who} takes it, and steals a coin from the lining': -2, '{who} says a prayer for the owner': 1 },
   tam: {
     '{who} picks up a second spade': 1,

@@ -62,6 +62,33 @@ export function once(k, w, h, fn) {
   return c;
 }
 export const INK = '#0f0b18';
+/** Whether what is painted from now on is seen by day. Then no window is lit, and no lamp. */
+let day = false;
+export const byDay = () => day;
+const sunlit = new Map();
+/** Paints with `fn` by day: every colour as the sun shows it, and brighter for a larger `k`. What is painted in the evening is blue and dark. */
+export function daylight(p, k, fn) {
+  day = true;
+  fn((x, y, w, h, c) => {
+    const key = c + k;
+    let v = sunlit.get(key);
+    if (!v) {
+      if (sunlit.size > 30000) sunlit.clear();
+      v =
+        '#' +
+        [1, 3, 5]
+          .map((i, n) => {
+            const q = 255 * (parseInt(c.slice(i, i + 2), 16) / 255) ** (1 - k) * [1.02, 1.01, 1][n];
+            return Math.min(255, Math.round(q)).toString(16).padStart(2, '0');
+          })
+          .join('') +
+        c.slice(7);
+      sunlit.set(key, v);
+    }
+    p(x, y, w, h, v);
+  });
+  day = false;
+}
 
 /** A soft round light. Drawn once for each size and colour, then added to the picture. */
 export function glow(x, y, r, col, a) {
@@ -266,6 +293,7 @@ function gable(p, x, y, w, h, wall, trim = '#7a4048') {
 }
 /** A window with light behind it, or a dark one. */
 function pane(p, x, y, w, h, lit = 1, frame = '#3a2428') {
+  if (day) lit = 0;
   p(x - 1, y - 1, w + 2, h + 2, frame);
   p(x - 1, y - 1, w + 2, 0.5, '#6a4638');
   p(x - 1, y - 1, 0.5, h + 2, '#5c3c34');
@@ -277,7 +305,7 @@ function pane(p, x, y, w, h, lit = 1, frame = '#3a2428') {
         shine = (i + j) % 6 < 1;
       let c = lit
         ? blend('#fff4c0', d < 0.42 ? '#ffc858' : '#d87428', Math.min(1, d < 0.42 ? d / 0.42 : 0.35 + (d - 0.42) * 1.6))
-        : blend('#241c3c', '#4a4468', shine ? 0.9 : Math.max(0, 0.4 - (j / h) * 0.4));
+        : blend(day ? '#1c2a48' : '#241c3c', day ? '#6c8cc0' : '#4a4468', shine ? 0.9 : Math.max(0, 0.4 - (j / h) * 0.4));
       if (lit && d > 0.3 && shine) c = blend(c, '#fff4d8', 0.28);
       p(x + i, y + j, 0.5, 0.5, c);
     }
@@ -715,7 +743,7 @@ export const HOUSES = {
         for (let i = 0; i < 18; i += 0.5) {
           if (j < 3 && (i < 3 - j || i > 14 + j)) continue;
           const d = Math.hypot((i - 9) / 13, (j - 12) / 20) + dither(i, j) * 0.2;
-          p(22 + i, 51 + j, 0.5, 0.5, d < 0.45 ? '#ffd070' : d < 0.8 ? '#e09040' : '#a05c34');
+          p(22 + i, 51 + j, 0.5, 0.5, day ? (d < 0.8 ? '#8a5c40' : '#6a4434') : d < 0.45 ? '#ffd070' : d < 0.8 ? '#e09040' : '#a05c34');
         }
       for (const y of [58, 66]) {
         p(23, y, 16, 1, '#6a3c2c');
