@@ -265,26 +265,22 @@ const LAMPS = [
     [231, 176],
     [407, 178],
   ],
-  POOLS = [
-    [34, 168, 46, '#ff7a30'],
-    [187, 168, 32, '#ffc060'],
-    [264, 168, 34, '#ffc868'],
-    [376, 168, 30, '#c090d0'],
-    ...LAMPS.map(([x, y]) => [x, y + 6, 32, '#ffc060']),
-  ];
-/** The windows and open doors whose light falls on the street: the middle, half the width, where it ends, its colour, and where it begins. Everything is straight in front of its window, and the higher a window is, the further out its light falls. */
+  POOLS = LAMPS.map(([x, y]) => [x, y + 6, 32, '#ffc060']);
+/** The windows and open doors whose light falls on the street: the middle, half the width, where it ends, its colour, and where it begins. Everything is straight in front of its window. The wall below a window keeps the light from the ground beside the house, so the higher a window is, the further out its light begins. */
 const SPILLS = [
-  [29, 15, 40, '#ffa458'],
-  [58, 4, 24, '#ffd088'],
+  // the forge: the floor is open to the street, but the hearth stands on bricks, and only the fire on top of them shines
+  [19.5, 9, 40, '#ffa458'],
+  [37.5, 8.5, 40, '#ffa458', 10],
+  [58, 4, 28, '#ffd088', 10],
   // the inn: the windows beside the door, and then the three upstairs in which there is light
-  ...[87.5, 98.5, 137.5, 148.5].map(x => [x, 4.5, 24, '#ffd088']),
-  ...[90.5, 112.5, 123.5].map(x => [x, 4, 48, '#ffd088', 23]),
-  // As far as that of the forge, but the crates and the bottles keep it from the ground in front of them.
-  [187, 13, 40, '#ffd088', 7],
-  [246, 4, 28, '#ffd088'],
-  [264, 6, 34, '#ffd088'],
-  [281, 4, 28, '#ffd088'],
-  ...[356.4, 388.4].flatMap(x => ['#e86878', '#6c9cf0', '#f4c860', '#60c090'].map((c, i) => [x + i * 2.4, 1.2, 26, c])),
+  ...[87.5, 98.5, 137.5, 148.5].map(x => [x, 4.5, 28, '#ffd088', 10]),
+  ...[90.5, 112.5, 123.5].map(x => [x, 4, 52, '#ffd088', 30]),
+  [187, 13, 40, '#ffd088', 11],
+  // the school, where Miss CJ stands in the open door
+  [246, 4, 30, '#ffd088', 10],
+  [264, 6, 34, '#ffd088', 10],
+  [281, 4, 30, '#ffd088', 10],
+  ...[356.4, 388.4].flatMap(x => ['#e86878', '#6c9cf0', '#f4c860', '#60c090'].map((c, i) => [x + i * 2.4, 1.2, 26, c, 5])),
 ];
 function spill(x, y) {
   let most = 0,
@@ -674,8 +670,8 @@ function frontLife(t, S) {
   smoke(54, 84, t, 9);
   smoke(213, 87, t + 500);
   const f = 0.7 + 0.15 * pulse(t / 90) + 0.1 * pulse(t / 37);
-  glow(35, 150, 30, '#ff7020', f * 0.75);
-  glow(264, 146, 24, '#ffa040', 0.3);
+  glow(33, 141, 20, '#ff7020', f * 0.75);
+  glow(264, 143, 17, '#ffa040', 0.3);
   glow(376, 118, 26, '#8060ff', 0.3);
   for (let i = 0; i < 6; i++) {
     const k = (t / 900 + i / 6 + noise(i)) % 1;
