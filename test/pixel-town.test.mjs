@@ -2931,6 +2931,64 @@ test('a reward card shows the numbers of the thing in the hands of whoever it is
   }
 });
 
+test('the colour of a number says whether the thing is really better in a fight, with its fire and the time to load', async () => {
+  const { changes } = await import('../pixel/doll.js'),
+    { full } = await import('../pixel/sheet.js'),
+    GOOD = '#6ad46a',
+    BAD = '#ff9a7a',
+    wanted = d => (d > 1e-9 ? GOOD : d < -1e-9 ? BAD : undefined),
+    leads = m => WEAPONS[armsOf(m.cls, m.finds.map(k => GEAR[k].arm).find(Boolean) || m.wep).lead],
+    // Worked out here from the weapon itself, and not with the numbers that the colours are made from.
+    harm = m => {
+      const W = leads(m),
+        [n, s] = W.dice,
+        blow = (n * (s + 1)) / 2 + (W.dmg || 0),
+        fire = m.finds.some(k => GEAR[k].fire) ? 3.5 : 0,
+        // Skill, Strength and the like are the same for everybody's own weapon, so they are read from the words.
+        more = +(handles(m).dmg.split(',')[0].split('+')[1] || 0) - (W.dmg || 0);
+      const once = blow + more + fire,
+        twice = W.throws ? blow + fire : 0;
+      return (once + twice) / (W.cd && !m.finds.includes('quiver') ? 2 : 1);
+    };
+  let n = 0;
+  for (const cls of Object.keys(CLASSES)) {
+    const own = game(cls).party[0],
+      all = [
+        ...Object.keys(WEAPONS).map(k => ({ k, plus: 0, shot: 0 })),
+        ...Object.keys(GEAR).filter(k => !GEAR[k].rolled || /\+[15]/.test(k)),
+      ].filter(it => !M.whyWear(it, own)),
+      held = ['crossbow', 'great', 'darts', 'crossbow+1-flame', 'darts+1-flame', 'cinder', 'staff+1-flame'];
+    for (const m of [own, ...all.filter(it => held.includes(it.k || it)).map(it => M.withOn(it, own))])
+      for (const it of all) {
+        if (M.whyWear(it, m)) continue;
+        const q = M.withOn(it, m),
+          A = full(m),
+          B = full(q),
+          hit = (F, W) => F.hit + (W.hit || 0) - F.thac0,
+          L = changes(m, q, M.placeFor(it) === 'weapon');
+        for (const [name, d] of [
+          ['Damage', harm(q) - harm(m)],
+          ['Hit', hit(B, leads(q)) - hit(A, leads(m))],
+          ['Armour', A.ac - B.ac],
+          ['Moves', B.mv - A.mv],
+          ['Hit points', B.max - A.max],
+          ['Saves', B.sv - A.sv],
+        ]) {
+          const c = L.find(r => r[0] === name)?.[2];
+          assert.equal([GOOD, BAD].includes(c) ? c : undefined, wanted(d), `${cls}, ${M.nameOf(it)} for ${handles(m).n}: ${name}`);
+          n++;
+        }
+      }
+  }
+  assert.ok(n > 10000, `${n} compared`);
+  // And what it goes by can be read.
+  const m = game('fighter').party[0],
+    row = (it, name, who = m) => changes(who, M.withOn(it, who), true).find(q => q[0] === name);
+  assert.deepEqual(row({ k: 'crossbow', plus: 0, shot: 0 }, 'Reload').slice(1), [1, BAD]);
+  assert.match(row('dirk+1-flame', 'Damage')[1], /\+1d6$/);
+  assert.equal(row('sword+1', 'Reload'), undefined);
+});
+
 test('a reward card shows the thing itself and not who it is for', async () => {
   const { drawSaga } = await import('../pixel/campaign.js'),
     { emblem } = await import('../pixel/icons.js'),
