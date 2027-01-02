@@ -208,7 +208,7 @@ function paintAbbey(p0) {
     pine(p0, x, hill(x) + 5, h);
 }
 /** A pine with snow on every branch. */
-function pine(p, x, y, h) {
+export function pine(p, x, y, h) {
   p(x - 0.5, y - 2, 1.5, 3, '#1c1628');
   for (let j = 0; j < h; j += 0.5) {
     const row = j % 4,
@@ -224,7 +224,7 @@ function pine(p, x, y, h) {
   }
 }
 /** A tree without leaves. */
-function tree(p, x, y, s, col) {
+export function tree(p, x, y, s, col) {
   const go = (a, b, ang, len, n) => {
     for (let i = 0; i < len; i += 0.5) {
       const w = Math.max(0.5, n * 0.5 - (0.25 * i) / len);
@@ -631,7 +631,7 @@ function backLife(t) {
   }
 }
 /** Smoke from a chimney, whose hole has its middle at `x` and its edge at `y`. There is snow on both sides of the hole, so a puff goes straight up at first, and the wind only takes it when it is out. */
-function smoke(x, y, t, n = 7) {
+export function smoke(x, y, t, n = 7) {
   for (let i = 0; i < n; i++) {
     const k = (t / 3600 + i / n) % 1,
       s = 2 + Math.round(k * 5);
