@@ -202,6 +202,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `noise.js` | Chance that is the same every time, for stains and rough stone |
 | `model.js` | The tools that figures are painted with |
 | `figures.js`, `arms.js`, `worn.js` | The party, what they hold, and what finds look like on them |
+| `figures-pairs.js` | The sixteen outfits of multi-class characters, two for each pair of classes |
 | `townsfolk.js`, `monsters.js`, `wild.js`, `smelted.js` | The people of Vessen, the enemies, and those of them who came up from the mines and out of the furnaces |
 | `themes.js` | The pool of rooms: the name of each, what it was for, and which furniture and walls it has, and whether it has a floor plan of its own or lies in silence. `dungeon.js` takes the rooms of a level from it |
 | `fittings.js` | The furniture of these rooms, as boxes and drums, for the halls and for fights |

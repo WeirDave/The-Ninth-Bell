@@ -18,10 +18,12 @@ import {
   mantle,
   offhand,
   reach,
+  rings,
   roomFor,
   shoulders,
   sleeves,
 } from './worn.js';
+import { PAIR_BODY } from './figures-pairs.js';
 
 const { round } = Math,
   MID = 40,
@@ -370,7 +372,7 @@ export function hairBack(f, x, y, R, { long = 0, big = 1 } = {}) {
     );
 }
 /** Hair in front of both shoulders, as far down as `long`. */
-function tresses(f, x, y, R, long = 16) {
+export function tresses(f, x, y, R, long = 16) {
   for (const [d, k] of [
     [-1, 1],
     [1, 0.86],
@@ -389,7 +391,7 @@ function tresses(f, x, y, R, long = 16) {
     );
 }
 /** A plait from one place to another, with a tie at the end. */
-function plait(f, x, y, X, Y, R, tie, r = 2.5) {
+export function plait(f, x, y, X, Y, R, tie, r = 2.5) {
   const n = Math.max(3, round(Math.hypot(X - x, Y - y) / 3));
   for (let i = 0; i <= n; i++) {
     const t = i / n;
@@ -469,7 +471,7 @@ export function hood(f, x, y, R, { deep = 0, tip = 0 } = {}) {
     { b: -0.4 - deep },
   );
 }
-function brim(f, x, y, R, { wide = 13, up = 0 } = {}) {
+export function brim(f, x, y, R, { wide = 13, up = 0 } = {}) {
   f.ell(x, y, wide, 2.7, R, { b: up });
 }
 
@@ -497,7 +499,7 @@ function tallShield(f, x, y, C, R) {
   f.dots(x - 6, y - 4, ['r'.repeat(12), 'r'.repeat(12), 'R'.repeat(12)], { r: R[4], R: R[3] });
 }
 
-// ---------- the thirteen ways to be dressed, by the names that the looks use
+// ---------- the thirteen ways to be dressed with one class, by the names that the looks use. Those for two are in figures-pairs.js
 export const plate = (f, A, C, T = null) => {
   const { x, sh, hip } = A;
   f.poly(
@@ -534,6 +536,7 @@ const tabard = (f, A, R, G) => {
 const near = A => [A.off[0] + 1, A.off[1]];
 
 const BODY = {
+  ...PAIR_BODY,
   brannoc: {
     back(f, A, C) {
       cloak(f, A, C.red);
@@ -771,6 +774,8 @@ const BODY = {
   isaude: {
     legs: (f, A, C, o) => legs(f, A, C, { cloth: C.habit, ...o }),
     sleeve: 'habit',
+    cuff: 'steel',
+    mail: 1,
     glove: 'skin',
     body(f, A, C) {
       gown(f, A, C.habit, { hem: C.gold });
@@ -833,7 +838,8 @@ const BODY = {
     },
     legs: (f, A, C, o) => legs(f, A, C, { cloth: C.red, ...o }),
     sleeve: 'red',
-    cuff: 'white',
+    cuff: 'steel',
+    mail: 1,
     glove: 'skin',
     body(f, A, C) {
       gown(f, A, C.red, { hem: C.gold, trim: C.white });
@@ -1162,11 +1168,11 @@ export function strap(f, A, C) {
     { round: 0.5, b: 0.1 },
   );
 }
-function cross(f, A, R, d = 3) {
+export function cross(f, A, R, d = 3) {
   const { x, sh } = A;
   f.dots(x(0.6) - 2, sh + d, ['..g..', '..g..', 'ggggg', '..g..', '..d..', '..d..'], { g: R[4], d: R[2] });
 }
-function stars(f, A, R) {
+export function stars(f, A, R) {
   const { x, hip, foot } = A;
   for (const [a, b] of [
     [-7, 6],
@@ -1252,7 +1258,7 @@ export function build(
 ) {
   if (dead) P = rotten(P);
   if (listens) W = { ...W, offhand: null };
-  const B = listens ? { ...BODY[spr], front: null, fire: null, orb: null } : BODY[spr],
+  const B = listens ? { ...BODY[spr], front: null, fire: null, orb: null, held: null } : BODY[spr],
     fem = sex === 'f',
     A = stance(race, { fem }),
     C = { ...colours(P), dead },
@@ -1260,7 +1266,10 @@ export function build(
     hx = MID,
     hy = A.head,
     bare = race === 'halfling',
-    robe = ['isaude', 'sunstaff', 'corvin', 'orb'].includes(spr);
+    robe = B.robe || ['isaude', 'sunstaff', 'corvin', 'orb'].includes(spr),
+    covered = B.covered || COVERED.includes(spr),
+    // Rings on the parts of an arm that are in mail. Whatever else is put down stays as it is.
+    mailed = B.mail ? paint => rings(f, C.steel, paint) : paint => paint();
   const ear = race === 'elf' ? 2 : race === 'halfelf' ? 1 : 0,
     H = { fem, beard: race === 'dwarf' && !fem ? C.hair : null },
     swing = DANGLES.includes(wep),
@@ -1271,13 +1280,13 @@ export function build(
   else if (B.back) B.back(f, A, C);
   if (B.hairBack) B.hairBack(f, hx, hy, C, fem);
   // Under a helmet, a veil, a hood or a scarf, hair is only seen if a colour was chosen for it.
-  else if (C.lock && COVERED.includes(spr)) hairBack(f, hx, hy, C.hair, fem ? { long: 11, big: 1.12 } : { long: 5 });
+  else if (C.lock && covered) hairBack(f, hx, hy, C.hair, fem ? { long: 11, big: 1.12 } : { long: 5 });
   if (W.head) locks(f, hx, hy, C, spr);
   B.legs(f, A, C, bare ? { bare: true } : {});
   legwear(f, A, C, W, bare);
   const { sleeve, cuff, glove } = sleeves(W, { sleeve: C[B.sleeve], cuff: B.cuff && C[B.cuff], glove: C[B.glove] });
   if (!listens) {
-    arm(f, A, 1, [hand[0] - 2, hand[1]], sleeve, { cuff, b: -0.12, r });
+    mailed(() => arm(f, A, 1, [hand[0] - 2, hand[1]], sleeve, { cuff, b: -0.12, r }));
     gauntlet(f, W, [hand[0] - 2, hand[1]], 1, r);
   }
   B.body(f, AA, C);
@@ -1285,11 +1294,11 @@ export function build(
   // The feet of a halfling show below a robe.
   if (robe && bare && !W.feet && !W.legs)
     for (const s of [-4.4, 5]) f.ell(A.x(s) + 1, GROUND - 1, 4, 2, C.skin, { clip: (X, Y) => Y < GROUND });
-  const up = B.fire || B.orb,
+  const up = B.fire || B.orb || B.held,
     pair = !listens && wep === 'knives' && !W.offhand && !B.front && !up,
     off = W.offhand ? reach(A, W) : B.front ? null : pair ? [A.x(-14), A.sh + 9] : up ? [A.x(-13), A.sh + 6] : near(A);
   if (off) {
-    arm(f, A, -1, off, sleeve, { cuff, hand: glove, r });
+    mailed(() => arm(f, A, -1, off, sleeve, { cuff, hand: glove, r }));
     gauntlet(f, W, off, -1, r, off[1] < A.sh + 8);
   }
   if (B.orb && !W.offhand) {
@@ -1297,6 +1306,7 @@ export function build(
     f.box(off[0] - 3, off[1] - 7, 2, 2, '#ffffff');
   }
   if (B.fire && !W.offhand) flameAt(f, off[0] - 0.6, off[1] - 3, 0.82, dead);
+  if (B.held && !W.offhand) B.held(f, ...off, C);
   shoulders(f, A, W);
   cape(f, A, W);
   const own = q => {
@@ -1308,9 +1318,10 @@ export function build(
   else own();
   if (ear) ears(f, hx, hy, C, ear);
   if (B.over && W.head !== 'hood' && !cloaked(W)) B.over(f, A, C);
-  if (fem) womansHair(f, hx, hy, A, C, spr, race);
+  if (fem && race !== 'dwarf' && B.lady) B.lady(f, hx, hy, A, C);
+  else if (fem) womansHair(f, hx, hy, A, C, spr, race);
   // A man has short hair, and so only a little of it shows at the temples.
-  else if (C.lock && COVERED.includes(spr)) for (const d of [-1, 1]) f.box(hx + (d < 0 ? -6 : 5), hy - 3, 2, 5, C.hair[3]);
+  else if (C.lock && covered) for (const d of [-1, 1]) f.box(hx + (d < 0 ? -6 : 5), hy - 3, 2, 5, C.hair[3]);
   amulet(f, A, W, H.beard || (!fem && (spr === 'corvin' || spr === 'sunstaff')));
   if (listens) {
     const elbow = [A.x(14), A.sh + 6],

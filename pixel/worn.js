@@ -45,8 +45,8 @@ const LEGS = [
   [4.4, 5.6, -0.16],
   [-4.4, -4.9, 0],
 ];
-const ROBES = ['isaude', 'sunstaff', 'corvin', 'orb'],
-  QUIVERS = ['longbow', 'blades', 'wren'];
+const ROBES = ['isaude', 'sunstaff', 'corvin', 'orb', 'warmage', 'oracle', 'theurge', 'owlcaller'],
+  QUIVERS = ['longbow', 'blades', 'wren', 'moonbow', 'owlcaller'];
 /** The colour that somebody of each look is known by. It stays visible under mail and plate. */
 const OWN = {
   brannoc: 'red',
@@ -62,6 +62,22 @@ const OWN = {
   wren: 'green',
   knives: 'red',
   rapier: 'second',
+  spellsword: 'blue',
+  warmage: 'second',
+  brigand: 'red',
+  cutthroat: 'second',
+  crusader: 'second',
+  warpriest: 'red',
+  oracle: 'blue',
+  theurge: 'second',
+  gravewarden: 'green',
+  almoner: 'second',
+  shade: 'second',
+  trickster: 'blue',
+  moonbow: 'blue',
+  owlcaller: 'green',
+  stagwarden: 'green',
+  wolfpriest: 'second',
 };
 
 /** Runs `paint` and gives the places of the dots that it changed. With `tone` the line round them shines in that colour. */
@@ -76,7 +92,7 @@ function traced(f, paint, tone = null) {
   return L;
 }
 /** Rings of mail on whatever `paint` puts down in the colours `M`. */
-function rings(f, M, paint) {
+export function rings(f, M, paint) {
   for (const o of traced(f, paint)) {
     const i = M.indexOf(f.c[o]),
       x = o % f.w,
@@ -561,7 +577,7 @@ export function amulet(f, A, W, low) {
   gem(f, x(1), y + 1, W.tone.neck);
 }
 
-const HATLESS = ['axe', 'blades', 'orb', 'shield', 'sunstaff'];
+const HATLESS = ['axe', 'blades', 'orb', 'shield', 'sunstaff', 'spellsword', 'brigand', 'oracle'];
 /** Something for the head in place of a hat, a hood or a cap. `head` paints the way somebody is usually seen, and leaves the hat away if told so. */
 export function headwear(f, x, y, C, W, { spr, beard, head }) {
   const t = W.tone.head;

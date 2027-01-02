@@ -2234,7 +2234,7 @@ export function figure(b, o, kit) {
   const HS = [].concat(o.headS || 1),
     hs = HS[0] * (fem ? 0.97 : 1),
     HM = mat(0, 1.58, 0.01).multiply(mat(0, 0, 0, 0, 0, 0, hs, HS.at(-1) * (fem ? 0.97 : 1), hs)),
-    hat = o.garb === 'mage' && !o.helm,
+    hat = o.garb === 'mage' && !o.helm && !o.bare,
     neckW = (x, y, z) =>
       y > 1.55 ? [4, 5, clamp((y - 1.545 + Math.max(0, z) * 0.55) / 0.05, 0, 1)] : [3, 4, clamp((y - 1.46) / 0.07, 0, 1)];
   const H = (q, c, mr, bone, m) =>
