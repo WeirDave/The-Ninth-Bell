@@ -877,8 +877,9 @@ export const Combat = {
         }
       }
     }
+    // The alarm stays within a group, as a fight in the pixel version is with one group. If it went on from one to the next, half a level could come at once. Other groups join when they see the party.
     for (const f of this.foes)
-      if (!f.dead && !f.alert && !f.boss && ((f.pack && f.pack === t.pack) || (dist(f, t) < 5.5 && this.world.los(f, t))) && !f.hold)
+      if (!f.dead && !f.alert && !f.boss && !f.hold && (f.pack ? f.pack === t.pack : dist(f, t) < 5.5 && this.world.los(f, t)))
         this.alertPack(f);
   },
   // ---- acting ----
@@ -1418,7 +1419,8 @@ export const Combat = {
         const ms = p.st?.skills?.ms || 0;
         if (!p.up || (p.unseen && (dist(a, p) > 1.1 || rnd.chance(ms / 100)))) continue;
         const D = dist(a, p);
-        if (D < M.sight * (p.buffs.stealth ? 0.5 : 1) * (1 - ms / (p.buffs.quiet ? 125 : 250)) && W.los(a, p)) {
+        // While the party fights somebody else, the others only notice it from half as far. Several groups at once are too much for anybody, and the pixel version has one at a time.
+        if (D < M.sight * (g.fight ? 0.5 : 1) * (p.buffs.stealth ? 0.5 : 1) * (1 - ms / (p.buffs.quiet ? 125 : 250)) && W.los(a, p)) {
           g.alertPack(a);
           p.unbuff('quiet');
           a.target = p;

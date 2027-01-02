@@ -481,12 +481,13 @@ export const Saga = {
   /** Something to be said as soon as nothing else is on the screen. It is kept in the save until it has been. */
   soon(id) {
     this.flags.soon = [...(this.flags.soon || []).filter(k => k !== id), id];
+    if (id.endsWith('_after')) this.flags.fellOn = { ...this.flags.fellOn, [id]: this.levelId };
   },
-  /** The words before a fight can be spoken in it. The words afterwards wait until it is over. */
+  /** The words before a fight can be spoken in it. The words afterwards wait until it is over, and until the party is where the boss fell: it may have been carried home. */
   speakUp() {
     const L = this.flags.soon;
     if (!L?.length || this.modal || this.intro || this.over || this.vista > 0 || !this.hero.up) return;
-    const id = L.find(k => k.endsWith('_before') || !this.inFight);
+    const id = L.find(k => k.endsWith('_before') || (!this.inFight && (this.flags.fellOn?.[k] || this.levelId) === this.levelId));
     if (!id) return;
     this.flags.soon = L.filter(k => k !== id);
     if (id.endsWith('_before') && !this.foes.some(f => !f.dead && id === f.mk + '_before')) return;

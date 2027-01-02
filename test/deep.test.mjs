@@ -243,6 +243,36 @@ test('the living may run when their leader falls, but the dead never do', () => 
   }
   assert.ok(ran > 6, `${ran} of 24 ran`);
 });
+test('the alarm wakes the whole group, and leaves another group alone that has not seen the party', () => {
+  const g = setup('fighter', 'l1');
+  open(g);
+  const [a, b, c, d] = [0, 1, 2, 3].map(() => near(g, 'skeleton', 3, { alert: false }));
+  a.pack = b.pack = 101;
+  c.pack = 102;
+  d.pack = undefined;
+  g.alertPack(a);
+  assert.ok(b.alert, 'one of the same group');
+  assert.ok(!c.alert, 'one of another group');
+  assert.ok(d.alert, 'somebody near who belongs to no group');
+});
+test('while the party fights, a group that is not in the fight only notices it from half as far', () => {
+  const g = setup('fighter', 'l1');
+  open(g);
+  const f = near(g, 'skeleton', 3, { alert: false }),
+    look = d => {
+      Object.assign(f, { alert: false, think: 0, hold: undefined, x: g.hero.x + d, z: g.hero.z });
+      g.world.los = () => true;
+      for (const p of g.party) p.buffs = {};
+      g.aiFoe(f, 0.05);
+      return f.alert;
+    },
+    far = f.M.sight * 0.8;
+  g.fight = null;
+  assert.ok(look(far), 'without a fight');
+  g.fight = { foes: [], n: {} };
+  assert.ok(!look(far), 'during a fight');
+  assert.ok(look(f.M.sight * 0.3), 'close to it');
+});
 test('the first sight of a boss stops everything, once, and can be skipped', () => {
   const g = setup('fighter', 'l4');
   open(g);
