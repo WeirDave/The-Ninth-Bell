@@ -60,7 +60,8 @@ function close(x, y, extra, eight = false) {
   g.beginPath();
   g.rect(0, 0, W, LOW);
   g.clip();
-  g.translate(W / 2 - Math.round(x) * 2, LOW / 2 - Math.round(y) * 2);
+  // Steps of half a dot, which is one dot of the canvas. Whole dots of the town would be seen as jumps.
+  g.translate(W / 2 - Math.round(x * 4) / 2, LOW / 2 - Math.round(y * 4) / 2);
   g.scale(2, 2);
   drawFar(ui.now, null, eight);
   extra?.();
@@ -72,7 +73,7 @@ const ease = p => {
 };
 const walks = (k, x, y, n = 0) => stand(sprite(k), x, y - (Math.floor(ui.now / 420 + n) % 2));
 const PICTURES = [
-  t => close(302, 62 - 6 * ease(t / 9000), null, true),
+  () => close(302, 56, null, true),
   t => close(320, 66 + 34 * ease(t / 9000)),
   () =>
     close(124, 128, () => {
