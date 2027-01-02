@@ -20,10 +20,7 @@ const STORIES = {
         },
         b: {
           t: `"Maud," he says. "She was eight. It was the fever, two winters ago, before the bad one. So they put her by the wall, where the snowdrops are."\n\nHe drinks what is left in the cup. "All the others have got up and walked about. She hasn't, not yet. I thought that if she did, somebody ought to be there who knew her. She doesn't like strangers."`,
-          o: [
-            ['Then she would have been glad to see you there.', 'end'],
-            ['Say nothing, and put another piece of wood on the fire.', 'end'],
-          ],
+          o: [['Then she would have been glad to see you there.', 'end']],
         },
         c: {
           t: `"No," he agrees. "I don't."\n\nA good while later, when you had thought that he was asleep, he says, "I had a daughter. She's by the wall, where the snowdrops are. I sit there in case she comes out. That's all it is."`,
@@ -169,10 +166,7 @@ const STORIES = {
         },
         b: {
           t: `"Always," she says. "He was very lonely. He asked me about the weather, and I had to make it up. I told him that it was a beautiful autumn. He used to say, 'You should come and tell me about it in here, child, where I can hear you better.'"\n\nShe pulls her cloak a little closer. "He was one of the dead by then," she says. "He only wanted me to open the door."`,
-          o: [
-            ['You are not alone now.', 'end'],
-            ['You are braver than anyone I know.', 'end'],
-          ],
+          o: [['You are not alone now.', 'end']],
         },
       },
     },
@@ -232,10 +226,7 @@ const STORIES = {
         },
         b: {
           t: `"The library," says Corvin miserably. "I was right! Nobody has ever been so sorry to be right about anything. I carried out four hundred books, and I went back for more until my hair caught fire.\n\nThey let me keep my notes. I think it was meant to be a punishment."`,
-          o: [
-            ['It is a very interesting theory.', 'end'],
-            ['Please stay away from my scrolls.', 'end'],
-          ],
+          o: [['It is a very interesting theory.', 'end']],
         },
       },
     },

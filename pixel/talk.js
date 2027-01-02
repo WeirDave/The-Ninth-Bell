@@ -318,7 +318,10 @@ function orderOf(G, m) {
 
 let shown = '',
   since = 0,
-  full = 0;
+  full = 0,
+  pressed = -1e9;
+/** F gives the only answer there is, but not to somebody who is still hurrying through the words: then it waits for a moment without the key, as with several answers. */
+const HASTE = 450;
 /** When each word of these lines is heard, in milliseconds, at the pace of somebody speaking. `end` is when the last one is over. */
 export function speech(lines) {
   let t = 0;
@@ -713,6 +716,8 @@ export function talkKey(G, talk, e) {
   if (!T) return false;
   const go = uses(e);
   if (go && e.repeat) return true;
+  const soon = go && (ui.now - pressed < HASTE || ui.now - since < HASTE / 2);
+  if (go) pressed = ui.now;
   if (isRolling(G)) {
     if (!go && !(digit(e) > 0) && e.key !== ' ') return false;
     if (!e.repeat) endRoll(G);
@@ -730,8 +735,9 @@ export function talkKey(G, talk, e) {
     return go || out;
   }
   // Esc says goodbye where there is a way to do so, and otherwise leads to the menu as it does everywhere.
-  const O = optionsOf(talk.nodes[T.node], S),
-    o = out ? O.find(q => q.live && q.o.to === null && q.o.later) : O[digit(e) - 1] || (go && O.length === 1 ? O[0] : null);
+  const O = optionsOf(talk.nodes[T.node], S);
+  if (soon && O.length === 1) return true;
+  const o = out ? O.find(q => q.live && q.o.to === null && q.o.later) : O[digit(e) - 1] || (go && O.length === 1 ? O[0] : null);
   if (!o) return false;
   if (!o.live) SFX.no();
   else pickAnswer(G, o);

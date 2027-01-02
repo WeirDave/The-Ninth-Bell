@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { greet } from './sim/greet.mjs';
 import { Fight, ABIL, GEAR, KIT, SPELLBOOK, PRAYERBOOK } from '../pixel/rules.js';
 import { mayUse } from '../pixel/weapons.js';
 import { COST, FOES } from '../pixel/foes.js';
@@ -236,6 +237,7 @@ test('what Pell refuses and what Miss CJ teaches lasts until the next room is wo
     ask = (id, n) => {
       S.stage = 'town';
       Saga.speak(S, id);
+      greet(S);
       const T = talkOf(id),
         pick = q => {
           const o = optionsOf(T.nodes[S.talk.node], S).find(z => q.test(z.n));
@@ -264,6 +266,7 @@ test('what Pell refuses and what Miss CJ teaches lasts until the next room is wo
   assert.ok(!S.flags.pellno && !S.flags.lesson);
   S.stage = 'town';
   Saga.speak(S, 'pell');
+  greet(S);
   const at = () => optionsOf(talkOf('pell').nodes[S.talk.node], S);
   Market.answer(
     S,

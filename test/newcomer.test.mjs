@@ -177,7 +177,8 @@ test('the number that ends a talk does not use a skill as well, and a held key a
   const { g, ui, $, key } = await fresh(),
     used = [];
   g.slotByKey = n => used.push(n);
-  ui.dialog('odile', 'start');
+  // A greeting with a way out among the answers.
+  ui.dialog('bastien', 'start');
   const n = $('#dialog .opts').children.length;
   key(String(n));
   assert.equal(ui.dlg, null, 'the last answer ends the talk');
@@ -186,7 +187,7 @@ test('the number that ends a talk does not use a skill as well, and a held key a
   assert.deepEqual(used, []);
   key('1');
   assert.deepEqual(used, [0], 'afterwards the same key uses the skill again');
-  ui.dialog('odile', 'start');
+  ui.dialog('bastien', 'start');
   key(String(n), { repeat: true });
-  assert.equal(ui.dlg, 'odile');
+  assert.equal(ui.dlg, 'bastien');
 });

@@ -1,6 +1,7 @@
 // The words of the campaign: every one of them can be reached, fits on the screen, and leads somewhere.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { greet } from './sim/greet.mjs';
 import { FONT } from '../pixel/art.js';
 import * as St from '../pixel/story.js';
 import { PAST } from '../pixel/past.js';
@@ -28,6 +29,7 @@ const {
   endingOf,
   endingPages,
   deal,
+  arrive,
 } = St;
 const CLASSES = ['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'],
   RACES = ['human', 'elf', 'halfelf', 'dwarf', 'gnome', 'halfling'];
@@ -326,6 +328,11 @@ test('at most four answers are ever shown, one of them can always be chosen, and
       const [tale, part] = T.id.split(':');
       S.talk = TALES[tale]?.[part] ? { id: T.id } : null;
       if (S.talk) S.party[0].tale = { id: tale, end: i % 2 ? 'a' : 'b' };
+      // Half of the time the greeting has been answered already, and the questions are there.
+      const greeted = TALK[T.id] && at === `${T.id}/${T.start}` && i % 2;
+      if (greeted) S.talk = { id: T.id, brief: T.again[0] };
+      // And some come to somebody for the first time after they have been down there.
+      else if (at === 'odile/a' && i % 4) S.talk = { id: T.id, ...arrive(S, T, T.start, true) };
       const O = optionsOf(N, S),
         t = textOf(N, S);
       assert.ok(t && !/[{}]/.test(t), at);
@@ -352,9 +359,16 @@ test('talking to anybody never gets stuck and never pays twice', () => {
     for (let i = 0; i < 60; i++) {
       const T = talkOf(id),
         S = state({ deepest: 6, flags: Object.fromEntries([...given].filter(() => i % 2 && r() < 0.5).map(f => [f, 1])) });
+      // Nobody has the task before they have been welcomed.
+      if (S.flags.odile) S.flags.welcome = 1;
       let paid = 0;
       for (let visit = 0; visit < 6; visit++) {
-        let at = T.start;
+        // As in the game, whoever comes back to the first words hears a short line in their place.
+        const enter = (k, first) => {
+          S.talk = { id, ...arrive(S, T, k, first) };
+          return k;
+        };
+        let at = enter(T.start, true);
         const got = {};
         for (let steps = 0; at; steps++) {
           assert.ok(steps < 400, `${id} goes round and round`);
@@ -371,7 +385,7 @@ test('talking to anybody never gets stuck and never pays twice', () => {
               paid++;
             }
           }
-          at = o.to ?? null;
+          at = o.to ? enter(o.to) : null;
         }
       }
       assert.ok(paid <= 4);
@@ -476,7 +490,8 @@ test('a greeting is given once, and then a short line in its place', () => {
   Saga.speak(S, 'anselm');
   assert.match(textOf(at(), S), /eleven bandages/);
   pick('What sort of man');
-  pick("I'll remember");
+  pick('What was in those books');
+  pick("That's the night");
   assert.equal(textOf(at(), S), TALK.anselm.again[0]);
   assert.deepEqual(
     optionsOf(at(), S).map(o => o.asked),
@@ -485,12 +500,16 @@ test('a greeting is given once, and then a short line in its place', () => {
   pick('Peace');
   Saga.speak(S, 'anselm');
   assert.equal(textOf(at(), S), TALK.anselm.back[0]);
-  // Something new is said in full, and while it waits for an answer there is a reminder of it.
+  // Something new is said in full, and whoever goes off without an answer is reminded of it.
   S.flags.clappers = 1;
   pick('Peace');
   Saga.speak(S, 'anselm');
   assert.match(textOf(at(), S), /kitchen hoist/);
-  pick('Peace');
+  assert.deepEqual(
+    optionsOf(at(), S).map(o => o.to),
+    ['eight'],
+  );
+  S.talk = null;
   Saga.speak(S, 'anselm');
   assert.match(textOf(at(), S), /Whose are they/);
   // A game saved before this was written down greets the party once more.
@@ -533,7 +552,7 @@ test('whatever somebody in town says first, one of the answers belongs to it', (
 
 test('Joss is asked about the bell until the abbot has explained it, and about the girl from then on', () => {
   const asks = flags =>
-    optionsOf(TALK.innkeeper.nodes.a, state({ flags, deepest: 4 }))
+    optionsOf(TALK.innkeeper.nodes.a, state({ flags, deepest: 4, talk: { id: 'innkeeper', brief: TALK.innkeeper.again[0] } }))
       .map(o => o.n)
       .filter(n => /bell|girl/.test(n));
   assert.deepEqual(asks({ prior: 1 }), ['Does anybody here know about a ninth bell?']);
@@ -552,14 +571,15 @@ test('Pell can be told who was fond of his supper, and asks until he has been', 
       );
   Saga.speak(S, 'pell');
   assert.match(textOf(at(), S), /laid it on the counter/);
+  assert.equal(names().length, 1);
   assert.match(names()[0], /Prior Aldous/);
-  pick('Goodbye');
+  S.talk = null;
   Saga.speak(S, 'pell');
   assert.match(textOf(at(), S), /I still have that napkin/);
   assert.match(names()[0], /Prior Aldous/);
   pick('Prior Aldous');
   assert.match(textOf(at(), S), /supper is over/);
-  pick('It must have been');
+  pick('So the dead remember');
   assert.equal(textOf(at(), S), TALK.pell.again[0]);
   assert.ok(!names().some(n => /Aldous/.test(n)), 'he has been told');
   pick('Goodbye');
@@ -581,6 +601,7 @@ test('Pell speaks of his mother once the list has been read, and is told what sh
       );
   S.flags.corvane = 1;
   Saga.speak(S, 'pell');
+  greet(S);
   assert.ok(!has('Who is the Mrs Pell') && !has('Your mother') && has('Who moves the jars'));
   Saga.apply(S, NOTES.list.fx);
   assert.ok(has('Who is the Mrs Pell') && !has('Your mother'), 'nobody speaks of his mother before he does');
@@ -588,8 +609,14 @@ test('Pell speaks of his mother once the list has been read, and is told what sh
   pick('Who is the Mrs Pell');
   assert.match(textOf(at(), S), /My mother/);
   pick("I'm sorry");
+  pick('And what does she do');
+  // Whoever goes off here can still tell him the next time.
+  const left = structuredClone(S.talk);
+  S.talk = null;
+  Saga.speak(S, 'pell');
   assert.ok(has('Your mother') && !has('Who moves the jars'));
-  pick('Your mother');
+  S.talk = left;
+  pick("She's looking for a lost child");
   assert.match(textOf(at(), S), /Of course she is/);
   pick("She'd be proud");
   assert.match(textOf(at(), S), /a cleric would have/);
@@ -970,7 +997,8 @@ test('Halvard can still be shown the name after the fight, once, and only by a p
 
 test('the girl expects somebody because the hammer has stopped, and can be told that Tam was digging', () => {
   assert.match(textOf(TALK.ysolde.nodes.a, state()), /hammer stopped/);
-  const told = f => optionsOf(TALK.ysolde.nodes.why, state({ flags: f })).some(o => o.to === 'tam');
+  // Once she has been asked something, there is room for it among the answers.
+  const told = f => optionsOf(TALK.ysolde.nodes.a, state({ flags: f, heard: { 'ysolde/why:0': 1 } })).some(o => o.to === 'tam');
   assert.ok(told({ ringback: 1 }));
   assert.ok(!told({ tam: 1 }));
 });
@@ -998,7 +1026,11 @@ test('nobody in the halls hears a hammer or a prayer after it has stopped', () =
 test('whoever tells Odile to keep half is paid half, hears where it goes, and can say so again at the end', () => {
   const O = TALK.odile.nodes,
     pays = (k, flags) => optionsOf(O[k], state({ flags })).map(o => o.ok.fx.gold),
-    at = f => optionsOf(O.a, state({ flags: { odile: 1, paid1: 1, paid2: 1, ...f } })).some(o => o.to === 'still');
+    // After the greeting has been answered.
+    at = f =>
+      optionsOf(O.a, state({ talk: { id: 'odile', brief: TALK.odile.again[0] }, flags: { odile: 1, paid1: 1, paid2: 1, ...f } })).some(
+        o => o.to === 'still',
+      );
   for (const more of [{}, { corvane: 1 }]) {
     assert.deepEqual(pays('key', { prior: 1, ...more }), [80]);
     assert.deepEqual(pays('key', { prior: 1, kind: 1, ...more }), [40]);
@@ -1084,4 +1116,15 @@ test('whoever has fallen in the 3D version is not asked to act', () => {
   assert.equal(St.actor({ need: { cls: 'thief' } }, S), null);
   S.party[1].hp = 5;
   assert.ok(St.check({ cls: 'thief', many: 1 }, S));
+});
+
+test('nobody in town is answered with words that only close the box', () => {
+  for (const [id, T] of Object.entries(TALK))
+    for (const [k, N] of Object.entries(T.nodes))
+      for (const o of N.o)
+        assert.doesNotMatch(
+          o.n,
+          /^(I'll remember that|That's (good advice|sensible|nice)|I see|All right|OK|Okay|Yes|Thanks|Thank you|Continue)\.?$/i,
+          `${id}/${k}`,
+        );
 });

@@ -192,6 +192,13 @@ export function tell(T, { first = [], drop = [], skip = [], top = [], more = [],
   const greet = (T.nodes.a.t, typeof T.nodes.a.t === 'string' ? T.nodes.a.t : T.nodes.a.t.filter(q => !skip.includes(q.if?.flag)));
   const early = g => first.find(([c]) => c(g)),
     over = g => !!g.flag('ended');
+  /** The greeting which is being said now, if it waits for an answer. Nothing else of the story is offered beside that answer. */
+  const reply = (g, V) => {
+    if (early(g) || g.greeted === false) return null;
+    const q = fit(greet, V),
+      to = q.re || q.only;
+    return to && !drop.includes(to) && (!when[to] || when[to](g)) && (!over(g) || late.includes(to)) ? q : null;
+  };
   for (const [k, N] of Object.entries(T.nodes)) {
     if (drop.includes(k)) continue;
     const K = key(k),
@@ -204,7 +211,9 @@ export function tell(T, { first = [], drop = [], skip = [], top = [], more = [],
         x = {};
       x.if = g => {
         const V = seen(g);
-        if (q.re) return !early(g) && g.greeted !== false && fit(text, V).re === q.re;
+        if (q.re) return !early(g) && g.greeted !== false && fit(text, V).re === q.re && check(q.if, V);
+        const asks = k === 'a' && reply(g, V);
+        if (asks && (asks.re || asks.only !== q.to)) return false;
         return (
           (own || k !== 'a' || (last && !q.fx) || !over(g) || late.includes(q.to)) &&
           (!when[q.to] || when[q.to](g)) &&
@@ -262,11 +271,12 @@ export function tell(T, { first = [], drop = [], skip = [], top = [], more = [],
     back: T.back?.length ? T.back : undefined,
     liked: T.liked?.map(here),
     wary: T.wary?.map(here),
-    remind: g => {
+    /** `read` tells whether a part has been read. A greeting that has been answered needs no reminder. */
+    remind: (g, read) => {
       const V = seen(g),
         e = early(g),
         q = !e && fit(greet, V);
-      return e ? e[2] : q?.b && told(q.b, V);
+      return e ? e[2] : q?.b && !(q.re && read?.(q.re)) && told(q.b, V);
     },
     d,
   };

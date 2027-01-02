@@ -114,8 +114,11 @@ export const Speech = {
         mood = this.trust?.() || 0,
         L = (kind === 'back' && ((mood > 0 && C.liked) || (mood < 0 && C.wary))) || pick(P[kind], this),
         n = `${id}*${kind}`,
-        r = P.remind?.(this);
-      if (r) return r;
+        r = P.remind?.(this, part => Object.keys(H).some(h => h.startsWith(`${id}.${part}.`)));
+      if (r) {
+        this.greeted = true;
+        return r;
+      }
       H[n] = (H[n] || 0) + 1;
       return L[(H[n] - 1) % L.length].replaceAll('{hero}', this.hero?.name);
     }

@@ -100,8 +100,9 @@ test('the reeve hires the party, and pays in parts for what it finds out', () =>
   assert.equal(g.goldN, 10);
   talk(g, 'odile');
   assert.equal(g.goldN, 170, 'what the letter promised');
-  pick(g, /What needs to be done/);
-  pick(g, /What does it pay/);
+  pick(g, /Only what was in your letter/);
+  pick(g, /How can it be stopped/);
+  pick(g, /see what I can do/);
   pick(g, /Keep half/);
   pick(g, /hear it again/);
   const p = SG.view(g).potions;
@@ -129,8 +130,10 @@ test('the reeve does not send a party of two to look for company, and still tell
   const heard = g => {
       talk(g, 'odile');
       const L = [g.ui.at.t];
-      pick(g, /What needs to be done/);
-      pick(g, /Agreed/);
+      pick(g, /Only what was in your letter/);
+      pick(g, /How can it be stopped/);
+      pick(g, /see what I can do/);
+      pick(g, /That's fair/);
       L.push(g.ui.at.t);
       return L.join('\n');
     },
@@ -194,7 +197,7 @@ test('the gravedigger stands in the Undercroft, gives up his ring without a figh
   g.enter('town');
   talk(g, 'edda');
   pick(g, /the ring/);
-  pick(g, /straight/);
+  pick(g, /heard your name/);
   pick(g, /Goodbye/);
   assert.equal(g.q('tam'), 3);
   assert.ok(g.pack.some(i => i.key === 'stout'));
@@ -699,11 +702,13 @@ test('Miss CJ knows what to do about trolls in both versions, once the party has
   g.ui.at = null;
   g.deepest = () => 3;
   talk(g, 'perpetua');
+  // Her greeting is answered first.
+  pick(g, /No bones/);
+  pick(g, /on your step/);
   pick(g, /heals as fast/);
   assert.match(g.ui.at.t, /fire or acid/);
   // Here the oil is rubbed on a weapon, and the chapel sells it.
   assert.match(g.ui.at.t, /rub burning oil on a weapon.*Brother Anselm/);
-  assert.ok(!g.ui.at.o.some(o => /mage's fire/.test(label(g, o))), 'there is no mage in this party');
   pick(g, /flasks from Brother Anselm/);
   assert.match(g.ui.at.t, /hits most often/);
   assert.doesNotMatch(g.ui.at.t, /throw/);

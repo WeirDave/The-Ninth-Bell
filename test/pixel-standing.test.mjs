@@ -1,6 +1,7 @@
 // What Vessen thinks of the party: what counts, what it changes, and the two scenes in which the party can own up to something.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { greet } from './sim/greet.mjs';
 import * as Saga from '../pixel/saga.js';
 import * as Market from '../pixel/market.js';
 import { makeMember, rollFor } from '../pixel/party.js';
@@ -20,6 +21,8 @@ const game = (fame = 0, cls = 'thief') => {
 function talk(S, id, says, luck = true) {
   Market.openTalk(S, talkOf(id));
   let gains = [];
+  // Whoever wants to ask something answers the greeting first.
+  if (says.length && !optionsOf(talkOf(id).nodes[S.talk.node], S).some(q => q.n.startsWith(says[0]))) greet(S);
   for (const s of says) {
     const o = optionsOf(talkOf(id).nodes[S.talk.node], S).find(q => q.n.startsWith(s));
     assert.ok(o?.live, `${id}: ${s}`);
@@ -174,12 +177,14 @@ test("the soldiers' purse can be handed over or kept, and only whoever has found
     ['Say nothing', -2, 920],
   ]) {
     const S = game();
+    S.flags.odile = S.flags.welcome = 1;
     talk(S, 'soldiers', ['Take the letters']);
     talk(S, 'odile', ['I found your soldiers', says]);
     assert.equal(S.fame, fame);
     assert.equal(S.gold, gold);
   }
   const S = game(0, 'fighter');
+  S.flags.odile = S.flags.welcome = 1;
   talk(S, 'soldiers', ['Wren takes the letters, and loots']);
   talk(S, 'odile', ['I found your soldiers', 'They got further']);
   assert.equal(S.fame, -1);
@@ -188,7 +193,7 @@ test("the soldiers' purse can be handed over or kept, and only whoever has found
 // Every answer that counts, with its size. The rule is at the top of pixel/standing.js.
 const COUNTS = {
   odile: {
-    'Keep half of it. You will need seed in the spring.': 2,
+    "Keep half of it. You'll need seed in the spring.": 2,
     'They left a purse, to pay for their supper.': 1,
     'Say nothing about the purse that they left.': -2,
     'A sound door for every house: 250 gold.': 2,

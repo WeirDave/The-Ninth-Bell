@@ -1,6 +1,7 @@
 // The notice board, the people who walk by, the numbers of a lock, and what the next level brings.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { greet } from './sim/greet.mjs';
 import { SEED, game } from './sim/games.mjs';
 const words = [],
   signed = [],
@@ -207,6 +208,7 @@ test('gold that is left over can be given to the town once the abbot has fallen,
     if (S.gold >= 600) assert.equal(Shop.advice(S).place, 'odile', Shop.advice(S).t);
     const before = S.gold;
     Saga.speak(S, 'odile');
+    greet(S);
     say(o => o.to === 'needs');
     say(o => o.o.need?.gold === cost);
     assert.equal(S.gold, before - cost);

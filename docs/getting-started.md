@@ -114,13 +114,14 @@ This is Vessen, and it's safe. Nothing attacks you here.
 Right now it says to speak to Odile Marrick. She runs the town, and she sent the letter that brought you here.
 
 1. Click **Odile**, the woman in green under the yellow arrow.
-2. Click **"What needs to be done?"**
-3. Click **"Agreed. That bell has to stop."**
-4. Click **"Thank you, Odile."**
+2. Click **"Only what was in your letter."** and then **"How can it be stopped?"**
+3. Click **"I'll see what I can do."**
+4. Now there's something to decide. Take all of the pay she offers, or leave half of it for the town. Either one is fine.
+5. Click **"Thank you, Odile."** If you left half, there's one more line before that.
 
 She pays you the **160 gold** from her letter as soon as you meet. When you agree to help, she adds **40 more gold and three healing potions**, which are small bottles that heal somebody who's hurt. That's why you talk to her first.
 
-That's how every conversation works: read, then click an answer. Nobody is timing you, so ask whatever you're curious about.
+That's how every conversation works: read, then click an answer. If there's only one answer, it just carries on. If there are several, you're either picking what to ask about or making a decision that matters. Nobody is timing you, so ask whatever you're curious about.
 
 ## 4. Hire your party
 

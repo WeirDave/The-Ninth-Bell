@@ -345,7 +345,6 @@ export const DEEP = {
         t: `"Tobin," he says. "Tobin Orr. My uncle's the smith up in Vessen. He told me not to come. He said that anything which is given away for nothing is worth exactly that." His lip trembles. "He was right, wasn't he? He's always right. It's horrible."`,
         o: [
           ['Your uncle would want you home, and he will not say that he told you so.', 'home'],
-          ['He will certainly say that he told you so. Go home anyway.', 'home'],
           ['Why did you swear to the bell?', 'why'],
         ],
       },

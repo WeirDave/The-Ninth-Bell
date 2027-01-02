@@ -123,7 +123,8 @@ test('a greeting is given once, then a short line, and in full again when the st
     first = open(g, 'anselm').t;
   assert.match(first, /eleven bandages/);
   take(g, /What sort of man/);
-  const again = take(g, /remember that/);
+  take(g, /What was in those books/);
+  const again = take(g, /night when the eight bells stopped/);
   assert.ok(NPCS.anselm.again.includes(again.t));
   assert.equal(again.o.find(q => /What sort/.test(q.op[0])).asked, true);
   assert.equal(again.o.find(q => /Did you go down/.test(q.op[0])).asked, false);
