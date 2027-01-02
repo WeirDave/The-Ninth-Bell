@@ -65,7 +65,7 @@ The-Ninth-Bell/
 ```
 
 - **Each version runs offline from one HTML file**, opened from disk. The only network request is the look for a newer version in `pixel/versions.js`, which a copy opened from disk makes when it starts. On the web page, the same file reads `version.json` beside the game instead, every five minutes. The game has to work the same without an answer.
-- **The built files are committed.** Do not edit them by hand. Run `npm run build` after a change and commit the result with it.
+- **The built files and the version are written by the release.** Leave `The Ninth Bell.html`, `The Ninth Bell 3D.html` and the version in `package.json` out of a pull request, or it conflicts with every other open one. Some tests read the built files, so run `npm run build` before them, and `git restore "The Ninth Bell.html" "The Ninth Bell 3D.html"` after them. See [Releases](#releases).
 - **Saved games from every released version keep loading.**
 
 ## The pixel game
@@ -334,6 +334,17 @@ In a git clone it runs `git pull --ff-only` instead. **A file that players need 
 
 ## Releases
 
-The `Release` workflow runs the tests on every push to `main` that touches the game. When `package.json` has a version without a tag, it also tags the commit and publishes the ZIP, its `.sha256` and the note from `docs/releases/`. `build/policy.mjs` gives every page a Content-Security-Policy, so that only its own script runs. `build/guide.mjs` writes `START HERE.html` for the ZIP from `build/guide.html` and the three guides in `docs/`.
+Nobody gives a release its number. A pull request with a change for players adds a note, `docs/releases/next/<name>.md`, or `<name>.fix.md` if it only corrects something. Its first line is `# ` and the title. A check refuses a pull request that changes the version or the built files.
 
-A version is lost if the files in `.github/workflows` change on `main` while it is being tested, because GitHub then refuses the tag. The workflow says so. The next version holds the same changes, and `build/note.mjs` adds the missing note to its own.
+After every merge, the `Release` workflow tests `main`. If notes wait, `build/release.mjs` makes the next version: a new second number if anything is new, and a new third one for corrections alone. The workflow builds the game, commits the version, the note and the built files to `main`, and publishes the ZIP, its `.sha256` and the note. If something else is merged while the tests run, the later run releases both as one version. Start the workflow by hand on `main` if a version is there but was not published.
+
+`build/policy.mjs` gives every page a Content-Security-Policy, so that only its own script runs. `build/guide.mjs` writes `START HERE.html` for the ZIP from `build/guide.html` and the three guides in `docs/`.
+
+### Several pull requests at once
+
+1. Before you start, look at which files the open pull requests change. Two changes to the same part of the game belong in one.
+2. Branch from the newest `main`, and keep to one idea.
+3. Merge `main` into the branch only if GitHub reports a conflict. It is then a real one: read both sides and keep what both wanted.
+4. Merge as soon as the checks are green. The `macOS` check only matters for the start files and the updater.
+
+A version is lost if the files in `.github/workflows` change on `main` in the moment between its commit and its tag, because GitHub then refuses the tag. The workflow says so. The next version holds the same changes, and `build/note.mjs` adds the missing note to its own.
