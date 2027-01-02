@@ -210,8 +210,10 @@ test('switched off, or on the web, GitHub is never asked', async () => {
 test('the release holds the updater, and the built game says its version where the updater looks', () => {
   const yml = fs.readFileSync('.github/workflows/release.yml', 'utf8'),
     copied = /cp (.*)\n/.exec(yml)[1],
-    ps = fs.readFileSync('updater.ps1', 'utf8');
-  for (const [, f] of /\$Needed = (.*)/.exec(ps)[1].matchAll(/'([^']+)'/g)) assert.ok(copied.includes(f), f);
+    ps = fs.readFileSync('updater.ps1', 'utf8'),
+    // Not in the loop itself: code scanning cannot read a pattern that follows "of".
+    needed = /\$Needed = (.*)/.exec(ps)[1];
+  for (const [, f] of needed.matchAll(/'([^']+)'/g)) assert.ok(copied.includes(f), f);
   assert.ok(copied.includes('"The Ninth Bell.html"'));
   const names = [.../needed=\((.*)\)/.exec(fs.readFileSync('updater.sh', 'utf8'))[1].matchAll(/'([^']+)'/g)].map(m => m[1]);
   assert.equal(names.length, 6);
