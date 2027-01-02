@@ -25,7 +25,7 @@ import {
   menuButton,
   cursorAt,
 } from './draw.js';
-import { KIT, nameOf, about as words } from './rules.js';
+import { KIT, nameOf, about as words, rng } from './rules.js';
 import { PAIRS } from './classes.js';
 import { armsOf } from './weapons.js';
 import { ICON } from './icons.js';
@@ -34,6 +34,7 @@ import { drawSetup, openSetup, setupKey, setupOpen } from './setup.js';
 import { blink, motion } from './motion.js';
 import { nameable } from './letters.js';
 import { cap } from './keys.js';
+import { newSeed } from './chance.js';
 import { SFX } from './sound.js';
 import { TREE, TALENTS, named } from './talents.js';
 import { opt } from './screens.js';
@@ -59,7 +60,7 @@ import {
   anybody,
 } from './party.js';
 
-const r = Math.random,
+const r = rng(newSeed()),
   BAD = '#ff9a7a',
   FAINT = '#948aa2';
 /** The colours of the 3D version: bronze on nearly black. */
@@ -325,7 +326,8 @@ function key(x, y, w, h, s, f, { on = false, live = true, main = false } = {}) {
     mid(x + w / 2, y + (h >> 1) - 3, s, '#1b120a', false);
   } else {
     box(x, y, w, h, { on, hot });
-    mid(x + w / 2, y + (h >> 1) - 3, s, !live ? FAINT : on || hot ? '#f6e3bd' : CR);
+    // Rounded down, so that the last letter never lies on the edge of a narrow button.
+    text(Math.floor(x + (w - tw(s)) / 2), y + (h >> 1) - 3, s, !live ? FAINT : on || hot ? '#f6e3bd' : CR);
   }
   if (f) {
     button(x, y, w, h, f);
@@ -334,7 +336,7 @@ function key(x, y, w, h, s, f, { on = false, live = true, main = false } = {}) {
   return over;
 }
 /** A row of buttons, going on below when it is full. Each is { k, n, on, live, f }. Returns the one that is pointed at. */
-function row(L, x, y, { h = 13, pad = 8 } = {}) {
+function row(L, x, y, { h = 13, pad = 8, gap = 2 } = {}) {
   const x0 = x;
   let seen = null;
   for (const o of L) {
@@ -344,7 +346,7 @@ function row(L, x, y, { h = 13, pad = 8 } = {}) {
       y += h + 1;
     }
     if (key(x, y, w, h, o.n, o.f, o)) seen = o.k;
-    x += w + 2;
+    x += w + gap;
   }
   return seen;
 }
@@ -415,7 +417,8 @@ function aboutClass(k) {
   if (y < y0 + 60) {
     if (x + n > X1 - 5) {
       x = TX;
-      y += gap;
+      // These have no pictures, so a third row can stand closer, clear of the edge below.
+      y += y > y0 + 50 ? gap - 2 : gap;
     }
     text(x, y + 3, 'Later:', DIM);
     x += tw('Later:') + 6;
@@ -687,7 +690,7 @@ export function drawCreate(G) {
     })),
     XC,
     Y.cls,
-    { pad: C.pairs ? 3 : 10 },
+    C.pairs ? { pad: 4, gap: 1 } : { pad: 10 },
   );
 
   // The panel in the middle has to be drawn after everything that it may have to describe.
@@ -696,7 +699,7 @@ export function drawCreate(G) {
   const number = drawFigure();
   box(X0, Y.info, X1 - X0, INFO, { bg: '#141014' });
   const kind = race ? 'race' : cls ? 'cls' : C.about;
-  if (number) text(TX, Y.info + 5, MEANS[number], '#ffe9a0');
+  if (number) wrap(MEANS[number], IN).forEach((l, i) => text(TX, Y.info + 5 + i * 10, l, '#ffe9a0'));
   else if (score) aboutScore(score);
   else if (kind === 'race') aboutRace(race || C.race);
   else aboutClass(cls || C.cls);
