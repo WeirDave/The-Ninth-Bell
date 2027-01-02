@@ -91,23 +91,23 @@ export function glow(x, y, r, col, a) {
 }
 
 // ---------- parts of buildings
-/** Courses of stone. Out of doors, the light of the sunset comes from the left. */
+/** Courses of stone. Out of doors they are as cool as the night. */
 let sunset = true;
 /** Whether what is painted from now on stands out of doors. */
 export const outdoors = v => {
   sunset = v;
 };
 // ---------- snow. It is the middle of winter in Vessen, for as long as the game lasts.
-export const SNOW = '#e6dff0',
-  SNOW_LIT = '#fff0e4',
-  SNOW_DARK = '#8f86b8';
+export const SNOW = '#dce6fa',
+  SNOW_LIT = '#f8fbff',
+  SNOW_DARK = '#788cc6';
 /** Snow lying on a flat edge whose top is at `y`. */
 export function cap(p, x, y, w, h = 2) {
   for (let i = 0; i < w; i += 0.5) {
     const e = Math.min(i + 0.5, w - i),
       up = Math.max(0.5, Math.min(1, e * 0.7) * h - (e > 1 ? drift((x + i) / 2.4, y) * 0.9 : 0)),
       side = i / w;
-    p(x + i, y - up, 0.5, up + 0.5, side < 0.5 ? SNOW : '#ccc2e2');
+    p(x + i, y - up, 0.5, up + 0.5, side < 0.5 ? SNOW : '#bccbee');
     p(x + i, y - up, 0.5, 0.5, side < 0.6 ? SNOW_LIT : SNOW);
     p(x + i, y, 0.5, 0.5, SNOW_DARK);
     if (drift((x + i) / 1.6, y + 3) > 0.62) p(x + i, y + 0.5, 0.5, 0.5, side < 0.5 ? SNOW : SNOW_DARK);
@@ -158,7 +158,7 @@ export function stone(p, x, y, w, h, base = '#6a5a74', big = 7) {
         y + j,
         0.5,
         0.5,
-        !sunset ? c : blend(c, i < w * 0.16 ? '#e08a5a' : '#1c1430', i < w * 0.16 ? 0.2 : Math.max(0, (i / w - 0.55) * 0.4)),
+        !sunset ? c : blend(c, i < w * 0.16 ? '#9cb0e4' : '#141838', i < w * 0.16 ? 0.16 : Math.max(0, (i / w - 0.55) * 0.4)),
       );
     }
 }
@@ -209,16 +209,16 @@ function roof(p, x, y, w, h, inset, base = '#7a4048', sag = 1) {
       else if (d > low - 0.6) c = blend(c, '#ffc8a0', 0.2);
       else if (d < 0.5) c = blend(c, INK, 0.22);
       const u = (i - x) / w;
-      c = blend(c, u < 0.2 ? '#ffa060' : '#1c1434', u < 0.2 ? 0.16 : Math.max(0, (u - 0.4) * 0.5));
+      c = blend(c, u < 0.2 ? '#90a8e4' : '#141838', u < 0.2 ? 0.16 : Math.max(0, (u - 0.4) * 0.5));
       // Snow covers the upper part and has slid off the lower one in places.
-      const deep = h * (0.5 + 0.42 * drift(i / 9, x + 3)) + drift(i / 1.7, 8) * 1.6,
+      const deep = h * (0.64 + 0.4 * drift(i / 9, x + 3)) + drift(i / 1.7, 8) * 1.6,
         at = deep - j;
       if (at > 0) {
         const soft = drift(i / 7, j / 3 + x),
           s = Math.max(0, (u - 0.3) * 0.9) + (d > 2.4 ? 0.16 : 0) + (soft > 0.55 ? (soft - 0.55) * 0.5 : 0);
         c =
           at < 0.6
-            ? '#6a609a'
+            ? '#4c5e9c'
             : at < 1.4
               ? blend(u < 0.22 ? SNOW_LIT : SNOW, SNOW_DARK, 0.55 + s * 0.4)
               : blend(u < 0.22 ? SNOW_LIT : SNOW, SNOW_DARK, Math.min(1, s));
@@ -227,9 +227,27 @@ function roof(p, x, y, w, h, inset, base = '#7a4048', sag = 1) {
       p(i, y + j + dip, 0.5, 0.5, c);
     }
   }
+  // It lies thick along the ridge.
+  for (let i = x + inset; i < x + w - inset; i += 0.5) {
+    const t = (i - x - inset) / (w - inset * 2),
+      dip = Math.sin(t * Math.PI) * sag,
+      up = Math.min(1, Math.min(t, 1 - t) * 14) * (1.4 + drift(i / 5, y + 2) * 2);
+    p(i, y + dip - up, 0.5, up + 1, SNOW);
+    p(i, y + dip - up, 0.5, 0.5, SNOW_LIT);
+    p(i, y + dip + 1, 0.5, 0.5, '#bccbee');
+  }
   p(x - 1, y + h, w + 2, 2, '#2a1a22');
   p(x - 1, y + h, w * 0.4, 0.5, '#a87058');
   p(x - 1, y + h + 1, w + 2, 0.5, '#4a2e30');
+  // What has slid down hangs over the edge here and there, as thick as a pillow.
+  for (let i = 0; i < w; i += 0.5) {
+    const n = (drift(i / 8, x + 11) - 0.42) * 8;
+    if (n < 0.5) continue;
+    const up = Math.min(3.5, n);
+    p(x + i, y + h + 1 - up, 0.5, up, i / w < 0.6 ? SNOW : '#bccbee');
+    p(x + i, y + h + 1 - up, 0.5, 0.5, SNOW_LIT);
+    p(x + i, y + h + 1, 0.5, 0.5, SNOW_DARK);
+  }
   icicles(p, x, y + h + 2, w);
 }
 /** A gable: a triangle of wall with two slopes of roof on it. */
@@ -241,14 +259,14 @@ function gable(p, x, y, w, h, wall, trim = '#7a4048') {
   for (let j = 0; j <= h; j += 0.5) {
     const a = (w / 2 + 2) * (j / h),
       n = drift(j / 2, x) * 1;
-    p(x + w / 2 - a - 1, y + j - 1, 3, 1.5, blend(trim, '#ffb080', 0.3));
+    p(x + w / 2 - a - 1, y + j - 1, 3, 1.5, blend(trim, '#a8b8e8', 0.3));
     p(x + w / 2 + a - 2, y + j - 1, 3, 1.5, blend(trim, INK, 0.35));
     p(x + w / 2 - a + 1.5, y + j, 0.5, 1, INK);
     p(x + w / 2 + a - 2, y + j, 0.5, 1, INK);
     p(x + w / 2 - a - 1, y + j - 1.5 - n, 3, 1 + n, SNOW);
     p(x + w / 2 - a - 1, y + j - 1.5 - n, 3, 0.5, SNOW_LIT);
     p(x + w / 2 + a - 2, y + j - 1.5 - n, 3, 1 + n, SNOW_DARK);
-    p(x + w / 2 + a - 2, y + j - 1.5 - n, 3, 0.5, '#c4b8dc');
+    p(x + w / 2 + a - 2, y + j - 1.5 - n, 3, 0.5, '#b4c4ea');
   }
 }
 /** A window with light behind it, or a dark one. */
