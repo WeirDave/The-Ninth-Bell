@@ -99,7 +99,7 @@ export function drawOpening(G) {
   words(INTRO[page]);
   for (let i = 0; i < INTRO.length; i++) rect(W / 2 - INTRO.length * 5 + i * 10, 234, 4, 4, i === page ? GOLD : '#4a4058');
   const last = page === INTRO.length - 1;
-  wideButton(W / 2 - 70, 242, 140, keyed(last ? 'Create a character' : 'Go on'), next);
+  wideButton(W / 2 - 70, 242, 140, keyed(last ? 'Create a character' : 'Continue'), next);
   const h = inBox({ x: 400, y: 244, w: 60, h: 18 });
   if (!last) {
     text(418, 250, 'Skip', h ? CR : DIM);

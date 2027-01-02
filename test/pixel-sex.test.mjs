@@ -4,52 +4,14 @@ import assert from 'node:assert/strict';
 import { begin, button, click, frame, key, push, settle } from './pixel-screen.mjs';
 const B = await begin(),
   P = await import('../pixel/party.js'),
-  { LOOKS, person, sexOf } = await import('../pixel/art-people.js'),
-  { dress, sprite, palOf } = await import('../pixel/draw.js'),
+  { sexOf } = await import('../pixel/art-people.js'),
   { made } = await import('../pixel/create.js'),
   { full } = await import('../pixel/sheet.js'),
   Saga = await import('../pixel/saga.js'),
   Past = await import('../pixel/past.js'),
   Journey = await import('../pixel/journey.js'),
   { game, rnd: rng } = await import('./sim/games.mjs');
-const look = S => S.hi.ops.join();
 const copy = q => JSON.parse(JSON.stringify(q));
-
-for (const cls in LOOKS)
-  test(`a ${cls} of every people has a picture as a woman and another as a man, in every look and pose`, () => {
-    LOOKS[cls].forEach((l, i) => {
-      for (const race in P.RACES) {
-        const seen = new Set();
-        for (const sex of ['f', 'm']) {
-          const S = person({ cls, look: i, race, sex });
-          assert.ok(S.width > 10 && S.height > 20 && S.face.every(Number.isFinite), `${l.name} ${race} ${sex}`);
-          seen.add(look(S));
-          const m = { id: `q${sex}`, cls, look: i, race, sex, plus: { w: 0, a: 0 }, finds: [] };
-          dress(m);
-          for (const [flip, mode] of [
-            [false, ''],
-            [true, ''],
-            [false, 'ear'],
-          ])
-            seen.add(look(sprite(m.id, palOf(m.id), flip, mode)));
-        }
-        // The one that stands still is the same in both ways of asking for it.
-        assert.ok(seen.size >= 6, `${l.name} ${race}: ${seen.size}`);
-      }
-    });
-  });
-
-test('a helm does not hide whether somebody is a woman or a man', () => {
-  for (const cls of ['fighter', 'paladin', 'cleric'])
-    LOOKS[cls].forEach((l, i) => {
-      const [a, b] = ['f', 'm'].map(sex => {
-        const m = { id: 'helm' + sex, cls, look: i, race: 'human', sex, plus: { w: 0, a: 0 }, finds: ['helm'] };
-        dress(m);
-        return look(sprite(m.id, palOf(m.id)));
-      });
-      assert.notEqual(a, b, l.name);
-    });
-});
 
 test('every people has as many names for women as for men, and no name is for both', () => {
   for (const race in P.NAMES) {

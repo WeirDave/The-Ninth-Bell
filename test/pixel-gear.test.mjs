@@ -23,7 +23,7 @@ globalThis.matchMedia = () => ({ matches: false });
 const { GEAR, placeOf } = await import('../pixel/rules.js'),
   Saga = await import('../pixel/saga.js'),
   Market = await import('../pixel/market.js'),
-  { LOOKS, PAL_PEOPLE } = await import('../pixel/art-people.js'),
+  { LOOKS, PAL_PEOPLE, person } = await import('../pixel/art-people.js'),
   { PAL } = await import('../pixel/art.js'),
   { ramp } = await import('../pixel/model.js'),
   { RACES } = await import('../pixel/party.js'),
@@ -217,4 +217,41 @@ test('two people with the same clothes share a picture, and rings change nothing
   dress(b);
   assert.equal(seen(figure(a)), seen(figure(b)));
   for (const k of UNSEEN) assert.equal(seen(figure({ ...a, finds: ['helm', k] })), seen(figure(a)), k);
+});
+
+for (const cls in LOOKS)
+  test(`a ${cls} of every people has a picture as a woman and another as a man, in every look and pose`, () => {
+    LOOKS[cls].forEach((l, i) => {
+      for (const race in RACES) {
+        const all = new Set();
+        for (const sex of ['f', 'm']) {
+          const S = person({ cls, look: i, race, sex });
+          assert.ok(S.width > 10 && S.height > 20 && S.face.every(Number.isFinite), `${l.name} ${race} ${sex}`);
+          all.add(seen(S));
+          const m = { id: `q${sex}`, cls, look: i, race, sex, plus: { w: 0, a: 0 }, finds: [] };
+          dress(m);
+          for (const [flip, mode] of [
+            [false, ''],
+            [true, ''],
+            [false, 'ear'],
+          ])
+            all.add(seen(sprite(m.id, palOf(m.id), flip, mode)));
+        }
+        // The one that stands still is the same in both ways of asking for it.
+        assert.ok(all.size >= 6, `${l.name} ${race}: ${all.size}`);
+      }
+    });
+    clear();
+  });
+
+test('a helm does not hide whether somebody is a woman or a man', () => {
+  for (const cls of ['fighter', 'paladin', 'cleric'])
+    LOOKS[cls].forEach((l, i) => {
+      const [a, b] = ['f', 'm'].map(sex => {
+        const m = { id: 'helm' + sex, cls, look: i, race: 'human', sex, plus: { w: 0, a: 0 }, finds: ['helm'] };
+        dress(m);
+        return seen(sprite(m.id, palOf(m.id)));
+      });
+      assert.notEqual(a, b, l.name);
+    });
 });

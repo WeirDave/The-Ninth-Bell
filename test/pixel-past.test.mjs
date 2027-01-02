@@ -561,16 +561,24 @@ test('extra rules are offered after an ending, hold for one game, and are rememb
       words.length = 0;
       frame();
       fits();
+    },
+    begin = () => {
+      named('Begin').fn();
+      words.length = 0;
+      frame();
+      fits();
     };
   delete saved[KEY.book];
   for (const f of on.storage || []) f({ key: KEY.book });
   steps();
-  assert.ok(!named('Extra rules'), 'not before an ending');
+  begin();
+  assert.ok(named('Gentle') && !named('Extra rules'), 'not before an ending');
   const L = [];
   Past.write(L, over(5, 'home', ['ring']), 'home');
   saved[KEY.book] = Past.save(L);
   for (const f of on.storage || []) f({ key: KEY.book });
   steps();
+  begin();
   named('Extra rules').fn();
   frame();
   words.length = 0;

@@ -608,9 +608,9 @@ function raceFor(cls, r) {
   const L = Object.keys(RACES).filter(k => RACES[k].classes.includes(cls));
   return L.includes('human') && r() < 0.45 ? 'human' : pick(r, L);
 }
-/** A whole character for somebody who does not want to choose: one of the four basic classes, because everything else assumes that a player knows them. */
+/** A whole character for somebody who does not want to choose. Two of three have one of the four basic classes. The third is a paladin, a ranger or multi-class. */
 export function anybody(r) {
-  const cls = pick(r, CORE),
+  const cls = pick(r, r() < 2 / 3 ? CORE : r() < 0.5 ? ['paladin', 'ranger'] : PAIRS),
     race = raceFor(cls, r),
     look = Math.floor(r() * LOOKS[cls].length),
     name = nameFor(race, r);

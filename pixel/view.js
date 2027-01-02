@@ -1884,7 +1884,7 @@ function drawElsewhere() {
   big(W / 2, 60, 'Open in another window', '#ffd860', 2);
   mid(W / 2, 100, 'The game has gone on in another window or tab.', CR);
   mid(W / 2, 114, 'This one has stopped, so that it does not save over it.', DIM);
-  wideButton(W / 2 - 60, 146, 120, 'Go on here', goHere);
+  wideButton(W / 2 - 60, 146, 120, 'Continue here', goHere);
 }
 
 // ---------- what is under the pointer
@@ -3815,8 +3815,9 @@ function ringKey(e, k) {
     showRing(ring.at ? stepRing(e.shiftKey ? -1 : 1) : begun());
     return true;
   }
-  const yes = k === 'enter' || (k === 'f' && !(making && !telling()));
-  if (!ring.at || !(yes || (k === ' ' && !making && !ring.auto))) return false;
+  // While a name is typed, F and the space bar belong to it.
+  const yes = k === 'enter' || (k === 'f' && !(making && !telling() && naming()));
+  if (!ring.at || !(yes || (k === ' ' && !(making && naming()) && !ring.auto))) return false;
   if (e.repeat) return true;
   if (!ring.auto) {
     agreed = clock;

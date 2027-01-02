@@ -275,13 +275,13 @@ test('there are four kinds of trap, all about as common, and each says what it d
         return [...texts.keys()].join('\n');
       };
     const T = step(0);
-    assert.doesNotMatch(T, /Go on|loses/);
+    assert.doesNotMatch(T, /Continue|loses/);
     assert.ok(T.includes(`${hp[who]}/`), 'nobody is hurt before it hits');
     step(300);
     assert.ok(step(200).includes(`${hp[who] - 7}/`));
     assert.ok(key(G, 'f'));
     assert.equal(S.stage, 'found', 'a key while it goes off only shows the end');
-    assert.match(step(10), /Go on/);
+    assert.match(step(10), /Continue/);
     S.party.forEach(m => {
       m.hp = 1;
     });
@@ -432,7 +432,7 @@ test('the screen of a find: F disarms, Esc leaves, and neither Space nor a held 
       assert.ok(key(q.G, k));
       assert.ok(q.t.used);
       draw(q.G);
-      assert.match(draw(q.G), /Go on/);
+      assert.match(draw(q.G), /Continue/);
       apart();
       assert.ok(key(q.G, k, { repeat: true }));
       assert.equal(q.S.stage, 'found');
@@ -483,7 +483,7 @@ test('the screen of a find: F disarms, Esc leaves, and neither Space nor a held 
     assert.match(draw(q.G), /Needed/, 'and it lies there for as long as anybody likes');
     assert.ok(key(q.G, 'f'));
     draw(q.G);
-    assert.match(draw(q.G), /Go on/);
+    assert.match(draw(q.G), /Continue/);
     apart();
     assert.equal(q.S.stage, 'found', 'the key that ends the roll does not leave as well');
   } finally {

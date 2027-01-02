@@ -232,7 +232,7 @@ export async function tour(visit) {
   await at('dice rolling');
   await settle();
   await at('new character');
-  for (const s of ['Paladin', 'Elf', 'Gnome', 'Two classes', 'Fighter/Mage', 'Strength', 'Dexterity', 'One class']) {
+  for (const s of ['Paladin', 'Elf', 'Gnome', 'Multi-class', 'Fighter/Mage', 'Strength', 'Dexterity', 'Single class']) {
     await push(s);
     await settle();
     await at(s);
@@ -240,6 +240,8 @@ export async function tour(visit) {
   await push('Choose for me');
   await settle();
   await push('Begin');
+  await at('game setup');
+  await push('Start');
   await at('arrival');
   const S = game(1, four, 100);
   S.flags.spoke_innkeeper = 9;
