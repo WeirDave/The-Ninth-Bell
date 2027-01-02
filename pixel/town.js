@@ -277,12 +277,13 @@ const LAMPS = [
 const SPILLS = [
   [29, 15, 40, '#ffa458'],
   [58, 4, 24, '#ffd088'],
-  [88, 4, 26, '#ffd088'],
-  [98, 4, 26, '#ffd088'],
-  [138, 4, 26, '#ffd088'],
-  [149, 4, 26, '#ffd088'],
-  // Over the bottles and the crates of the shop.
-  [187, 13, 42, '#ffd088', 6],
+  // The inn has two floors, and light from higher up falls further.
+  [88, 4, 56, '#ffd088'],
+  [98, 4, 56, '#ffd088'],
+  [138, 4, 56, '#ffd088'],
+  [149, 4, 56, '#ffd088'],
+  // As far as that of the forge, but the crates and the bottles keep it from the ground in front of them.
+  [187, 13, 40, '#ffd088', 7],
   [246, 5, 28, '#ffd088'],
   [264, 6, 34, '#ffd088'],
   [283, 5, 28, '#ffd088'],
@@ -292,11 +293,12 @@ function spill(x, y) {
   let most = 0,
     hue = '#ffd088';
   for (const [a, w, far, c, from = 0] of SPILLS) {
-    const k = (y - BASE - 2 - from) / far;
+    const k = (y - BASE - 2) / far;
     if (k < 0 || k > 1) continue;
     // It widens on its way, and leans away from the middle of the street.
     const d = Math.abs(x - a - (a - 240) * 0.05 * k) - w * (1 + k * 0.7),
-      v = Math.min(1, Math.max(0, 0.6 - d / (1.5 + k * 5))) * (1 - k) ** (from ? 0.6 : 1.1) * (from ? Math.min(1, k * 6) : 1);
+      v =
+        Math.min(1, Math.max(0, 0.6 - d / (1.5 + k * 5))) * (1 - k) ** 1.1 * Math.max(0, Math.min(1, from ? (y - BASE - 2 - from) / 3 : 1));
     if (v > most) {
       most = v;
       hue = c;
