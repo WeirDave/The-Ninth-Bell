@@ -34,6 +34,7 @@ import { drawSetup, openSetup, setupKey, setupOpen } from './setup.js';
 import { blink, motion } from './motion.js';
 import { nameable } from './letters.js';
 import { cap } from './keys.js';
+import { chance } from './chance.js';
 import { SFX } from './sound.js';
 import { TREE, TALENTS, named } from './talents.js';
 import { opt } from './screens.js';
@@ -59,7 +60,7 @@ import {
   anybody,
 } from './party.js';
 
-const r = Math.random,
+const r = chance,
   BAD = '#ff9a7a',
   FAINT = '#948aa2';
 /** The colours of the 3D version: bronze on nearly black. */

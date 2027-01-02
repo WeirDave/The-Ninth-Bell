@@ -2,6 +2,7 @@
 // part of the picture, so that it can lie over every screen. The password only keeps it out of the way of players. It protects nothing, because
 // everything here is in a public file.
 import { places, visitTo } from './visit.js';
+import { newSeed } from './chance.js';
 import * as Log from './playlog.js';
 import { fileName, outcome, save as saveFile, unpack, PIXEL } from './keep.js';
 import { VERSION_NOW } from './versions.js';
@@ -179,7 +180,7 @@ function leave() {
 function go(p) {
   let S;
   try {
-    S = visitTo(G.real, p, (Math.random() * 1e9) | 0);
+    S = visitTo(G.real, p, newSeed());
   } catch (e) {
     console.error(e);
     tell('This place could not be made.');
