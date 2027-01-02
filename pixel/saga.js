@@ -1340,11 +1340,6 @@ export function load(text) {
       S.stage = S.depth ? 'walk' : 'town';
       S.talk = null;
     }
-    // Parts of a conversation go when it is written anew. Whoever had stopped at one of them can start it again.
-    if (S.stage === 'talk' && S.talk?.id && S.talk.said == null && !talkOf(S.talk.id)?.nodes[S.talk.node]) {
-      S.stage = S.depth ? 'walk' : 'town';
-      S.talk = null;
-    }
     return S;
   } catch {
     return null;

@@ -359,6 +359,8 @@ test('talking to anybody never gets stuck and never pays twice', () => {
     for (let i = 0; i < 60; i++) {
       const T = talkOf(id),
         S = state({ deepest: 6, flags: Object.fromEntries([...given].filter(() => i % 2 && r() < 0.5).map(f => [f, 1])) });
+      // Nobody has the task before they have been welcomed.
+      if (S.flags.odile) S.flags.welcome = 1;
       let paid = 0;
       for (let visit = 0; visit < 6; visit++) {
         // As in the game, whoever comes back to the first words hears a short line in their place.
@@ -1114,18 +1116,6 @@ test('whoever has fallen in the 3D version is not asked to act', () => {
   assert.equal(St.actor({ need: { cls: 'thief' } }, S), null);
   S.party[1].hp = 5;
   assert.ok(St.check({ cls: 'thief', many: 1 }, S));
-});
-
-test('a game saved at a part of a conversation that is gone goes on in town', () => {
-  const S = Saga.newGame(
-    base,
-    makeMember({ id: 'm1', name: 'Ash', cls: 'thief', race: 'human', look: 0, ab: rollFor('thief', 'human', dice(base)).ab }),
-  );
-  Saga.speak(S, 'innkeeper');
-  const save = node => Saga.load(JSON.stringify({ ...S, talk: { ...S.talk, node } }));
-  assert.equal(save('pie').talk.node, 'pie');
-  assert.equal(save('bite').talk, null);
-  assert.equal(save('bite').stage, 'town');
 });
 
 test('nobody in town is answered with words that only close the box', () => {

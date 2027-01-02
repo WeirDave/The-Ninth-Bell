@@ -235,11 +235,7 @@ export const TALK = {
             t: `Somebody has to go down and silence it. Prior Aldous has the key to the lower stairs. He died down there and got up again, and he is on the second level. Abbot Corvane is somewhere below him. You'll also find small bells in the rooms, which pass the sound up to us. Strike one three times, and it stops.`,
           },
         ],
-        o: [
-          { n: "I'll see what I can do.", to: 'pay', if: { not: 'odile' } },
-          // An old saved game can have the task already, and be welcomed after it.
-          { n: "I'll see what I can do.", to: 'a', if: { flag: 'odile' } },
-        ],
+        o: [{ n: "I'll see what I can do.", to: 'pay' }],
       },
       // The one decision of this conversation: what is taken here is missing in the spring, and the town hears of it.
       pay: {
