@@ -287,6 +287,10 @@ const PAGES = [
         'Checks',
         'What somebody tries at a door or in a conversation needs a roll as well. A high score in the right ability, such as Charisma, helps.',
       ],
+      [
+        'Your name',
+        'Rob, cheat or hurt anybody, living or dead, and Vessen thinks worse of you, whether or not the roll succeeds. Help them, or give something up, and it thinks better of you. Prices follow.',
+      ],
       ['Saving throws', 'A roll to escape the worst of a spell, an explosion or a paralysing touch.'],
     ],
   ],

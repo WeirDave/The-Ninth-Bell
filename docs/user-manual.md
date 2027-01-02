@@ -621,7 +621,9 @@ A yellow line below the result lists what you got, for example "+60 experience, 
 
 ### What Vessen thinks of the party
 
-Word gets around. Your companions talk at the inn, so Vessen hears how you treat people, the living and the dead. An answer counts if you give something up, go to some trouble for somebody, or gain by hurting or cheating. It counts whether or not your roll works out. A line below the result tells you, such as "Vessen will think better of you."
+Word gets around. Your companions talk at the inn, so Vessen hears how you treat people, the living and the dead. If you rob, cheat, hurt or disturb anybody for your own gain, or break a promise, Vessen thinks worse of you, every time. If you give something up or go to some trouble for somebody, it thinks better of you, every time. Violence against the harmless weighs most, and a small lie least.
+
+You can always tell from the answer itself: one that steals says so. It counts whether or not your roll works out. Opening chests, fighting what attacks you, and taking what you're offered or what nobody has a claim to never count against you. A line below the result tells you, such as "Vessen will think better of you."
 
 "What we have done" in the journal says where you stand:
 

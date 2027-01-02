@@ -1,9 +1,23 @@
 // What Vessen thinks of the party: one number, `S.fame`, that some answers in story.js raise or lower with `fx.fame`, and what comes of it.
-// An answer counts if the party gives something up, takes trouble for somebody, or gains by hurting or cheating. It counts whether or not the
-// roll for it succeeds. A game from an older version has no such number and begins in the middle.
+//
+// The rule, which holds for every answer or for none. Whoever robs, cheats, hurts or disturbs the dead or the living for their own gain, or breaks
+// a promise, is thought worse of. Whoever gives something up for them, or takes trouble for them without asking for anything, is thought better of.
+//   -1  a small wrong that leaves nobody in need: eating a dinner kept for somebody, looting a camp that nobody will come back to, a lie, a pry
+//   -2  theft, or a deceit that takes something from somebody
+//   -3  violence against the harmless
+//   +1  a kindness: helping the dead to what keeps them from their rest, a prayer for them, a small gift, the truth when a lie is easier
+//   +2  saving somebody's life, or giving up a lot
+// It counts whether or not the roll for it succeeds, and whether or not somebody gives the party something as thanks.
+// What does not count: opening chests, fighting what attacks, taking what is offered or left to nobody, talking a way past a guard, a trick that
+// helps somebody, a word that costs nothing (comfort, praise, a promise alone), and errands of the main story. The bosses, the girl at the rope and the stories of
+// the companions (tales.js) do not count either way: both ends of those are meant well. The words of an answer have to say what it is, so a theft is
+// called one before it is chosen. The test "the rule" in pixel-standing.test.mjs lists every answer that counts, and those that do not.
+// A game from an older version has no such number and begins in the middle.
 import { isA } from './classes.js';
 
-export const LIKED = 4,
+/** Of the 24 encounters in a game, more than half offer a kindness. So a kind party is trusted after about three levels and one that does a little
+ *  of everything late or never. One that steals whatever it can is distrusted from the first level, but can make up for it. */
+export const LIKED = 8,
   WARY = -3;
 /** 1 if the party is trusted, -1 if it is not, and 0 in between. */
 export const standingOf = S => ((S?.fame || 0) >= LIKED ? 1 : (S?.fame || 0) <= WARY ? -1 : 0);
