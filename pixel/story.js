@@ -156,7 +156,7 @@ export const TALK = {
           },
         ],
         o: [
-          { re: 'what', n: 'Only what was in your letter.', to: 'what' },
+          { re: 'what', n: 'Only what was in your letter.', to: 'what', fx: { flag: 'letter' } },
           { re: 'what', n: 'The dead are walking, and a bell nobody can find is ringing.', to: 'task' },
           { re: 'father', n: "It's her father she's waiting for.", to: 'father' },
           { re: 'deep', n: "It's hot down there, and very loud.", to: 'deep' },
@@ -195,7 +195,16 @@ export const TALK = {
         o: [{ n: "I'll go to her.", to: 'a' }],
       },
       what: {
-        t: `Forty nights ago, a bell began to ring under the abbey, and nobody knew that there was one. When it rings, everybody who is buried near enough to hear it gets up, goes home and knocks. My uncle did. We buried him nine years ago. The sound carries further every night, and there are other towns.`,
+        // The party has read the letter, so this is only what was not in it.
+        t: [
+          {
+            if: { flag: 'letter' },
+            t: `Then here is what I left out of it. That was forty nights ago, and the dead who knock are our own people. Everybody who is buried near enough to hear that bell gets up and goes home. My uncle did. We buried him nine years ago. And the sound carries further every night. There are other towns out there, and they have graves too.`,
+          },
+          {
+            t: `Here is what I left out of my letter. It began forty nights ago, and the dead who knock are our own people. Everybody who is buried near enough to hear that bell gets up and goes home. My uncle did. We buried him nine years ago. And the sound carries further every night. There are other towns out there, and they have graves too.`,
+          },
+        ],
         o: [
           { n: 'How can it be stopped?', to: 'task', if: { not: 'odile' } },
           { n: 'What happened to the monks?', to: 'monks' },
