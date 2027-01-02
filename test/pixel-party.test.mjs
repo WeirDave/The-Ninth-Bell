@@ -214,14 +214,15 @@ test('a leaning shows in the scores, the weapon, the spells and the first talent
 });
 
 test('a whole character for somebody who does not want to choose is always a proper one', () => {
-  for (let s = 0; s < 300; s++) {
+  const met = {};
+  for (let s = 0; s < 900; s++) {
     const q = P.anybody(rng(s)),
       m = P.makeMember(q);
+    met[q.cls] = (met[q.cls] || 0) + 1;
     assert.ok(P.qualifies(q.cls, q.race, q.ab));
     assert.ok(LOOKS[m.cls][m.look]);
     assert.equal(m.hp, P.stats(m).max);
     assert.ok(P.CLASSES[q.cls].prime.some(k => m.ab[k] >= 14));
-    assert.ok(P.CORE.includes(q.cls), 'one of the four classes that everything else explains itself by');
     for (const k of P.ABILITIES)
       assert.equal(
         q.ab[k],
@@ -229,6 +230,9 @@ test('a whole character for somebody who does not want to choose is always a pro
         'the dice on the screen are the ones that count',
       );
   }
+  assert.deepEqual(Object.keys(met).sort(), Object.keys(P.CLASSES).sort(), 'every class comes up');
+  const basic = P.CORE.reduce((n, k) => n + met[k], 0) / 900;
+  assert.ok(basic > 0.6 && basic < 0.73, `${basic} have one of the four basic classes`);
   for (const race in P.NAMES) for (const n of P.NAMES[race]) assert.ok(n.length <= 8 && /^[A-Z][a-z]+$/.test(n), n);
 });
 

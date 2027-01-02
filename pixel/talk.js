@@ -463,7 +463,7 @@ export function drawTalk(G, talk, behind = () => false) {
       .forEach((s, i) => text(BOX.x + 12, BOX.y + 94 - (gains - 1 - i) * 11, s, /-\d/.test(s) || /harder/.test(s) ? '#ff9a7a' : '#ffe9a0'));
     if (who && T.roll) stand(figure(who), W / 2 - 86, 176, 1);
     if (T.roll) drawResult(T.roll, 182);
-    wideButton(W / 2 - 60, 152, 120, keyed('Go on'), () => {
+    wideButton(W / 2 - 60, 152, 120, keyed('Continue'), () => {
       SFX.tick();
       leave(G, goOn);
     });
@@ -493,7 +493,7 @@ export function drawTalk(G, talk, behind = () => false) {
       });
       if (i === begins) cursorAt('start');
     });
-    if (!O.length) wideButton(W / 2 - 60, 152, 120, keyed('Go on'), () => leave(G, goOn));
+    if (!O.length) wideButton(W / 2 - 60, 152, 120, keyed('Continue'), () => leave(G, goOn));
   }
   drawParty(G);
 }

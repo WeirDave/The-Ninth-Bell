@@ -326,7 +326,7 @@ export function drawRoll(R, name, t, who, go) {
   else mid(X, 160, ok ? 'It is enough' : 'It is not enough', ok ? '#8af08a' : '#ff9a7a');
   if (best && R.bonus) bonus(R, 178, 2);
   else mid(X, best || worst ? 180 : 174, sum(R, 'Rolled'), CR);
-  wideButton(X - 55, 202, 110, keyed('Go on'), go, true, 22);
+  wideButton(X - 55, 202, 110, keyed('Continue'), go, true, 22);
 }
 /** The sum of a roll, in words: the die, what the score of whoever rolled adds or takes away, and what it took. */
 function sum(R, word) {
@@ -427,7 +427,7 @@ export function drawFirst(e, t, go) {
     e.first ? 'Everybody in the party has a turn before the enemies do.' : "Each enemy has a turn now, and then it is the party's turn.",
     CR,
   );
-  wideButton(W / 2 - 55, 168, 110, keyed('Go on'), go, true, 20);
+  wideButton(W / 2 - 55, 168, 110, keyed('Continue'), go, true, 20);
 }
 /** The two dice for the nerve of the enemies, closed in the same way. What the dice have to beat is there before they come to rest. */
 export function drawNerve(e, t, go) {
@@ -486,5 +486,5 @@ export function drawNerve(e, t, go) {
     e.run ? 'Those who run head for the nearest door, and fight no more.' : 'They fight on. This is rolled only once in a fight.',
     CR,
   );
-  wideButton(W / 2 - 55, 181, 110, keyed('Go on'), go, true, 20);
+  wideButton(W / 2 - 55, 181, 110, keyed('Continue'), go, true, 20);
 }

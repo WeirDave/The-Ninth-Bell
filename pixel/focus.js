@@ -65,7 +65,7 @@ export function step(d, hot = ui.hot) {
     i = L.indexOf(ringed(hot));
   return byHand((ring.at = L.length ? L[i < 0 ? (d > 0 ? 0 : L.length - 1) : (i + d + L.length) % L.length] : null));
 }
-/** To the closest button on one side. `x` and `y` are -1, 0 or 1. Stays where it is if there is none. */
+/** To the closest button on one side. `x` and `y` are -1, 0 or 1. Stays where it is if there is none. Buttons with the same `row` belong together, and left and right do not lead out of it. */
 export function go(x, y, hot = ui.hot) {
   const from = ringed(hot);
   if (!from) return step(1, hot);
@@ -73,7 +73,7 @@ export function go(x, y, hot = ui.hot) {
   let best = null,
     least = 1e9;
   for (const q of stops(hot)) {
-    if (q === from) continue;
+    if (q === from || (x && from.row && q.row !== from.row)) continue;
     const [c, d] = midOf(q),
       along = (c - a) * x + (d - b) * y,
       off = x

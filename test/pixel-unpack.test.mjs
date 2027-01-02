@@ -35,12 +35,12 @@ for (const size of [false, true])
       await frame(60);
       assert.match(shown(), /The chest holds 40/);
       if (find) assert.ok(shown().includes(GEAR[find].n) && shown().includes(GEAR[find].d.split(' ')[0]));
-      assert.ok(button('Go on'));
+      assert.ok(button('Continue'));
       assert.equal(JSON.stringify(B.S.pos), at);
       await key(find ? 'f' : 'Escape');
       await frame(3);
       assert.ok(!B.S.opened && !B.S.says);
-      assert.ok(!button('Go on'));
+      assert.ok(!button('Continue'));
       assert.doesNotMatch(shown(), /The chest holds/);
     }
     large.on = false;

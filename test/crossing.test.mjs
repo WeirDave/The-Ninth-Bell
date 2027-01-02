@@ -86,7 +86,7 @@ test('a party that comes back goes on in the game that it left, and the state be
   crossing('come', Journey.waiting());
   await frame();
   assert.ok(see('A party from the 3D version') && see('They come back'));
-  await push('Go on with them');
+  await push('Continue with them');
   assert.equal(B.S.gold, 900);
   assert.equal(B.S.stage, 'town');
   assert.equal(JSON.parse(saved[KEY]).gold, 900);

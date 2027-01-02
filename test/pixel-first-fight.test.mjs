@@ -626,7 +626,7 @@ test('the menu lies over the game, which stands still, and everything on it fits
   const h = B.sel,
     round = B.F.round;
   await press(' ');
-  assert.equal(Pause.paused(), '', 'Space chooses "Go on"');
+  assert.equal(Pause.paused(), '', 'Space chooses "Resume"');
   assert.equal(B.F.round, round);
   assert.ok(!h.passed);
   for (const [down, what] of [

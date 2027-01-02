@@ -102,7 +102,7 @@ Click "(Home) Menu" at the upper left, or press `Home`. That works anywhere in a
 
 | Button | What it does |
 |---|---|
-| **Go on** | Closes the menu |
+| **Resume** | Closes the menu |
 | **How to play** | The same pages as on the title screen. During a fight, they open with the rules of a fight. "Help during a fight" there brings the [help](#help-in-the-first-fight) back, or turns it off. |
 | **Save** | Writes a save of your own. See [Saved Games](#saved-games). |
 | **Load game** | Goes on with another save. See [Saved Games](#saved-games). |
@@ -278,17 +278,15 @@ This is a first step, and it isn't complete. Walking through the halls isn't des
 
 A new game starts with the story in four pictures. "Skip" passes over them. Then you make your character, all on one page and in any order.
 
-**You don't have to change anything.** A complete character is filled in from the start, so you can press "Begin" as soon as the dice stop. "Choose for me", at the top, makes you a different one, and keeps your name if you typed one. Point at anything you're curious about, and the panel in the middle explains it.
+**You don't have to change anything.** A complete character is filled in from the start, so you can press "Begin" at any time. "Choose for me", at the top, makes you a different one, and keeps your name if you typed one. Two times out of three it's a fighter, cleric, thief or mage, and otherwise a paladin, a ranger or somebody with two classes. Point at anything you're curious about, and the panel in the middle explains it.
 
 | Row | What you can choose |
 |---|---|
 | **Name** | Type a name, or click "Another name" |
 | **Race** | One of six. See [Races](#races) |
-| **Class** | One of six, or a pair with "Two classes". See [Classes](#classes). Your race decides which ones are open. Humans can't take a pair. |
+| **Class** | One of six, or a pair with "Multi-class". See [Classes](#classes). Your race decides which ones are open. Humans can't take a pair. |
 | **Abilities** | "Roll again" as often as you like. Click two scores to swap them, if your class allows it. |
 | **Hair and cloth** | Six colours for the hair, and seven for the clothes. They stay when you change the class or the look. |
-| **Enemies** | How strong the enemies are. See [Settings](#settings) |
-| **If all fall** | Whether losing a fight ends the game. See [When everybody falls](#when-everybody-falls) |
 
 "<" and ">" under the figure change how you look.
 
@@ -304,6 +302,17 @@ A new game starts with the story in four pictures. "Skip" passes over them. Then
 | **Charisma** | Cheaper help at the inn, and talking to people |
 
 **How they're rolled.** The game rolls four six-sided dice for each one, throws out the lowest, and adds up the rest. Point at a score to see its dice. When you change class, you get new dice that suit it. Once you've used "Roll again" or swapped two scores, the game leaves your dice alone, unless they're too low for the race or class you pick.
+
+The dice lie there for a moment, so that you can read them, and then the totals take their place. "Stop" skips the wait.
+
+### Game setup
+
+"Begin" leads to one more short page, with the choices for the game itself. The usual ones are already made, so on a first game you can just press "Start" (`F` or `Enter`). "Back" (`Esc`) returns to your character, who stays as you made them.
+
+| Choice | What it means |
+|---|---|
+| **Enemies** | How strong the enemies are. You can change this later in [Settings](#settings). |
+| **When everybody falls** | Whether losing a fight ends the game. See [When everybody falls](#when-everybody-falls) |
 
 After you've seen an ending, there's one more button here: [Extra rules](#extra-rules).
 
@@ -1133,7 +1142,7 @@ If you don't want either, set "Items from earlier games" under "Settings" to "Of
 
 ### Extra rules
 
-These are for when you've finished the game and want it harder. Once you've seen an ending, "Extra rules" appears beside "Enemies" when you make a new character. They're all off to begin with. They count for that game only, you can't change them later, and "Earlier games" remembers them.
+These are for when you've finished the game and want it harder. Once you've seen an ending, "Extra rules" appears on the page "Game setup" when you begin a new game. They're all off to begin with. They count for that game only, you can't change them later, and "Earlier games" remembers them.
 
 | Rule | What it does |
 |---|---|
@@ -1154,7 +1163,7 @@ These are for when you've finished the game and want it harder. Once you've seen
 | Setting | Choices (the default is in bold) | What it does |
 |---|---|---|
 | **When everybody falls** | **Retry, or go home** · The game is over | Whether a lost fight can be tried again. Counts from the next new game. |
-| **Enemies** | Gentle · **Ordinary** · Stronger | How hard enemies hit, how often, and how many hit points they have. "Gentle" is what "Ordinary" was before version 4.32.0, and a game from that time keeps it. Two people meet the same on "Gentle" and "Ordinary". Three people meet about half of what the setting adds, and four meet all of it, but a bigger party still loses fewer fights than two people. It can also be chosen in the last step of [creating a character](#creating-a-character), and after a second lost fight. A click also changes the current game, from its next fight on |
+| **Enemies** | Gentle · **Ordinary** · Stronger | How hard enemies hit, how often, and how many hit points they have. "Gentle" is what "Ordinary" was before version 4.32.0, and a game from that time keeps it. Two people meet the same on "Gentle" and "Ordinary". Three people meet about half of what the setting adds, and four meet all of it, but a bigger party still loses fewer fights than two people. It can also be chosen on the page [Game setup](#game-setup) of a new game, and after a second lost fight. A click also changes the current game, from its next fight on |
 | **Fight speed** | Slow · **Normal** · Fast · Very fast | How quickly moves and attacks are shown |
 | **End of the round** | **With the button** · Automatic | Whether the enemies wait for "End round", or take their turn as soon as nobody in the party can do more |
 | **Dice in fights** | **Visible dice roll** · Only the result | Whether a rolling die is shown for attacks and saving throws |
@@ -1255,7 +1264,7 @@ You can copy the text at the bottom into a [report](https://github.com/WeirDave/
 - **Your game stays with you.** Nothing is sent anywhere, and nobody else on the web page can see or change it.
 - The game asks your browser not to clear its saves when space runs low. Some browsers ask you about it, and some refuse.
 - If your browser can't save, the game tells you. "Save to a file" still works then.
-- If you open the game in a second window or tab, the first one stops, so that it can't save over it. "Go on here" takes the game back.
+- If you open the game in a second window or tab, the first one stops, so that it can't save over it. "Continue here" takes the game back.
 
 ---
 
@@ -1312,7 +1321,7 @@ Open the web page, choose "Pixel version" and hold your device sideways. You can
 
 Your race is what people you come from. It changes a few numbers and decides which classes you can be. **Your class matters a lot more**, so pick a race you like the look of.
 
-| Race | Known for | What everybody of them has | Classes | Two classes |
+| Race | Known for | What everybody of them has | Classes | Multi-class |
 | --- | --- | --- | --- | --- |
 | **Human** | Any one class | +4 hit points | All | None |
 | **Elf** | Sure aim | Dexterity +1, Constitution -1, +5% to hit | Fighter, Ranger, Cleric, Thief, Mage | Fighter/Mage, Fighter/Thief, Thief/Mage, Ranger/Mage |
@@ -1338,7 +1347,7 @@ Your class is your job in the party. "Needs at least" is the lowest score the cl
 | **Thief** | Sneak attacks | Dexterity 9 | 5 | 6 | Quick, with a bow and knives. Hides beside cover, and does double damage from hiding. |
 | **Mage** | Spells | Intelligence 9 | 6 | 5 | Frail, but nobody is more dangerous. Sets webs alight, and fills whole rooms with fire. |
 
-### Two classes
+### Multi-class characters
 
 One person can do two jobs. You get the skills of both, the better chance to hit, and the average of their hit points. You also get the lighter armour, and you need half as much experience again for each level. If one of the two is mage, you have 6 more hit points than the average.
 
