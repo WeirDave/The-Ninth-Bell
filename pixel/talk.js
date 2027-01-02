@@ -130,12 +130,12 @@ export const briefly = (s, w) =>
         .join('/');
 export const whoIs = m => `Level ${m.level} ${raceName(m)} ${className(m)}`;
 
-/** What will be different in the next fight, or is running low. */
-const comingOf = S => [
+/** What will be different in the next fight, or is running low for `m`, who is shown. */
+const comingOf = (S, m) => [
   S.next?.blessed && 'Bless is ready',
   S.next?.casts && 'Spells +1 each',
   S.next?.dread && 'A harder fight',
-  shortOf(S).length && `Low on ${stockOf(shortOf(S)[0]).ammo}`,
+  shortOf(S).includes(m) && `Low on ${stockOf(m).ammo}`,
   goneOf(S) && `Out of ${goneOf(S)}`,
 ];
 /** Where the windows of the row stand behind the portraits. */
@@ -180,7 +180,7 @@ export function drawParty(G, o = {}) {
     button(x, y, w, h, f, { member: m.id });
   }
   // None of this is for later while a fight is on. There is room for one line, so they take turns with the experience.
-  const N = S.stage === 'fight' ? [] : comingOf(S).filter(Boolean),
+  const N = S.stage === 'fight' ? [] : comingOf(S, who).filter(Boolean),
     turn = N.length ? Math.floor(ui.now / 2500) % (N.length + 1) : 0;
   if (o.order && S.stage !== 'fight' && S.party.length > 1) orderOf(G, who);
   else {

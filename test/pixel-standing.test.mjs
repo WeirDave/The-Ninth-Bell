@@ -174,13 +174,13 @@ test("the soldiers' purse can be handed over or kept, and only whoever has found
   ]) {
     const S = game();
     talk(S, 'soldiers', ['Take the letters']);
-    talk(S, 'odile', ['We found your soldiers', says]);
+    talk(S, 'odile', ['I found your soldiers', says]);
     assert.equal(S.fame, fame);
     assert.equal(S.gold, gold);
   }
   const S = game(0, 'fighter');
   talk(S, 'soldiers', ['Wren takes the letters, and loots']);
-  talk(S, 'odile', ['We found your soldiers', 'They got further']);
+  talk(S, 'odile', ['I found your soldiers', 'They got further']);
   assert.equal(S.fame, -1);
 });
 

@@ -105,24 +105,24 @@ export const TALK = {
         t: [
           {
             if: { flag: 'corvane', not: 'paid2' },
-            t: `The small bells stopped last night, but the big one is still ringing: two short strokes and a rest, all night long. Tell me what you found down there, and do not spare me.`,
-            b: `You still have not told me who is ringing it.`,
+            t: `The small bells stopped last night, but the big one is still ringing: two short strokes and a rest, all night long. Tell me what you found down there, and don't spare me.`,
+            b: `You still haven't told me who's ringing it.`,
           },
           {
             if: { flag: 'prior', not: 'paid1' },
-            t: `Sit down, all of you. There is soup. I can see by your faces that something has happened down there. Tell me who you had to fight.`,
+            t: `Sit down, there's soup. I can see by your face that something happened down there. Tell me who you had to fight.`,
             b: `You were going to tell me who you fought down there.`,
           },
           {
             re: 'father',
             k: 'f',
             if: { flag: 'founder' },
-            t: `The hammering under the ground has stopped. I only noticed it when it was gone. But the bell is still ringing, two short strokes and a rest. So the girl is still waiting for somebody, and I do not think that it is me.`,
+            t: `The hammering under the ground has stopped. I only noticed it when it was gone. But the bell is still ringing, two short strokes and a rest. So the girl is still waiting for somebody, and I don't think it's me.`,
           },
           {
             re: 'deep',
             if: { depth: 5 },
-            t: `Nobody has ever come back from as deep as that. I would like to ask you what it is like, but I am afraid of the answer.`,
+            t: `Nobody has ever come back from that deep. I'd like to ask what it's like, but I'm afraid of the answer.`,
           },
           {
             re: 'count',
@@ -132,7 +132,7 @@ export const TALK = {
           {
             re: 'gate',
             if: { flag: 'odile' },
-            t: `You have not gone yet, and I am not hurrying you. The abbey gate is open, by the way. We tried to lock it, but that did not help.`,
+            t: `Still here? I'm not hurrying you. The abbey gate is open, by the way. We tried locking it, but that didn't help.`,
           },
           // Whoever goes to the inn first does not come to her alone. It is the same greeting, so it is not said again to a party that has grown since.
           {
@@ -151,15 +151,15 @@ export const TALK = {
         o: [
           { re: 'what', n: 'Only what was in your letter.', to: 'what' },
           { re: 'what', n: 'The dead are walking, and a bell nobody can find is ringing.', to: 'task' },
-          { re: 'father', n: 'It is her father she is waiting for.', to: 'father' },
-          { re: 'deep', n: 'It is hot down there, and very loud.', to: 'deep' },
-          { re: 'count', n: 'Count us again tomorrow.', to: 'count' },
-          { re: 'gate', n: 'Why did locking the gate not help?', to: 'gate' },
-          { n: 'Prior Aldous has fallen. We have his key.', to: 'key', if: { flag: 'prior', not: 'paid1' } },
-          { n: 'It is a child who is ringing the bell.', to: 'child', if: { flag: 'corvane', not: 'paid2' } },
-          { n: 'We found your soldiers.', to: 'soldiers', if: { flag: 'soldiers', not: 'toldsoldiers' }, fx: { flag: 'toldsoldiers' } },
+          { re: 'father', n: "It's her father she's waiting for.", to: 'father' },
+          { re: 'deep', n: "It's hot down there, and very loud.", to: 'deep' },
+          { re: 'count', n: 'Count me again tomorrow.', to: 'count' },
+          { re: 'gate', n: "Why didn't locking it help?", to: 'gate' },
+          { n: 'Prior Aldous has fallen. I have his key.', to: 'key', if: { flag: 'prior', not: 'paid1' } },
+          { n: "It's a child who's ringing the bell.", to: 'child', if: { flag: 'corvane', not: 'paid2' } },
+          { n: 'I found your soldiers.', to: 'soldiers', if: { flag: 'soldiers', not: 'toldsoldiers' }, fx: { flag: 'toldsoldiers' } },
           {
-            n: 'Keep half for seed. We still mean it after what we saw.',
+            n: 'Keep half for seed. I still mean it, after what I saw.',
             to: 'still',
             if: { flag: ['founder', 'kind'], not: 'stillkind' },
             fx: { flag: 'stillkind' },
@@ -167,7 +167,7 @@ export const TALK = {
           { n: 'What needs to be done?', to: 'task', if: { not: 'odile' } },
           { n: 'What is happening here?', to: 'what', if: { not: 'corvane' } },
           { n: 'How is the town?', to: 'town', if: { flag: 'odile' } },
-          { n: 'We have gold to spare. What does the town need?', to: 'needs', if: { flag: 'corvane' } },
+          { n: 'I have gold to spare. What does the town need?', to: 'needs', if: { flag: 'corvane' } },
           { n: 'Goodbye for now.', to: null, later: 1 },
         ],
       },
@@ -1137,6 +1137,7 @@ export const TALK = {
           },
         ],
         o: [
+          { n: 'What heals as fast as I can hurt it?', to: 'troll', if: { depth: 3 } },
           { re: 'father', n: 'What do the old books say about him?', to: 'father' },
           { re: 'use', n: "I'm going down to her now.", to: 'use' },
           { re: 'step', n: 'No bones this time.', to: 'step' },
@@ -1156,7 +1157,6 @@ export const TALK = {
           { n: 'What do the old books say about a bell?', to: 'rec', if: { not: 'name' } },
           { n: 'Who would take the tongues out of eight bells?', to: 'loud', if: { flag: 'prior', not: 'corvane' } },
           { n: 'What do the dead want?', to: 'want', if: { not: 'corvane' } },
-          { n: 'What heals as fast as I can hurt it?', to: 'troll', if: { depth: 3 } },
           { n: "She's Halvard Morrow's child. How can I learn her name?", to: 'how', if: { flag: 'corvane', not: 'name' } },
           {
             n: 'Pay 30 gold for a lesson: one more cast of every spell.',

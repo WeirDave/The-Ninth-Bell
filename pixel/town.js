@@ -2370,7 +2370,7 @@ const INSIDE = {
     shadow(x, y, 30);
     if (ui.tip?.talk) ring('perpetua', folk('perpetua'), x, y, '#ffffff');
     stand(folk('perpetua'), x, y - (Math.floor(t / 700) % 2), 2);
-    if (hasNews(S, 'perpetua')) newsSign(x, y - 104);
+    if (hasNews(S, 'perpetua')) newsSign(x, y - 68);
     button(x - 24, y - 92, 48, 94, () => speak(G, 'perpetua'), { talk: 'perpetua' });
     panel(5, 170, 470, 46, '#a88654', '#17121f');
     choice(

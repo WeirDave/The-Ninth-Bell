@@ -475,7 +475,7 @@ Odile Marrick runs the town (the word for that is **reeve**) and stands by the n
 
 Your own party stands in the street too. Point at somebody to see who it is (your own character has "(you)" after the name), and click to open [the page about them](#the-page-about-a-person).
 
-Late in the game, once the abbot has fallen, you may have more gold than you know what to do with. Tell Odile "We have gold to spare. What does the town need?" and she has three ideas: a sound door for every house (250 gold), grain until the harvest (350), and a roof and a stove for the school (500). None of them makes you any stronger. The end of the story tells you what became of each.
+Late in the game, once the abbot has fallen, you may have more gold than you know what to do with. Tell Odile "I have gold to spare. What does the town need?" and she has three ideas: a sound door for every house (250 gold), grain until the harvest (350), and a roof and a stove for the school (500). None of them makes you any stronger. The end of the story tells you what became of each.
 
 ### The abbey gate
 
@@ -976,7 +976,7 @@ If you set "When everybody falls" to "The game is over", you don't get those cho
 
 ## Resting
 
-Spells, prayers, "Lay on Hands", "Miracle", "Pillar of Light", and everything you shoot or throw run out. **A rest brings them all back.** The large picture in the row at the bottom warns you: "Out of spells" or "Out of prayers" when they're gone, and "Low on arrows" when you have a third or less left.
+Spells, prayers, "Lay on Hands", "Miracle", "Pillar of Light", and everything you shoot or throw run out. **A rest brings them all back.** The large picture in the row at the bottom warns you: "Out of spells" or "Out of prayers" when they're gone, and "Low on arrows" when the person shown has a third or less left.
 
 There are two ways to rest, and one difference that catches everybody out:
 
