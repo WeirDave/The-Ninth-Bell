@@ -28,11 +28,13 @@ const REPUTE = [
 ];
 /**
  * By the rules of the pixel version, answers count as they do there: see `pay` in saga.js, which adds them to `esteem`. From the list above, only what the pixel version
- * does not have is counted as well, and these two. `kind` is a flag of this version. Before v4.137.0 nothing was noted down when Tam's ring came home.
+ * does not have is counted as well, and these. `kind` is a flag of this version. Before v4.137.0 nothing was noted down when Tam's ring came home.
  */
 const THERE = [
   [2, g => g.flag('kind'), REPUTE[0][2]],
   [2, g => g.q('tam') >= 3 && !g.flag('tamHeard'), REPUTE[1][2]],
+  // She is a companion here and has no encounter of her own, but there it counts to have found her.
+  [2, g => g.q('isaude') >= 2, REPUTE[2][2]],
 ];
 const ONLY_HERE = REPUTE.filter(r => r[3]);
 const TIERS = [
@@ -67,7 +69,7 @@ export const Renown = {
     if (n) L.push([Math.min(n, MOST_BOUNTIES), `I have collected ${n === 1 ? 'a bounty' : `${n} bounties`} from the reeve.`]);
     return L;
   },
-  /** What Vessen thinks, counted as in the pixel version: from 4 it trusts the party, and from -3 down it does not. */
+  /** What Vessen thinks, counted as in the pixel version: from LIKED it trusts the party, and from WARY down it does not. */
   fame() {
     return this.repute().reduce((s, r) => s + r[0], 0);
   },

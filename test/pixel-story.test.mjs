@@ -169,7 +169,8 @@ test('every flag that is asked for is set somewhere, and none is set for nothing
     [],
   );
   assert.deepEqual(
-    [...given].filter(f => !asked.has(f) && !inGoals.includes(f)),
+    // `peeked` is only there so that it counts once: see fx.fame in story.js.
+    [...given].filter(f => !asked.has(f) && !inGoals.includes(f) && f !== 'peeked'),
     [],
   );
   for (const c of conditions)
