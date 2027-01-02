@@ -334,7 +334,7 @@ test('the shop always has something that the party can use', () => {
     }
 });
 
-test('weapons and armour are sold at the forge, and never in the shop of Pell', () => {
+test('whatever can be worn is sold at the forge, and only the lantern in the shop of Pell', () => {
   const S = game('fighter', 5000),
     [m] = S.party,
     G = stageOf(S),
@@ -353,7 +353,7 @@ test('weapons and armour are sold at the forge, and never in the shop of Pell', 
   over.length = 0;
   for (const id in GEAR) {
     S.stock = [id];
-    const pell = ['ring', 'neck'].includes(M.placeFor(id)) || id === 'lantern';
+    const pell = id === 'lantern';
     assert.deepEqual([goods('shop').includes(id), goods('forge').includes(id)], [pell, !pell], id);
   }
   // The most that there can be at once: every weapon that Bastien has, and three finds.
@@ -3450,7 +3450,8 @@ test("the goods in Pell's shop are marked with a click, and the keys go through 
     };
   over.length = 0;
   S.potions = 3;
-  S.stock = ['steady', 'plate+1', 'ring'];
+  // The smith has the ring and the armour. Only the lantern is Pell's.
+  S.stock = ['ring', 'plate+1', 'lantern'];
   openPlace('shop');
   draw();
   spotOf(t => t.good === 'potion').fn();
@@ -3458,7 +3459,7 @@ test("the goods in Pell's shop are marked with a click, and the keys go through 
   press(/Buy: 25 gold/);
   assert.equal(S.potions, 4);
   draw();
-  for (const k of [...M.brewsFor(S), 'camp', 'steady', 'ring', 'potion']) {
+  for (const k of [...M.brewsFor(S), 'camp', 'lantern', 'potion']) {
     assert.ok(townKey(G, { key: 'ArrowDown' }));
     assert.equal(held.sel.good, k);
     draw();

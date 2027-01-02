@@ -4,7 +4,7 @@ import { g, W, mid, flame } from './draw.js';
 import { blend } from './shade.js';
 import { pulse } from './motion.js';
 import { once, noise, drift, dither, glow, cap, stone } from './street.js';
-import { afar } from './abbey.js';
+import { afar, nightfall } from './abbey.js';
 import { pine, tree, smoke, snowfall } from './town.js';
 
 /** How high the picture is. What is written lies over the foot of it. */
@@ -13,8 +13,6 @@ const TALL = 248;
 const FOOT = 130,
   GATE = 330,
   TORCHES = [GATE - 21, GATE + 21];
-/** The last light of the day, behind the town, under a sky that is already night. */
-const SKY = ['#070a1e', '#0b1230', '#151d46', '#2c2a5a', '#5a3a62', '#a85c58'];
 const NIGHT = '#10163a',
   SNOWY = '#8090c4',
   DEEP = '#26336a';
@@ -31,21 +29,8 @@ export function roadAt(y) {
 const hill = x => 92 - 34 * Math.exp(-(((x - 120) / 92) ** 4)) + Math.sin(x / 23) * 1.5;
 
 function behind(p) {
-  for (let y = 0; y < FOOT; y += 0.5)
-    for (let x = 0; x < W; x += 0.5) {
-      const v = Math.max(0, Math.min(4.99, Math.round((Math.min(1, y / 104) ** 1.15 * 5 + dither(x, y) * 0.35) * 6) / 6)),
-        i = Math.floor(v);
-      p(x, y, 0.5, 0.5, blend(SKY[i], SKY[i + 1], v - i));
-    }
-  for (let i = 0; i < 110; i++) {
-    const s = i % 9 ? 0.5 : 1;
-    p(noise(i, 41) * W, noise(i, 42) * 66, s, s, i % 4 ? '#7c8cc4' : '#fff4dc');
-  }
-  for (let x = 0; x < W; x += 0.5) {
-    const far = 88 + Math.sin(x / 41 + 1) * 5 + Math.sin(x / 15) * 1.5;
-    p(x, far, 0.5, FOOT - far, '#2a2c5c');
-    p(x, far, 0.5, 1, '#5a5484');
-  }
+  // the same evening as in the town
+  nightfall(p);
   // the hill with the abbey
   for (let x = 0; x < W; x += 0.5)
     for (let y = Math.round(hill(x) * 2) / 2; y < FOOT; y += 0.5)

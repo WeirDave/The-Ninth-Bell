@@ -425,7 +425,7 @@ Bastien makes your weapons and armour better. Click the weapon or the body armou
 
 **Weapons for sale:** every ordinary weapon for 50 gold, and a few rarer ones that change after every trip. An ordinary one starts without improvements, and a rarer one at +1. See [Weapons](#weapons).
 
-**Finds for sale:** three finds are for sale in Vessen after every trip, rolled on the same [table](#magic-weapons-armour-and-other-finds) as the ones in the abbey. Bastien sells the weapons and armour among them, including shields, helms, gloves and boots. Pell sells the rest. The rarest only show up once you've reached the fifth level of the halls.
+**Finds for sale:** three finds are for sale in Vessen after every trip, rolled on the same [table](#magic-weapons-armour-and-other-finds) as the ones in the abbey. Bastien sells all of them, including rings and necklaces. Only the Lantern of Small Hours is at [Pell's](#pells-shop). The rarest only show up once you've reached the fifth level of the halls.
 
 **Improvements stay on the weapon.** They don't follow you to a new one, but they're still there if you go back to the old one. Armour works the same way: while you wear magic armour, the improvements on your ordinary armour don't count.
 
@@ -462,7 +462,7 @@ Potions and camping gear go into the bag of the person on the right, and Pell bu
 - **Healing potions**, 25 gold each. Don't go down without a few, and see that everybody has one. Until your first trip down you get three for the price of two, if you buy them together.
 - **Six other potions**, for hard fights. They cost more, and one of each goes a long way. See [Potions](#potions).
 - **Camping gear**, 75 gold, and 20 more for each level you've reached. It lets you [rest](#resting) without walking home.
-- **Rings, necklaces and the Lantern of Small Hours**, when one of them is among the three [finds for sale](#the-forge). Often there's none. Weapons and armour are sold at the forge.
+- **The Lantern of Small Hours**, when it's among the three [finds for sale](#the-forge). Most of the time it isn't. Everything else you can wear is sold at the forge.
 - **Trap parts** you've taken from disarmed traps. Pell buys these but doesn't sell them. "Sell trap parts", beside his picture, sells them all at once for what you were promised when you found them.
 
 ### The schoolhouse
