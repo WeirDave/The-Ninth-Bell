@@ -214,7 +214,7 @@ A talent is something extra that a person learns for good. The trees and the cos
 
 **Two classes**
 
-One person can do two jobs. "Two classes", where you make your character, shows the same pairs as the [pixel version](user-manual.md#two-classes), such as fighter and mage. Until you pick a pair, the page tells you which class you still have. Humans only get one.
+One person can do two jobs. "Two classes", where you make your character, shows the same pairs as the [pixel version](user-manual.md#multi-class-characters), such as fighter and mage. Until you pick a pair, the page tells you which class you still have. Humans only get one.
 
 You can do what both can and have the talents of both, but you need half as much experience again for every level. You wear the lighter of the two kinds of armour. Half a mage has half as many spells, and half a cleric can only use a cleric's weapons. I'd leave this for a second game.
 

@@ -416,7 +416,7 @@ const meet = async want => {
   assert.fail('no such fight');
 };
 const goOn = () => ui.hot.find(b => b.w === 110 && b.y === 168);
-test('who moves first stays on the screen until "Go on", however long that takes', async () => {
+test('who moves first stays on the screen until "Continue", however long that takes', async () => {
   for (const want of ['we', 'they']) {
     await meet(want);
     assert.ok(!goOn(), 'not while the dice still roll');

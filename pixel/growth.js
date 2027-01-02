@@ -713,7 +713,7 @@ export function drawRise(G) {
       166,
       y,
       306,
-      keyed(others ? 'Next person' : 'Go on'),
+      keyed(others ? 'Next person' : 'Continue'),
       () => {
         SFX.tick();
         next(G);

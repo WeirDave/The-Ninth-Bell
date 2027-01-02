@@ -117,7 +117,7 @@ function drawGuests(G) {
       y + 3,
       home.lost ? BAD : DIM,
     );
-  wideButton(W / 2 - 184, 192, 180, 'Go on with them', () => {
+  wideButton(W / 2 - 184, 192, 180, 'Continue with them', () => {
     const no = G.welcome(guest);
     if (no) {
       SFX.no();

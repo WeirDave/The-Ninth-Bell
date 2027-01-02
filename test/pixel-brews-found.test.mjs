@@ -91,7 +91,7 @@ test('a chest gives a special potion to the party, and the box says what it does
   await frame(300);
   const said = ui.words.map(q => q.s).join(' ');
   assert.ok(said.includes(BREWS[k].n) && said.includes(BREWS[k].says.split(' ').slice(0, 3).join(' ')), said);
-  assert.ok(button('Go on'));
+  assert.ok(button('Continue'));
   await key('f');
   await frame(3);
   assert.ok(!B.S.opened);

@@ -2,14 +2,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { asked, begin, button, click, frame, key, playOn, push, saved, see, settle } from './pixel-screen.mjs';
+import { asked, begin, button, click, frame, key, playOn, push, saved, see, settle, tap, words } from './pixel-screen.mjs';
 const B = await begin(),
   { nameable, shape } = await import('../pixel/letters.js'),
   { fits, made } = await import('../pixel/create.js'),
   { LOOKS, TINTS, paletteOf } = await import('../pixel/art-people.js'),
   { CLASSES, RACES, qualifies } = await import('../pixel/party.js'),
   Past = await import('../pixel/past.js'),
-  { tw } = await import('../pixel/draw.js');
+  { tw, ui, W, H } = await import('../pixel/draw.js'),
+  { ringed } = await import('../pixel/focus.js'),
+  { motion } = await import('../pixel/motion.js');
 const Saga = await import('../pixel/saga.js'),
   { opt } = await import('../pixel/screens.js'),
   { GENTLE, ORDINARY, STRONGER } = await import('../pixel/danger.js'),
@@ -65,6 +67,7 @@ test('hair and cloth are the colours of the 3D version, show on every look, and 
       assert.deepEqual(paletteOf({ cls, look }), LOOKS[cls][look].pal, 'nobody else changes');
     });
   await push('Begin');
+  await push('Start');
   assert.deepEqual([B.S.party[0].hair, B.S.party[0].cloth], ['red', 'purple']);
   const S = Saga.load(JSON.stringify(B.S));
   assert.deepEqual([S.party[0].hair, S.party[0].cloth], ['red', 'purple']);
@@ -90,15 +93,15 @@ test('whatever is chosen, the scores allow it', async () => {
       ok();
       for (const cls of RACES[race].classes) {
         const two = cls.includes('+');
-        if (two && button('Two classes')) await push('Two classes');
-        if (!two && button('One class')) await push('One class');
+        if (two && button('Multi-class')) await push('Multi-class');
+        if (!two && button('Single class')) await push('Single class');
         const c = button(q => q.s === CLASSES[cls].name);
         await click(c.x + 3, c.y + 3);
         await settle();
         assert.equal(made().cls, cls);
         ok();
       }
-      if (button('One class')) await push('One class');
+      if (button('Single class')) await push('Single class');
     }
   }
 });
@@ -124,6 +127,8 @@ test('Enter, pressed to hurry through the story, does not begin the game at once
   await key('Enter');
   assert.ok(B.game.making);
   await settle();
+  await key('Enter');
+  assert.ok(B.game.making && see('Game setup'));
   await key('Enter');
   assert.ok(!B.game.making);
 });
@@ -163,17 +168,111 @@ test('names keep their accents, typed or on a phone', async () => {
   assert.ok(see('Josó'), 'a name that was typed stays');
   assert.equal(asked.answer, '');
 });
-test('the page shows how strong the enemies are, and a click changes it for the new game', async () => {
+test('"Game setup" shows how strong the enemies are, and a click changes it for the new game', async () => {
   opt.tough = ORDINARY;
   await fresh();
   await settle();
+  assert.ok(!see('Enemies') && !see('If all fall'));
+  await push('Begin');
   await push('Stronger');
   assert.equal(opt.tough, STRONGER);
   await push('Gentle');
   assert.equal(JSON.parse(saved['ninthbell.pixel.opt']).tough, GENTLE);
+  await push('The game is over');
+  assert.equal(JSON.parse(saved['ninthbell.pixel.opt']).grim, true);
+  await push('Start');
+  assert.deepEqual([B.S.tough, B.S.grim], [GENTLE, true]);
+  opt.grim = false;
+  opt.tough = ORDINARY;
+});
+test('"Game setup" has the usual choices made, fits, and leads back to the same character', async () => {
+  opt.tough = ORDINARY;
+  opt.grim = false;
+  await fresh();
+  await settle();
+  for (const c of 'Jos') await key(c);
+  const was = made();
   await push('Begin');
+  assert.ok(see('Game setup') && see('Retry, or go home'));
+  assert.equal(words().filter(s => s === 'Chosen').length, 2);
+  const L = ui.words.filter(q => q.s.trim());
+  L.forEach((q, i) => {
+    assert.ok(q.x >= 2 && q.x + q.w <= W - 2 && q.y + 8 < H, `"${q.s}" is cut`);
+    for (const o of L.slice(i + 1))
+      assert.ok(Math.abs(q.y - o.y) >= 9 || q.x + q.w <= o.x || o.x + o.w <= q.x, `"${q.s}" lies on "${o.s}"`);
+  });
+  for (const b of ui.hot.filter(q => ['Gentle', 'Ordinary', 'Stronger', 'Retry, or go home', 'The game is over'].includes(q.s)))
+    for (const q of L.filter(q => q.x >= b.x && q.x < b.x + b.w && q.y >= b.y && q.y < b.y + b.h))
+      assert.ok(q.x + q.w <= b.x + b.w - 6 && q.y + 9 <= b.y + b.h - 2, `"${q.s}" leaves its card`);
+  await key('m');
+  assert.ok(B.game.making && see('Game setup'), 'other keys do nothing');
+  await key('Escape');
+  assert.ok(button('Choose for me'));
+  assert.deepEqual(made(), was);
+  await push('Begin');
+  await push('Back');
+  assert.deepEqual(made(), was);
+});
+test('the keys alone choose something in "Game setup", and F starts', async () => {
+  opt.tough = ORDINARY;
+  await fresh();
+  await settle();
+  await key('Enter');
+  for (let i = 0; i < 20 && ringed()?.s !== 'Gentle'; i++) await key('Tab');
+  await key('Enter');
+  assert.equal(opt.tough, GENTLE);
+  assert.ok(B.game.making);
+  await key('ArrowRight');
+  await key('f');
+  assert.equal(opt.tough, ORDINARY);
+  for (let i = 0; i < 20 && !/Start/.test(ringed()?.s); i++) await key('Tab');
+  await key('f');
+  assert.ok(!B.game.making);
+});
+test('a finger chooses and starts as well', async () => {
+  opt.tough = ORDINARY;
+  await fresh();
+  await settle();
+  for (const s of ['Begin', 'Gentle', 'Start']) {
+    const b = button(s);
+    await tap(b.x + 6, b.y + 6);
+  }
+  assert.ok(!B.game.making);
   assert.equal(B.S.tough, GENTLE);
   opt.tough = ORDINARY;
+});
+test('the dice lie there for a second before their sums, unless they are stopped or nothing may move', async () => {
+  const sums = () => ui.words.filter(q => /^\d+$/.test(q.s) && q.h === 18 && q.y < 220).length;
+  await fresh();
+  await settle();
+  await push('Roll again');
+  // The last one comes to rest after 1190 milliseconds.
+  await frame(22);
+  assert.ok(button('Stop') && sums() < 6, 'the last dice still lie there');
+  await frame(25);
+  assert.equal(sums(), 6);
+  assert.ok(button('Roll again'));
+  await settle();
+  await push('Roll again');
+  await push('Stop');
+  assert.equal(sums(), 6, 'at once');
+  await settle();
+  motion.on = false;
+  await push('Roll again');
+  assert.ok(button('Roll again') && sums() === 6, 'nothing to wait for');
+  motion.on = true;
+});
+test('"Choose for me" shows the class that it chose, also one that is two', async () => {
+  await fresh();
+  const seen = new Set();
+  for (let i = 0; i < 400 && seen.size < 2; i++) {
+    await push('Choose for me');
+    const two = made().cls.includes('+');
+    seen.add(two);
+    assert.ok(button(q => q.s === CLASSES[made().cls].name));
+    assert.equal(!!button('Single class'), two);
+  }
+  assert.equal(seen.size, 2);
 });
 test('after a second lost fight "Enemies" can be changed on the spot', async () => {
   const S = game(3, ['fighter', 'thief', 'cleric'], 50);

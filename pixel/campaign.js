@@ -193,7 +193,7 @@ function drawUnpacked(G) {
       about.forEach((l, i) => text(x + pic + 14, y + 31 + i * 10, l, GREEN));
     }
     L.forEach((l, i) => mid(W / 2, y + 9 + top + i * 11, l, '#ffe9a0'));
-    wideButton(W / 2 - 50, y + h - 25, 100, keyed(box.last ? 'Go on' : 'More'), () => unpacked(G), true, 18);
+    wideButton(W / 2 - 50, y + h - 25, 100, keyed(box.last ? 'Continue' : 'More'), () => unpacked(G), true, 18);
   };
   if (huge) zoomed(W / 2, 20, () => draw(20));
   else draw(Math.round(118 - h / 2));
@@ -967,7 +967,7 @@ function drawSkills(G) {
     const y = drawListening(S, who),
       next = T.roll ? drawResult(T.roll, y) : y + 6;
     if (T.gains.length) mid(W / 2, next, wrap(T.gains.join('. ').replaceAll('..', '.'), 460)[0], GOLD);
-    wideButton(W / 2 - 55, 202, 110, keyed('Go on'), () => leaveResult(G), true, 22);
+    wideButton(W / 2 - 55, 202, 110, keyed('Continue'), () => leaveResult(G), true, 22);
     party(G);
     return;
   }
@@ -989,7 +989,7 @@ function drawSkills(G) {
     );
     const next = T.roll ? drawResult(T.roll, 165) : 178;
     if (T.gains.length) mid(W / 2, next, wrap(T.gains.join('. ').replaceAll('..', '.'), 460)[0], GOLD);
-    wideButton(W / 2 - 55, 202, 110, keyed('Go on'), () => leaveResult(G), true, 22);
+    wideButton(W / 2 - 55, 202, 110, keyed('Continue'), () => leaveResult(G), true, 22);
     party(G);
     return;
   }
@@ -1314,7 +1314,7 @@ function drawDone(G) {
   big(W / 2, 20, ENDINGS[endingOf(S)].n, '#ffd860', 3);
   const go = () => {
     for (let i = 0; i <= n; i++) rect(W / 2 - n * 5 + i * 10, 208, 4, 4, i === page ? GOLD : '#4a4058');
-    wideButton(W / 2 - 55, 222, 110, keyed('Go on'), () => {
+    wideButton(W / 2 - 55, 222, 110, keyed('Continue'), () => {
       SFX.tick();
       page++;
     });

@@ -1317,34 +1317,34 @@ test('a die is seen to roll before anything tells how it went, and a click, a ke
     let T = draw(G, TUMBLE - 1000);
     assert.match(T, told(G));
     assert.match(T, /rolls/);
-    assert.match(draw(G, 60000), /rolls.*Go on/, 'it lies there until somebody goes on');
+    assert.match(draw(G, 60000), /rolls.*Continue/, 'it lies there until somebody goes on');
     ui.hot.at(-1).fn();
     T = draw(G, 0);
     assert.doesNotMatch(T, /rolls/);
     assert.doesNotMatch(T, /Needed/, 'the numbers have been read already');
-    assert.match(T, /Go on/);
+    assert.match(T, /Continue/);
     G = begin();
     draw(G, 50);
     ui.hot[0].fn();
-    assert.match(draw(G, 0), /rolls.*Go on/, 'a click brings it to rest');
+    assert.match(draw(G, 0), /rolls.*Continue/, 'a click brings it to rest');
     ui.hot[0].fn();
     assert.doesNotMatch(draw(G, 0), /rolls/, 'and the next one goes on');
     G = begin();
     draw(G, 50);
     assert.ok(talkKey(G, talk, { key: 'Enter' }));
-    assert.match(draw(G, 0), /rolls.*Go on/);
+    assert.match(draw(G, 0), /rolls.*Continue/);
     assert.ok(talkKey(G, talk, { key: 'Enter' }));
     assert.notEqual(G.S.talk, null, 'the key does not leave as well');
-    assert.match(draw(G, 0), /Go on/, 'a key');
+    assert.match(draw(G, 0), /Continue/, 'a key');
     opt.dice = false;
     G = begin();
     T = draw(G, 0);
-    assert.match(T, /Go on/, 'the setting');
+    assert.match(T, /Continue/, 'the setting');
     assert.match(T, told(G));
     // A game that was saved before there was a die, while the result was on the screen
     opt.dice = true;
     delete G.S.talk.roll;
-    assert.match(draw(G, 0), /Go on/);
+    assert.match(draw(G, 0), /Continue/);
   } finally {
     opt.dice = was;
   }
@@ -2031,7 +2031,7 @@ test('every race and class is described in full, whatever is pointed at, and not
       words.length = 0;
       frame(G, () => drawCreate(G), x, y);
       assertApart();
-      assert.ok(!words.some(w => w[0] < 352 && w[1] > 156 && w[1] < 165), 'the words end above the edge of the panel');
+      assert.ok(!words.some(w => w[0] < 352 && w[1] > 164 && w[1] < 173), 'the words end above the edge of the panel');
     },
     spot = s => ui.hot.find(b => b.s === s);
   over.length = 0;
@@ -2042,16 +2042,16 @@ test('every race and class is described in full, whatever is pointed at, and not
     spot(RACES[race].name).fn();
     draw();
     for (const cls of RACES[race].classes) {
-      spot(isPair(cls) ? 'Two classes' : 'One class')?.fn();
+      spot(isPair(cls) ? 'Multi-class' : 'Single class')?.fn();
       draw();
-      for (const b of ui.hot.filter(b => b.y >= 54 && b.y < 84)) assert.ok(b.x + b.w <= 352 && b.y + b.h <= 83, `${race}: ${b.s}`);
+      for (const b of ui.hot.filter(b => b.y >= 60 && b.y < 90)) assert.ok(b.x + b.w <= 352 && b.y + b.h <= 89, `${race}: ${b.s}`);
       spot(CLASSES[cls].name).fn();
       draw();
       assert.equal(shownClass(), cls);
       done.add(race + cls);
       for (let y = 22; y < 268; y += 6) for (let x = 6; x < 478; x += 22) draw(x, y);
     }
-    spot('One class')?.fn();
+    spot('Single class')?.fn();
     draw();
   }
   assert.equal(

@@ -29,15 +29,15 @@ import { KIT, nameOf, about as words } from './rules.js';
 import { PAIRS } from './classes.js';
 import { armsOf } from './weapons.js';
 import { ICON } from './icons.js';
-import { mayAdd, extrasOpen, openExtras, drawExtras, extrasKey, newExtras, chosenExtras } from './extras.js';
+import { extrasOpen, drawExtras, extrasKey, newExtras, chosenExtras } from './extras.js';
+import { drawSetup, openSetup, setupKey, setupOpen } from './setup.js';
 import { blink, motion } from './motion.js';
 import { nameable } from './letters.js';
 import { cap } from './keys.js';
 import { SFX } from './sound.js';
 import { TREE, TALENTS, named } from './talents.js';
-import { opt, keepOpt } from './screens.js';
+import { opt } from './screens.js';
 import { drawDie as drawSolid, pictureOf } from './die.js';
-import { STRENGTHS, strength } from './danger.js';
 import { LOOKS, TINTS, person, tintOf } from './art-people.js';
 import {
   ABILITIES,
@@ -75,8 +75,8 @@ const X0 = 4,
   FX = 360,
   FW = 116,
   FM = FX + FW / 2;
-/** What a row of the form is called stands beside it, at this height. */
-const Y = { name: 20, race: 37, cls: 54, info: 84, ab: 167, tint: 210, foes: 233, fall: 249 };
+/** What a row of the form is called stands beside it, at this height. One more row fits under "Race" if the others stand as close as they can, 17 apart. */
+const Y = { name: 22, race: 41, cls: 60, info: 92, ab: 177, tint: 231 };
 const INFO = 80;
 
 /** Everything chosen so far. `at` is when the dice were thrown and `still` when they came to rest. `kept` is set once the player has thrown or exchanged the dice, which then stay for every class that they allow. `about` is what the panel in the middle describes, and `say` a line about what has just happened. */
@@ -110,6 +110,7 @@ const HURRY = 1000;
 export function newCreate() {
   C = blank();
   hurried = null;
+  openSetup(false);
   newExtras();
 }
 
@@ -121,30 +122,37 @@ const FLY = 620,
   GAP = 40,
   ALL = FLY + EACH * 5 + GAP * 3;
 const lands = (i, j) => i * EACH + j * GAP + FLY;
-const settled = () => C.dice && ui.now - C.at > ALL;
-const FALLEN = ALL + 400;
+/** How long the dice of a score lie there to be read, before their sum takes their place. */
+const LIE = 1240;
+/** They count as thrown until the last sum is there, and "Stop" skips the rest of it. */
+const settled = () => C.dice && ui.now - C.at > ALL + LIE;
+const FALLEN = ALL + LIE + 400;
 function throwDice(q) {
   SFX.dice();
   Object.assign(C, {
     ab: q.ab,
     dice: q.dice,
     at: motion.on ? ui.now : ui.now - FALLEN,
-    still: ui.now + (motion.on ? ALL : 0),
-    heard: motion.on ? 0 : 24,
+    still: ui.now + (motion.on ? ALL + LIE : 0),
+    heard: motion.on ? 0 : 25,
     pick: null,
     swap: null,
     spun: Array.from({ length: 24 }, () => [r(), r()]),
   });
 }
 function hearDice() {
-  if (C.heard >= 24) return;
+  if (C.heard > 24) return;
   const t = ui.now - C.at;
   let n = 0;
   for (let i = 0; i < 6; i++) for (let j = 0; j < 4; j++) if (t >= lands(i, j) - FLY * 0.14) n++;
   if (n > C.heard) {
     SFX.clack(0.6);
     C.heard = n;
-    if (n === 24) SFX.heal();
+  }
+  // The chime belongs to the last sum.
+  if (shown(5)) {
+    SFX.heal();
+    C.heard = 25;
   }
 }
 /** One of the four dice of a score, dropping into its box and bouncing lower each time. */
@@ -248,17 +256,23 @@ const anyOf = L => L[Math.floor(r() * L.length)][0];
 /** Everything at once, for somebody who would rather play. A name that was typed stays. */
 function chooseForMe() {
   const q = anybody(r);
-  Object.assign(C, { cls: q.cls, race: q.race, look: q.look, pairs: false, about: 'cls', say: null });
+  Object.assign(C, { cls: q.cls, race: q.race, look: q.look, pairs: PAIRS.includes(q.cls), about: 'cls', say: null });
   Object.assign(C, { hair: anyOf(TINTS.hair), cloth: anyOf(TINTS.cloth) });
   if (!C.own) C.name = q.name;
   C.kept = false;
   throwDice(q);
 }
+/** The character is done, and the choices for the game come next. */
 function begin() {
   if (!C.name.trim()) C.name = nameFor(C.race, r);
+  openSetup(true);
+  SFX.tick();
+}
+function start() {
   const m = made();
   SFX.bell();
   C = blank();
+  openSetup(false);
   last.start(m, opt.grim, chosenExtras());
 }
 function another() {
@@ -443,6 +457,8 @@ function scoreBoxes() {
     return b;
   }));
 }
+/** How high the boxes of the scores are. */
+const HIGH = 34;
 /** Returns the score that is pointed at. */
 function drawScores() {
   hearDice();
@@ -466,29 +482,29 @@ function drawScores() {
   let seen = null;
   ABILITIES.forEach((k, i) => {
     const [x, w] = scoreBoxes()[i],
-      b = { x, y: y + 14, w, h: 26 },
+      b = { x, y: y + 14, w, h: HIGH },
       hot = done && inBox(b),
       m = x + w / 2,
       v = A[k];
     box(x, b.y, w, b.h, { on: C.pick === k, hot, edge: CLASSES[C.cls].prime.includes(k) ? BRONZE : LINE });
     if (hot) seen = k;
-    mid(m, y + 30, ABILITY_NAME[k], hot || C.pick === k ? CR : DIM);
+    mid(m, y + 37, ABILITY_NAME[k], hot || C.pick === k ? CR : DIM);
     if (shown(i)) {
-      if (motion.on && C.swap && [C.swap.a, C.swap.b].includes(k) && ui.now - C.swap.at < 300) rect(x + 1, y + 15, w - 2, 15, GOLD, 0.3);
-      big(m, y + 16, String(v), v >= 17 ? GOLD : v >= 15 ? GREEN : v >= 8 ? '#f6ead2' : BAD);
+      if (motion.on && C.swap && [C.swap.a, C.swap.b].includes(k) && ui.now - C.swap.at < 300) rect(x + 1, y + 15, w - 2, 19, GOLD, 0.3);
+      big(m, y + 17, String(v), v >= 17 ? GOLD : v >= 15 ? GREEN : v >= 8 ? '#f6ead2' : BAD);
     }
     if (done) button(x, b.y, w, b.h, () => touchScore(k));
   });
   return seen;
 }
 /** Whether the dice of a score have lain long enough to be read, and give way to their sum. */
-const shown = i => ui.now - C.at > lands(i, 3) + 240;
+const shown = i => ui.now - C.at > lands(i, 3) + LIE;
 /** They fall over everything else, because they come from above. */
 function drawDice() {
   ABILITIES.forEach((k, i) => {
     if (shown(i)) return;
     const [x, w] = scoreBoxes()[i];
-    C.dice[k].forEach((n, j) => fallingDie(n, x + w / 2 + (j - 1.5) * Math.min(11.5, (w - 4) / 4), Y.ab + 22, i, j));
+    C.dice[k].forEach((n, j) => fallingDie(n, x + w / 2 + (j - 1.5) * Math.min(11.5, (w - 4) / 4), Y.ab + 24, i, j));
   });
 }
 
@@ -518,15 +534,18 @@ function drawTints() {
 
 // ---------- the figure on the right
 const STONE = 131;
-/** A round stone, lit from the upper left, with the figure on it. */
+/** How thick the stone is, and its side from left to right, as the light falls on it. */
+const THICK = 11,
+  SIDE = ['#6c564a', '#7a6254', '#705a4d', '#625045', '#54443b', '#473932', '#3a2f2a', '#2f2622'];
+/** A round slab of stone, lit from the upper left, with the figure on it. */
 function drawStone(y) {
   const R = 54,
     r = 13;
-  for (let j = -r; j <= r; j++) {
-    const w = Math.round(R * Math.sqrt(1 - (j / (r + 0.5)) ** 2));
-    // The side of the stone, and then its top.
-    rect(FM - w, y + j + 11, w * 2, 1, '#3c2a20');
-    rect(FM - w, y + j + 11, Math.round(w * 0.9), 1, '#6e4a32');
+  // The side goes straight down from the front half of the edge, to an edge of the same shape.
+  for (let x = -R; x < R; x++) {
+    const low = y + Math.round(r * Math.sqrt(1 - ((x + 0.5) / R) ** 2));
+    rect(FM + x, y, 1, low - y + THICK, SIDE[Math.floor(((x + R) / (R * 2)) * SIDE.length)]);
+    rect(FM + x, low + THICK - 1, 1, 1, '#241812');
   }
   for (let j = -r; j <= r; j++) {
     const w = Math.round(R * Math.sqrt(1 - (j / (r + 0.5)) ** 2));
@@ -587,6 +606,10 @@ export function drawCreate(G) {
     drawExtras();
     return;
   }
+  if (setupOpen()) {
+    drawSetup(G.book || [], start);
+    return;
+  }
   hurried ??= ui.now;
   if (!C.ab) {
     throwDice(rollFor(C.cls, C.race, r));
@@ -618,9 +641,17 @@ export function drawCreate(G) {
   const mine = RACES[C.race].classes,
     two = PAIRS.some(k => mine.includes(k));
   if (
-    key(X0, Y.cls + 14, 68, 13, C.pairs ? 'One class' : 'Two classes', two || C.pairs ? () => ((C.pairs = !C.pairs), SFX.tick()) : null, {
-      live: two,
-    }) &&
+    key(
+      X0,
+      Y.cls + 14,
+      68,
+      13,
+      C.pairs ? 'Single class' : 'Multi-class',
+      two || C.pairs ? () => ((C.pairs = !C.pairs), SFX.tick()) : null,
+      {
+        live: two,
+      },
+    ) &&
     !two
   )
     text(XC, Y.cls + 17, `${first(RACES[C.race].many)} can only have one class.`, BAD);
@@ -642,48 +673,11 @@ export function drawCreate(G) {
   // The panel in the middle has to be drawn after everything that it may have to describe.
   const score = drawScores();
   drawTints();
-  label(Y.foes, 'Enemies');
-  const foes = row(
-    STRENGTHS.map(q => ({
-      k: q.k,
-      n: q.n,
-      on: strength(opt.tough).k === q.k,
-      f: () => {
-        opt.tough = q.k;
-        keepOpt();
-        SFX.tick();
-      },
-    })),
-    XC,
-    Y.foes,
-  );
-  if (mayAdd(G.book || [])) key(X1 - 90, Y.foes, 90, 13, `Extra rules: ${chosenExtras().length || 'none'}`, openExtras);
-  label(Y.fall, 'If all fall');
-  row(
-    [
-      [false, 'Retry, or go home'],
-      [true, 'The game is over'],
-    ].map(([k, n]) => ({
-      k,
-      n,
-      on: !!opt.grim === k,
-      f: () => {
-        opt.grim = k;
-        keepOpt();
-        SFX.tick();
-      },
-    })),
-    XC,
-    Y.fall,
-  );
   const number = drawFigure();
   box(X0, Y.info, X1 - X0, INFO, { bg: '#141014' });
   const kind = race ? 'race' : cls ? 'cls' : C.about;
   if (number) text(TX, Y.info + 5, MEANS[number], '#ffe9a0');
-  else if (foes !== null) {
-    text(TX, Y.info + 5, `Enemies: ${strength(foes).n}`, OR);
-    text(TX, Y.info + 18, strength(foes).d);
-  } else if (score) aboutScore(score);
+  else if (score) aboutScore(score);
   else if (kind === 'race') aboutRace(race || C.race);
   else aboutClass(cls || C.cls);
   key(FX, 251, 36, 16, 'Back', () => G.toTitle?.());
@@ -693,10 +687,11 @@ export function drawCreate(G) {
 }
 
 /** Whether what is typed now goes into the name. */
-export const naming = () => !extrasOpen();
+export const naming = () => !extrasOpen() && !setupOpen();
 /** Keys for this screen. True if the key was used, so that M in a name does not turn off the sound. */
 export function createKey(e) {
   if (extrasOpen()) return extrasKey(e);
+  if (setupOpen()) return setupKey(e, start);
   const k = e.key;
   if (k === 'Enter') {
     // Whoever hurries through the story with this key must not begin with somebody they have never seen.

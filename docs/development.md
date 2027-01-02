@@ -156,6 +156,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `growth.js` | A new level, and the page with the talents and ability scores |
 | `opening.js` | The story before the game |
 | `create.js` | The new character |
+| `setup.js` | "Game setup", the page after the new character |
 | `campaign.js` | The screens between the others |
 | `found.js`, `hidden.js`, `sprung.js` | The screens for a find and for a lock, the scene in front of a hidden door, and the traps going off |
 | `vista.js` | Where the moon, the abbey and the roofs behind the title are, for both versions |
