@@ -33,7 +33,34 @@ function pathAt(y) {
   return { x: MID + Math.sin(k * 8.6) * (26 + 44 * k), r: 3.5 + 13 * k ** 1.1 };
 }
 
-function sky(p, awake) {
+/** The dark plains of the moon as they are seen from the north, as [x, y, half the width, half the height]. */
+const SEAS = [
+  [-4.6, -5.4, 3.9, 3.4],
+  [-8.3, 0.4, 3, 4.6],
+  [-4.6, 4.9, 3.2, 2.3],
+  [-7.8, 5.6, 1.4, 1.3],
+  [2.4, -5.2, 2.6, 2.2],
+  [5, -1.8, 3, 2.4],
+  [8, 1.2, 1.8, 2.5],
+  [5.4, 2.8, 1.5, 1.6],
+  [9.6, -4.4, 1.3, 1.6],
+  [-1.2, -10, 5, 0.8],
+];
+/** The full moon at a place, `d` from its middle: bright highlands, grey plains, and one young crater with its rays. */
+function moon(x, y, d) {
+  const u = x + (drift(x / 1.7 + 40, y / 1.7) - 0.5) * 2.2,
+    v = y + (drift(x / 1.7, y / 1.7 + 40) - 0.5) * 2.2,
+    sea = Math.max(...SEAS.map(([a, b, w, h]) => 1 - Math.hypot((u - a) / w, (v - b) / h))),
+    a = Math.hypot(x + 1.4, y - 9.2),
+    ray = Math.cos(Math.atan2(y - 9.2, x + 1.4) * 7) > 0.82 && a < 7.5;
+  let c = blend('#fff8e2', '#dcd8d4', drift(x / 2.2 + 9, y / 2.2 + 9) * 0.8);
+  if (sea > 0) c = blend(c, '#a3a8c0', Math.min(1, sea * 3.2) * 0.8);
+  if (ray) c = blend(c, '#fffdf0', 0.5 * (1 - a / 7.5));
+  if (a < 1) c = a < 0.5 ? '#c4c4cc' : '#fffdf0';
+  return blend(c, '#8f9ac4', Math.max(0, (d - 10.5) / 2.6) * 0.45);
+}
+/** The sky over the abbey, and with `late` over the town, where it is a little later and darker. */
+function sky(p, awake, late = 0) {
   const S = awake
     ? ['#0b1030', '#14204c', '#24386c', '#48568c', '#8c7ca0', '#d0a09c']
     : ['#060818', '#0a1028', '#101a3a', '#1a2850', '#2a3a66', '#40507c'];
@@ -41,16 +68,30 @@ function sky(p, awake) {
     for (let x = 0; x < W; x += 0.5) {
       const v = Math.max(0, Math.min(4.99, Math.round(((y + DOWN) / 155 + dither(x, y) * 0.07) * 30) / 6)),
         i = Math.floor(v);
-      p(x, y, 0.5, 0.5, blend(S[i], S[i + 1], v - i));
+      p(x, y, 0.5, 0.5, blend(blend(S[i], S[i + 1], v - i), '#080b22', late));
     }
   for (let i = 0; i < 130; i++)
     p(noise(i, 1) * W, noise(i, 2) * 105 - DOWN, i % 9 ? 0.5 : 1, i % 9 ? 0.5 : 1, i % 4 ? '#8c9cd0' : '#fff4dc');
-  // the moon, behind thin cloud
+  // the moon and the light around it
   for (let y = -44; y < 44; y += 0.5)
     for (let x = -44; x < 44; x += 0.5) {
-      const d = Math.hypot(x, y);
-      if (d < 13) p(394 + x, 24 + y, 0.5, 0.5, blend('#fffae4', '#c4c8dc', drift(x / 5 + 9, y / 5 + 9) * 0.8 + d / 60));
-      else if (d < 44 && dither(x, y) + 0.5 < (1 - d / 44) ** 1.6 * 1.5) p(394 + x, 24 + y, 0.5, 0.5, awake ? '#40508a' : '#1e2c5c');
+      const d = Math.hypot(x + 0.25, y + 0.25);
+      if (d < 13.1) p(394 + x, 24 + y, 0.5, 0.5, moon(x + 0.25, y + 0.25, d));
+      else if (d < 44) {
+        // in steps with a soft edge, and as a veil, so that the sky and its stars are seen through it
+        const a = Math.round(Math.max(0, ((1 - d / 44) ** 1.7 + dither(x, y) * 0.05) * 20)) / 20;
+        if (a > 0)
+          p(
+            394 + x,
+            24 + y,
+            0.5,
+            0.5,
+            (awake ? '#7c90d4' : '#3c5090') +
+              Math.round(a * 200)
+                .toString(16)
+                .padStart(2, '0'),
+          );
+      }
     }
   // hills, and a wood in front of them
   for (let x = 0; x < W; x += 0.5) {
@@ -574,7 +615,7 @@ export function drawSilent(t, ms) {
 }
 
 /** The evening behind the town, with the moon over the chapel. */
-export const nightfall = p => sky((x, y, w, h, c) => p(x, y + 16, w, h, c), true);
+export const nightfall = p => sky((x, y, w, h, c) => p(x, y + 16, w, h, c), true, 0.3);
 /** The same abbey from far away: painted whole, and then made `k` times as large, with its door at (x, y). */
 export function afar(p, x, y, k) {
   const w = W * 2,

@@ -27,6 +27,7 @@ import {
 import { SFX } from './sound.js';
 import { drawFar } from './town.js';
 import { drawAwake, drawSilent } from './abbey.js';
+import { drawGateway } from './arrival.js';
 import { figure, folk, stand } from './talk.js';
 import { leaderOf } from './classes.js';
 
@@ -139,9 +140,12 @@ export function drawArrival(G) {
   const S = G.S,
     m = leaderOf(S.party),
     F = figure(m);
-  close(172, 207, 168, () => {
-    rect(183, 205, 14, 3, '#0f0b18', 0.4);
-    stand(F, 190, 207 - (Math.floor(ui.now / 620) % 2));
+  drawGateway(ui.now, () => {
+    g.save();
+    g.scale(2, 2);
+    rect(89, 88, 14, 3, '#0f0b18', 0.4);
+    stand(F, 96, 90 - (Math.floor(ui.now / 620) % 2));
+    g.restore();
   });
   foot();
   const L = wrap(say(ARRIVAL, S), 350),

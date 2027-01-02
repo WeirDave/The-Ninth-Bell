@@ -208,7 +208,7 @@ function paintAbbey(p0) {
     pine(p0, x, hill(x) + 5, h);
 }
 /** A pine with snow on every branch. */
-function pine(p, x, y, h) {
+export function pine(p, x, y, h) {
   p(x - 0.5, y - 2, 1.5, 3, '#1c1628');
   for (let j = 0; j < h; j += 0.5) {
     const row = j % 4,
@@ -224,7 +224,7 @@ function pine(p, x, y, h) {
   }
 }
 /** A tree without leaves. */
-function tree(p, x, y, s, col) {
+export function tree(p, x, y, s, col) {
   const go = (a, b, ang, len, n) => {
     for (let i = 0; i < len; i += 0.5) {
       const w = Math.max(0.5, n * 0.5 - (0.25 * i) / len);
@@ -438,9 +438,12 @@ function well(p, x, y) {
   cap(p, x - 15, y - 10, 5);
   cap(p, x + 9, y - 10, 5);
   p(x - 11, y - 25, 22, 2, '#6a4636');
-  p(x - 1, y - 23, 1, 10, '#b89a70');
-  p(x - 3, y - 14, 6, 5, '#8a5c40');
-  p(x - 3, y - 14, 6, 1, '#b8c0d0');
+  p(x - 11, y - 25, 22, 0.5, '#94664c');
+  // the handle, and the rope around the beam
+  p(x + 13, y - 24.5, 2.5, 1, '#8088a0');
+  p(x + 15, y - 24.5, 1, 4.5, '#8088a0');
+  p(x + 15, y - 20.5, 2, 1, '#6a4636');
+  for (let i = 0; i < 6; i++) p(x - 3 + i, y - 25.5, 0.5, 3, i % 2 ? '#b89a70' : '#d8bc90');
   for (let j = 0; j < 13; j += 0.5)
     for (let i = -15; i < 15; i += 0.5) {
       const top = j < 5,
@@ -459,6 +462,22 @@ function well(p, x, y) {
           : blend('#7a6878', i < -8 ? '#e09a78' : '#1c1430', i < -8 ? 0.3 : Math.max(0, i / 28) + (j % 4 === 1 ? 0.3 : 0) + k * 0.12),
       );
     }
+  // The bucket hangs in the hole: its lower part is in the dark, behind the near side of the wall.
+  p(x - 0.5, y - 23, 1, 7, '#c8a878');
+  for (let i = -3; i <= 3; i += 0.5) p(x + i, y - 13 - Math.sqrt(9.5 - i * i), 0.5, 0.5, '#9aa2b8');
+  for (let j = 0; j < 6.5; j += 0.5)
+    for (let i = -3.5 + j * 0.1; i < 3.5 - j * 0.1; i += 0.5)
+      p(
+        x + i,
+        y - 13 + j,
+        0.5,
+        0.5,
+        blend(
+          j < 0.5 ? '#c08c60' : j === 1.5 || j === 4.5 ? '#98a0b4' : i < -1.5 ? '#a06c48' : i > 1.5 ? '#5c3a2c' : '#84583e',
+          '#140e22',
+          Math.max(0, (j - 2.5) / 4),
+        ),
+      );
 }
 function board(p, x, y) {
   p(x, y - 24, 2, 24, '#4a2e2c');
@@ -537,11 +556,30 @@ const scene = () =>
     paintRow(p);
     paintStreet(p);
     churchyard(p);
-    well(p, 383, 206);
     // The lamps stand further back in the street than the notice board, and one of them is right behind it.
     for (const [x, y] of LAMPS) lampPost(p, x, y);
-    board(p, 230, 200);
   });
+/** What stands in the street by itself, with its foot at (x, y). Whoever walks behind it is hidden by it, so it is drawn together with the people. */
+const STANDING = [
+  {
+    y: 200,
+    draw: () =>
+      g.drawImage(
+        once('board', 32, 36, p => board(p, 4, 32)),
+        226,
+        168,
+      ),
+  },
+  {
+    y: 206,
+    draw: () =>
+      g.drawImage(
+        once('well', 40, 48, p => well(p, 18, 43)),
+        365,
+        163,
+      ),
+  },
+];
 const houseOf = k =>
   once('house' + k, HOUSES[k].w, HOUSES[k].h, (p, q) => {
     HOUSES[k].paint(p, q);
@@ -599,11 +637,11 @@ function soundRing(x, y, r, a, odd = 0) {
 /** Everything in the view that moves behind the houses. */
 function backLife(t) {
   for (let i = 0; i < 9; i++) if (Math.sin(t / 700 + i * 2.1) > 0.5) rect(noise(i * 5, 1) * W, noise(i * 5, 2) * 55, 1, 1, '#ffffff');
-  // long thin clouds
+  // long thin clouds, all of them lower than the moon
   for (let i = 0; i < 6; i++) {
     const w = 60 + i * 17,
       x = ((t / (150 + i * 40) + i * 131) % (W + w * 2)) - w,
-      y = 26 + i * 13;
+      y = 57 + i * 7;
     for (let j = 0; j < 3; j++) rect(x + j * 9, y + j * 2, w - j * 16, 2, i > 3 ? '#7c88bc' : '#3c4a80', 0.22);
   }
   const ring = Math.max(0, pulse(t / 1500)),
@@ -631,7 +669,7 @@ function backLife(t) {
   }
 }
 /** Smoke from a chimney, whose hole has its middle at `x` and its edge at `y`. There is snow on both sides of the hole, so a puff goes straight up at first, and the wind only takes it when it is out. */
-function smoke(x, y, t, n = 7) {
+export function smoke(x, y, t, n = 7) {
   for (let i = 0; i < n; i++) {
     const k = (t / 3600 + i / n) % 1,
       s = 2 + Math.round(k * 5);
@@ -818,6 +856,7 @@ function drawView(t = ui.now, S = null) {
   signText();
   for (const k in HOUSES) drawHouse(k);
   frontLife(t, S);
+  for (const o of STANDING) o.draw();
 }
 
 /** The town, or the place in it that is open. */
@@ -874,17 +913,21 @@ export function drawTown(G) {
     },
     { place: 'board' },
   );
-  if (hot === 'board') {
-    rect(227, 172, 28, 1, '#ffffff');
-    rect(227, 190, 28, 1, '#ffffff');
-    rect(227, 172, 1, 19, '#ffffff');
-    rect(254, 172, 1, 19, '#ffffff');
-  }
   const ready = wish(S),
     hero = leaderOf(S.party),
     // Whoever is new here sees for a moment which of all these people they are.
     fresh = isNew(S) && arrivedAt(S) < 8000,
-    L = walkers(t, S, fresh || isNew(S));
+    L = [...walkers(t, S, fresh || isNew(S)), ...STANDING];
+  if (hot === 'board')
+    L.push({
+      y: 200.5,
+      draw() {
+        rect(227, 172, 28, 1, '#ffffff');
+        rect(227, 190, 28, 1, '#ffffff');
+        rect(227, 172, 1, 19, '#ffffff');
+        rect(254, 172, 1, 19, '#ffffff');
+      },
+    });
   for (const k in PERSONS) {
     const o = PERSONS[k];
     L.push({ y: o.y, draw: () => person(G, k, o, hot === k, next.place === k) });

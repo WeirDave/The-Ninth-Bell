@@ -255,7 +255,7 @@ export function priceOf(id) {
   );
 }
 
-/** Three finds for sale from the same table as in the abbey. Somebody in the party can use at least two of them. Bastien has the weapons and the armour among them, and Pell the rest: see `findsAt`. */
+/** Three finds for sale from the same table as in the abbey. Somebody in the party can use at least two of them. All of them are at the forge, except for the lantern: see `findsAt`. */
 function stockFor(S, r) {
   const L = [];
   while (L.length < 3) {
@@ -272,8 +272,8 @@ export const newArm = k => ({ k, plus: newPlus(k), shot: 0 });
 export const nameOf = it => (isArm(it) ? WEAPONS[it.k].n + (it.plus ? ` +${it.plus}` : '') : GEAR[it].n);
 export const placeFor = it => (isArm(it) ? 'weapon' : placeOf(it));
 export const costOf = it => (isArm(it) ? WEAPONS[it.k].cost || PLAIN : priceOf(it));
-/** Whether Bastien sells it: weapons, and everything that is worn as armour, from the helm to the boots. Rings, what hangs round the neck and the lantern are nothing for a smith. */
-const smiths = it => isArm(it) || (it !== 'lantern' && !['ring', 'neck'].includes(placeOf(it)));
+/** Whether Bastien sells it: weapons, and everything that is worn, rings and necklaces among it. Only the lantern is Pell's, who has what a camp needs. */
+const smiths = it => it !== 'lantern';
 /** The finds that are for sale now, at the forge or in Pell's shop. */
 export const findsAt = (S, forge) => (S.stock || []).filter(k => smiths(k) === forge);
 /** What has to be paid for it now. Bastien asks everybody the same, and Pell looks at who is buying. */
