@@ -226,7 +226,7 @@ for (const cls in LOOKS)
         const all = new Set();
         for (const sex of ['f', 'm']) {
           const S = person({ cls, look: i, race, sex });
-          assert.ok(S.width > 10 && S.height > 20 && S.face.every(Number.isFinite), `${l.name} ${race} ${sex}`);
+          sound(S, `${l.name} ${race} ${sex}`);
           all.add(seen(S));
           const m = { id: `q${sex}`, cls, look: i, race, sex, plus: { w: 0, a: 0 }, finds: [] };
           dress(m);

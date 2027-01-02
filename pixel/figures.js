@@ -407,9 +407,11 @@ export function hairTop(f, x, y, R, { parting = 0, tuft = 0, up = 0 } = {}) {
   if (parting) f.dots(x + 1, y - 9, ['d', 'd', 'd'], { d: R[1] });
   if (tuft) f.ell(x - 1, y - 11 - up, tuft, tuft * 0.9, R);
 }
-export function helm(f, x, y, C, { crest = null, band = true } = {}) {
-  f.ell(x - 0.3, y - 1.4, 8.7, 9.4, C.steel, { clip: (X, Y) => Y < y - 2 || X < x - 4.4 || (X > x + 5.6 && Y > y) || Y > y + 6 });
-  f.dots(x - 5, y + 2, ['mm........mm', 'mmS......Smm', 'MmmS....Smm.', '.Mmm....mm..'], { m: C.steel[4], M: C.steel[2], S: C.skin[2] });
+export function helm(f, x, y, C, { crest = null, band = true, fem = false } = {}) {
+  f.ell(x - 0.3, y - 1.4, 8.7, 9.4, C.steel, { clip: (X, Y) => Y < y - 2 || X < x - 4.4 || (X > x + 5.6 && Y > y) || (!fem && Y > y + 6) });
+  // The chin of a woman is free, because mail below her mouth looks like a beard.
+  if (!fem)
+    f.dots(x - 5, y + 2, ['mm........mm', 'mmS......Smm', 'MmmS....Smm.', '.Mmm....mm..'], { m: C.steel[4], M: C.steel[2], S: C.skin[2] });
   if (band) {
     f.poly(
       [
@@ -549,7 +551,7 @@ const BODY = {
     },
     head(f, x, y, C, o) {
       face(f, x, y, C, o);
-      if (!o.bare) helm(f, x, y, C, { crest: C.red });
+      if (!o.bare) helm(f, x, y, C, { crest: C.red, fem: o.fem });
     },
     front(f, A, C) {
       roundShield(f, A.x(-12.6), A.sh + 13, C, C.red);
@@ -631,7 +633,7 @@ const BODY = {
     },
     head(f, x, y, C, o) {
       face(f, x, y, C, o);
-      if (!o.bare) helm(f, x, y, C, { crest: C.second });
+      if (!o.bare) helm(f, x, y, C, { crest: C.second, fem: o.fem });
     },
   },
   shield: {
@@ -790,8 +792,8 @@ const BODY = {
     monk(f, x, y, C, o) {
       face(f, x, y, C, o);
       if (o.bare) return;
-      f.ell(x - 0.5, y - 2.6, 8.2, 6.6, C.hair, { clip: (X, Y) => Y < y - 3 + (X < x - 4.6 ? 6 : 0) + (X > x + 6 ? 3 : 0) });
-      f.ell(x - 0.3, y - 7.4, 6.6, 3.7, C.skin, { b: 0.2 });
+      f.ell(x - 0.5, y - 2.6, 8.2, 6.6, C.hair, { b: -0.12, clip: (X, Y) => Y < y - 3 + (X < x - 4.6 ? 6 : 0) + (X > x + 6 ? 3 : 0) });
+      f.ell(x - 0.3, y - 7.2, 6.2, 3.3, C.skin, { b: 0.34, line: false });
     },
     head(f, x, y, C, o) {
       if (!o.fem) return this.monk(f, x, y, C, o);
@@ -1301,7 +1303,7 @@ export function build(
     B.head(f, hx, hy, C, { ...H, ...q });
     if (H.beard && spr !== 'corvin') beard(f, hx, hy, C.hair, { long: 10, wide: 6.6 });
   };
-  f.cap(hx, A.sh - 4, hx, A.sh, 3.4, 3.8, spr === 'brannoc' || spr === 'vigil' ? C.steel : C.skin, { b: -0.3 });
+  f.cap(hx, A.sh - 4, hx, A.sh, 3.4, 3.8, !fem && (spr === 'brannoc' || spr === 'vigil') ? C.steel : C.skin, { b: -0.3 });
   if (W.head) headwear(f, hx, hy, C, W, { spr, beard: H.beard, head: own });
   else own();
   if (ear) ears(f, hx, hy, C, ear);

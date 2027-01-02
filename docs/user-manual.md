@@ -284,6 +284,7 @@ A new game starts with the story in four pictures. "Skip" passes over them. Then
 |---|---|
 | **Name** | Type a name, or click "Another name" |
 | **Race** | One of six. See [Races](#races) |
+| **Sex** | Male or female. It changes the figure, the portrait and the suggested name, and nothing else. |
 | **Class** | One of six, or a pair with "Multi-class". See [Classes](#classes). Your race decides which ones are open. Humans can't take a pair. |
 | **Abilities** | "Roll again" as often as you like. Click two scores to swap them, if your class allows it. |
 | **Hair and cloth** | Six colours for the hair, and seven for the clothes. They stay when you change the class or the look. |
