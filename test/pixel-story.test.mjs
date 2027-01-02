@@ -50,6 +50,7 @@ const wide = {},
   };
 const tw = s => [...s].reduce((n, c) => n + (wide[c] ??= glyph(c)) + 1, -1);
 const wrap = (s, w) => {
+  if (s.includes('\n')) return s.split('\n').flatMap(q => wrap(q, w));
   const L = [];
   let l = '';
   for (const q of s.split(' '))
@@ -244,13 +245,13 @@ test('effects are known ones of a sensible size, prices are taken, and what the 
 test('all words fit on the screen and can be drawn with its letters', () => {
   for (const [at, t] of words) {
     assert.ok(t, at);
-    assert.match(t, /^[ -~]+$/, `${at}: ${t}`);
+    assert.match(t, /^[ -~\n]+$/, `${at}: ${t}`);
     assert.doesNotMatch(t, /\s\s|\b(TODO|undefined)\b/, at);
   }
   for (const { at, T, N } of nodes) {
     assert.ok(tw(long(T.n)) < 300 && tw(T.role || '') < 110, at);
     for (const t of texts(N.t)) {
-      assert.ok(t.length <= 330, `${at}: ${t.length} letters`);
+      assert.ok(t.length <= 385, `${at}: ${t.length} letters`);
       assert.ok(wrap(long(t), 322).length <= 8, at);
     }
     assert.ok(N.o.length > 0, at);

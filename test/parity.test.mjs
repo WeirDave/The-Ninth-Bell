@@ -132,7 +132,7 @@ test('the reeve does not send a party of two to look for company, and still tell
       L.push(g.ui.at.t);
       return L.join('\n');
     },
-    ALONE = /can't remember a word of it|hire help|go down alone/;
+    ALONE = /the money and run!\nDarn it|hire help|go down alone/;
   const g = setup();
   assert.match(heard(g), ALONE);
   const h = setup();

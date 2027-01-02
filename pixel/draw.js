@@ -161,6 +161,8 @@ export function signature(x, y, s, c) {
   g.fillText(s, x, y);
 }
 export const wrap = (s, w) => {
+  // A text can say itself where a line ends.
+  if (s.includes('\n')) return s.split('\n').flatMap(q => wrap(q, w));
   const L = [];
   let l = '';
   for (const q of s.split(' ')) {
