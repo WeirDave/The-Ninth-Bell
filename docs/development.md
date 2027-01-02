@@ -95,7 +95,7 @@ The canvas is 960 by 540 dots. Everything is placed in steps of 480 by 270, so h
 | `classes.js` | Which two classes can go together |
 | `market.js` | What can be done in Vessen |
 | `treasure.js` | The table that finds are rolled on, and every magic weapon and armour on it |
-| `chance.js` | The random numbers that a new game and a new character begin with |
+| `chance.js` | The random number that a new game and a new character begin with |
 | `dungeon.js` | Makes the levels and rooms |
 | `endrooms.js` | The named rooms at the end of levels 1, 3 and 5 |
 | `cistern.js` | The flooded chamber: its basin, its chest, and what the wheel does |

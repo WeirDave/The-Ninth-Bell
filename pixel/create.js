@@ -25,7 +25,7 @@ import {
   menuButton,
   cursorAt,
 } from './draw.js';
-import { KIT, nameOf, about as words } from './rules.js';
+import { KIT, nameOf, about as words, rng } from './rules.js';
 import { PAIRS } from './classes.js';
 import { armsOf } from './weapons.js';
 import { ICON } from './icons.js';
@@ -34,7 +34,7 @@ import { drawSetup, openSetup, setupKey, setupOpen } from './setup.js';
 import { blink, motion } from './motion.js';
 import { nameable } from './letters.js';
 import { cap } from './keys.js';
-import { chance } from './chance.js';
+import { newSeed } from './chance.js';
 import { SFX } from './sound.js';
 import { TREE, TALENTS, named } from './talents.js';
 import { opt } from './screens.js';
@@ -60,7 +60,7 @@ import {
   anybody,
 } from './party.js';
 
-const r = chance,
+const r = rng(newSeed()),
   BAD = '#ff9a7a',
   FAINT = '#948aa2';
 /** The colours of the 3D version: bronze on nearly black. */
