@@ -1,7 +1,7 @@
 // The potions that Pell sells besides the one that heals: what they do in a fight, how they are bought, and that they are kept and travel.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ABIL, diceOf } from '../pixel/rules.js';
+import { ABIL, diceOf, handing } from '../pixel/rules.js';
 import { BREWS, brewsIn } from '../pixel/brews.js';
 import { POTIONS } from '../src/items.js';
 import * as Saga from '../pixel/saga.js';
@@ -225,6 +225,44 @@ test('everybody carries their own: nobody can use what somebody else has, and it
   Saga.won(S, F);
   assert.deepEqual([A.goods, B.goods], [{ potion: 1 }, { potion: 1, speed: 1, camp: 1 }]);
   assert.deepEqual([S.potions, S.brews, S.camps], [2, { speed: 1 }, 1]);
+});
+test('a bottle is handed to a neighbour, who keeps it: without an action, once in a turn, and not to the fallen', () => {
+  const { S, F, u, v } = fight({ potion: 2, flameoil: 2 }),
+    w = F.heroes[2],
+    oil = handing('flameoil'),
+    had = u.goods.flameoil;
+  assert.equal(F.forecast(u, oil, u.x, u.y).ok, false, 'not to oneself');
+  assert.equal(F.forecast(u, oil, w.x, w.y).why, 'Not beside you');
+  F.hurt(v, 999);
+  assert.ok(!F.forecast(u, oil, v.x, v.y).ok);
+  assert.ok(F.use(u, 'potion', v.x, v.y));
+  assert.ok(!v.down && u.acted);
+  v.held = 1;
+  assert.equal(F.forecast(u, oil, v.x, v.y).why, 'Paralysed');
+  v.held = 0;
+  // After the action as well, and whoever is not hurt can have a healing potion.
+  v.hp = v.max;
+  assert.ok(F.use(u, oil, v.x, v.y));
+  assert.deepEqual([has(u, 'flameoil'), has(v, 'flameoil')], [had - 1, 1]);
+  assert.equal(F.blocked(u, oil), 'Once in a turn');
+  assert.equal(F.blocked(u, handing('potion')), 'Once in a turn');
+  assert.ok(F.blocked(v, handing('potion')), 'None left');
+  // The next round it goes on, also in a fight that was kept.
+  const G = Fight.from(JSON.parse(JSON.stringify(F)));
+  G.fresh(G.heroes[0]);
+  assert.ok(G.use(G.heroes[0], handing('potion'), v.x, v.y));
+  assert.ok(!G.heroes[0].acted);
+  assert.equal(has(G.heroes[1], 'potion'), 1);
+  // It is still theirs when the fight is over.
+  F.heroes.forEach(h => (h.hp = Math.max(1, h.hp)));
+  Saga.won(S, F);
+  assert.equal(
+    has(
+      S.party.find(m => m.id === v.kind),
+      'flameoil',
+    ),
+    1,
+  );
 });
 test('goods are given one by one or all at once, sold for half, and taken back; whoever leaves leaves them behind', () => {
   const S = town(),

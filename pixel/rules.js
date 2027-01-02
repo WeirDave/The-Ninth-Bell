@@ -17,6 +17,8 @@ export const GW = 11,
 /** What a healing potion costs in both kinds of game, and what it heals: how many dice, their sides, and what is added. */
 export const POTION = 25,
   POTION_HEALS = [2, 4, 6];
+/** The name of the action that hands a bottle of this kind to somebody, who keeps it. */
+export const handing = k => 'give_' + k;
 /** `free` marks what takes no action, so that it can also be done after one. */
 export const ABIL = {
   // Brannoc
@@ -127,6 +129,24 @@ export const ABIL = {
       '. It gets the fallen up.',
   },
   ...BREWS,
+  ...Object.fromEntries(
+    BOTTLES.map(k => {
+      const n = k === 'potion' ? 'Healing Potion' : BREWS[k].n;
+      return [
+        handing(k),
+        {
+          n: `Hand over ${/^[AEIOU]/.test(n) ? 'an' : 'a'} ${n}`,
+          brief: 'Hand over',
+          t: 'other',
+          range: 1.5,
+          free: 1,
+          give: k,
+          what: (k !== 'potion' && BREWS[k].brief) || n,
+          d: 'Takes no action, once in a turn. Somebody beside you gets it and keeps it.',
+        },
+      ];
+    }),
+  ),
   ready: { n: 'Ready', t: 'self', d: 'Wait, and attack the first enemy that moves into reach.' },
   defend: { n: 'Defend', t: 'self', d: 'Raise your guard: enemies hit you 20% less often until your next turn. Also after moving.' },
   kick: { n: 'Kick the Barrel', t: 'kick', d: 'Roll a barrel away in a straight line. It bursts against whatever is in its way.' },
@@ -863,6 +883,7 @@ export class Fight {
     u.acted = false;
     u.passed = false;
     u.only = '';
+    if (u.handed) u.handed = 0;
     if (u.numb) u.numb = 0;
   }
   // ---- dice ----
@@ -1401,15 +1422,17 @@ export class Fight {
                   ? `No ${weaponIn(u, ab).ammo} left`
                   : ab === 'potion' && !has(u, ab)
                     ? 'Carries no potions'
-                    : A?.brew && !has(u, ab)
+                    : (A?.brew && !has(u, ab)) || (A?.give && !has(u, A.give))
                       ? 'None left'
-                      : u.cd?.[ab]
-                        ? `Ready in ${u.cd[ab]} round${u.cd[ab] > 1 ? 's' : ''}`
-                        : ab === 'hide' && !this.knows(u, 'dusk') && !this.shelter(u.x, u.y)
-                          ? 'Must be beside cover'
-                          : A
-                            ? ''
-                            : 'Unknown';
+                      : A?.give && u.handed
+                        ? 'Once in a turn'
+                        : u.cd?.[ab]
+                          ? `Ready in ${u.cd[ab]} round${u.cd[ab] > 1 ? 's' : ''}`
+                          : ab === 'hide' && !this.knows(u, 'dusk') && !this.shelter(u.x, u.y)
+                            ? 'Must be beside cover'
+                            : A
+                              ? ''
+                              : 'Unknown';
   }
   /** What using `ab` on a square would do. `from` asks the same question from another square. */
   forecast(u, ab, x, y, from) {
@@ -1532,7 +1555,7 @@ export class Fight {
       F.hits.push({ ...swing(t, k), p: o.p, k });
       return F;
     }
-    if (far(me, c) > rangeOf(u, ab) + 0.3) return no('Out of range');
+    if (far(me, c) > rangeOf(u, ab) + 0.3) return no(A.give ? 'Not beside you' : 'Out of range');
     if (!this.sees(me, c)) return no('Cannot see it');
     if (A.t === 'spot') {
       if (this.props[[x, y]] || t) return no('Pick a free square');
@@ -1610,9 +1633,10 @@ export class Fight {
     if (A.t === 'ally' || A.t === 'other') {
       if (!t || t.side !== u.side) return no('Pick an ally');
       if (A.t === 'other' && (t === u || t.down)) return no('Pick someone else');
-      if (ab !== 'haste' && t.hp >= t.max) return no('Not hurt');
+      if (A.give && t.held) return no('Paralysed');
+      if (ab !== 'haste' && !A.give && t.hp >= t.max) return no('Not hurt');
       F.ok = true;
-      F.heal = ab !== 'haste';
+      F.heal = ab !== 'haste' && !A.give;
       F.hits.push({ id: t.id, good: 1 });
       return F;
     }
@@ -2406,6 +2430,13 @@ export class Fight {
     if (!A.free) u.acted = true;
     const own = !!armed(ab);
     if (A.brew || ab === 'potion') put(u, ab, -1);
+    if (A.give) {
+      put(u, A.give, -1);
+      put(t, A.give, 1);
+      u.handed = 1;
+      this.emit('aura', { t: t.id, c: 'd8b070', hear: 'glass' });
+      say(t, `+1 ${A.what}`);
+    }
     if (!own && !byMind(ab) && !QUIET.includes(ab) && !Feats.FEATS[ab]) u.hidden = 0;
     if (own || ['dagger', 'pin', 'smite', 'spark', 'rime', 'dazzle', 'orb'].includes(ab)) {
       this.strike(u, t, ab);
