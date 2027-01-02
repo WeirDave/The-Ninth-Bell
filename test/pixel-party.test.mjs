@@ -256,6 +256,7 @@ test('nobody of two classes wears what a single class or another pair wears', ()
   }
 });
 
+// Seven are in the second edition's table of multi-class combinations. Ranger/Mage is from the first edition's Unearthed Arcana.
 test('the pairs are those of the classic rules: no paladins, and never two warriors', () => {
   const warriors = ['fighter', 'paladin', 'ranger'];
   for (const c of PAIRS) {

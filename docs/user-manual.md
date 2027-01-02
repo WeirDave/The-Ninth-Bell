@@ -1388,7 +1388,7 @@ I'd leave this for your second game. It's fun, but it's twice as much to think a
 
 Every pair has clothes of its own that no single class wears, so you can tell a Thief/Mage from a thief or a mage at a glance.
 
-**These eight are the pairs that the classic rules allow.** Only humans can be paladins, and humans have one class, so there's no pair with a paladin. A fighter and a ranger are both warriors, and two of a kind don't go together.
+**Why these eight?** They come from the classic rules. Seven are in the second edition, and the Ranger/Mage is from the first edition's Unearthed Arcana. Only humans can be paladins, and humans can't be multi-class, so there's no pair with a paladin. No people in those rules can be a Fighter/Ranger or a Ranger/Thief.
 
 | Classes | Role | Races | In short |
 | --- | --- | --- | --- |
