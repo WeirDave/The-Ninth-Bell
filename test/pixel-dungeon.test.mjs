@@ -506,3 +506,31 @@ test('storerooms, workshops and the rest of the smiths have what their name says
     }
   assert.equal(met.size, 4);
 });
+
+test('the first door on level 1 never leads to the room where no spell works, and that room is still there in other places', () => {
+  let quiet = 0;
+  for (let g = 0; g < 200; g++) {
+    const L = makeLevel(base + 7919 + g * 13, 1, opt),
+      Q = [[L.start.x, L.start.y].map(Math.floor)],
+      seen = new Set([Q[0].join()]);
+    let first = null;
+    for (const [x, y] of Q) {
+      const R = L.rooms.find(r => r.doors.some(d => d.x === x && d.y === y));
+      if (R?.pack.length) {
+        first = R;
+        break;
+      }
+      if (R) continue;
+      for (const [a, b] of N4) {
+        const k = [x + a, y + b];
+        if (cellAt(L, ...k) === '#' || seen.has(k.join())) continue;
+        seen.add(k.join());
+        Q.push(k);
+      }
+    }
+    assert.ok(first, `seed ${base + 7919 + g * 13}`);
+    assert.notEqual(first.name, 'The Quiet Room', `seed ${base + 7919 + g * 13}`);
+    quiet += L.rooms.some(r => r.name === 'The Quiet Room');
+  }
+  assert.ok(quiet > 50, `${quiet} of 200`);
+});

@@ -630,7 +630,7 @@ export function advice(S) {
   const goal = GOALS({ ...S, depth: 0 }),
     at = goalPlace(goal);
   if (Object.values(PEOPLE).includes(at)) return { place: at, t: goal };
-  if (alone(S)) return { place: 'inn', t: 'Hire some help at the inn, then go to the abbey gate.' };
+  if (alone(S)) return { place: 'inn', t: 'Go to the inn, and hire some help.' };
   if (wearyOf(S).length || shortOf(S).length)
     return { place: 'inn', t: 'Spells, prayers or arrows are used up. Sleep at the inn to get them back.' };
 
@@ -638,13 +638,24 @@ export function advice(S) {
     return { place: 'inn', t: `There is room for ${FOUR[room - 1]} more. Hire at the inn, or go to the abbey gate.` };
   }
   if (calls(S)) return { place: 'shop', t: 'Pell needs help: a skeleton is in his shop. It is a good fight to learn on.' };
-  const p = S.party.find(mayLearn);
-  if (p) return { place: 'talents', t: `${p.name} can learn a talent. Choose "Talents" below, then go to the abbey gate.` };
+  const L = S.party.filter(mayLearn),
+    every = L.length > 1 && L.length === S.party.length;
+  if (L.length)
+    return {
+      place: 'talents',
+      t: `${
+        every
+          ? 'Everybody'
+          : L.map(m => m.name)
+              .join(', ')
+              .replace(/, ([^,]+)$/, ' and $1')
+      } can learn a talent. Choose "Talents" below.`,
+    };
   const r = S.party.find(canRaise);
-  if (r) return { place: 'talents', t: `${r.name} can raise an ability score. Choose "Talents" below, then go to the abbey gate.` };
+  if (r) return { place: 'talents', t: `${r.name} can raise an ability score. Choose "Talents" below.` };
   // Without the gold for it the chapel can do nothing more, and the advice would never change.
   if (hurt(0.8) && S.gold >= healAllCost(S))
-    return { place: 'chapel', t: 'Not everybody is well. Brother Anselm at the chapel can heal the rest of the wounds.' };
+    return { place: 'chapel', t: 'Not everybody is well. Brother Anselm at the chapel heals wounds.' };
   // There is nearly always gold for one more improvement, so the forge is only named until the party has been there on this visit.
   const smith = S.smith !== S.made;
   if (
@@ -658,8 +669,6 @@ export function advice(S) {
     return { place: 'forge', t: 'There is gold to spend. Bastien can work bell bronze into a weapon, or go to the abbey gate.' };
   if (S.gold >= SPARE && S.flags?.corvane && GIFTS.some(k => !S.flags[k]))
     return { place: 'odile', t: 'There is more gold than the party needs. Odile Marrick knows what the town is short of.' };
-  if (!S.deepest && S.party.some(mayTrade))
-    return { place: 'gate', t: 'Everybody is ready. Go to the abbey gate, or see Bastien first about another weapon.' };
   return { place: 'gate', t: 'Everybody is ready. Go to the abbey gate.' };
 }
 

@@ -32,7 +32,15 @@ export const LESSON = {
     nodes: {
       a: {
         t: `"Both of them are destroyed!" says Pell. "Thank you. My shop is safe again." He gives the party one of his healing potions. "The fights in the abbey work in the same way, but there are more enemies, and nobody stands by to help. Read at the upper right what has to be done in each room."`,
-        o: [{ n: 'Thank you, Pell.', to: null, fx: { potion: 1 } }],
+        o: [
+          {
+            n: 'Thank you, Pell.',
+            ok: {
+              say: `"Come back when you need more of them," says Pell. "Now let me sweep up these bones."`,
+              fx: { potion: 1 },
+            },
+          },
+        ],
       },
     },
   },
@@ -190,7 +198,7 @@ export function lessonFor(F, u, { done = {}, near: foe = null, keys = false, key
         ? `Press ${key}, choose the enemy with the arrows, and press Enter. The number is the chance to hit it.`
         : touch
           ? 'Tap the skeleton to see the chance to hit. Tap it again to attack.'
-          : 'Click the skeleton to attack it. The number over it is the chance to hit.',
+          : 'Click the skeleton to walk up to it and attack. The number over it is the chance to hit.',
       at: foe,
     };
   if (!done.both && done.hit)

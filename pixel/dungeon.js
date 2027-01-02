@@ -1658,6 +1658,13 @@ export function makeLevel(
   const N = Object.fromEntries(Object.entries(POOL[area]).map(([k, L]) => [k, named(L.map(q => q[0]))])),
     second = boss ? { crypt: 7, vault: 2, quiet: 1 } : {};
   const taken = { ...second };
+  // The first fight of a new game is no place to find out that there are rooms where no spell works. That room changes places with another.
+  if (depth === 1) {
+    const near = nearest(cells, rooms, dug.marks.find(m => m.k === 'up').next),
+      no = near?.kind === 'crypt' ? rooms.filter(R => R.kind === 'crypt' && !R.home).indexOf(near) : -1;
+    const L = N.crypt;
+    if (themeOf(L[no])?.silent) [L[no], L[no ? 0 : 1]] = [L[no ? 0 : 1], L[no]];
+  }
   const prizes = deal(Object.fromEntries(finds.map(k => [k, {}])), seed, depth, [2, 1, 2, 1, 2, 1]);
   const chance = rng(mixed(seed, 400 + depth)),
     cards = [],
@@ -1775,6 +1782,29 @@ export function makeLevel(
       add('chest', m.x, m.y, { behind: door, gold: 20 + depth * 8 + Math.floor(q() * 20), potions: 1, lock: makeLock(q, area, depth) });
   }
   return { depth, area, name, plan, w, h, cells, start, rooms: floors, things, seen: {} };
+}
+
+/** The room with enemies whose door is the first that a party comes to from a place in the halls. */
+function nearest(cells, rooms, at) {
+  const Q = [at],
+    seen = new Set([Q[0].join()]);
+  for (const [x, y] of Q) {
+    const R = rooms.find(q => q.doors.some(d => d.x === x && d.y === y));
+    if (R && (R.home || R.kind === 'quiet')) continue;
+    if (R) return R;
+    for (const [a, b] of [
+      [0, 1],
+      [1, 0],
+      [0, -1],
+      [-1, 0],
+    ]) {
+      const k = [x + a, y + b].join();
+      if ((cells[y + b]?.[x + a] ?? '#') === '#' || seen.has(k)) continue;
+      seen.add(k);
+      Q.push([x + a, y + b]);
+    }
+  }
+  return null;
 }
 
 /** How many squares of hall the party has to see before it when it comes down the stairs of a new level. */

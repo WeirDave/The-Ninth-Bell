@@ -116,7 +116,7 @@ export const SKILLS = {
   sneak: {
     n: '{who} opens the door without a sound',
     cls: 'thief',
-    opens: 'opens it silently',
+    opens: 'sneaks in',
     check: 'dex',
     p: 60,
     d: 'The party begins unseen and moves first. If it fails, the enemies do.',
