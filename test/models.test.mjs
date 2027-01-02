@@ -2,9 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './sim/load.mjs';
-const { THREE, Builder, mat, hypot2, hypot3, itemIcon, abbeyCat, bellShape, headstock, bearings, BEAM, DROP, SWING } = await load({
-  shapes: true,
-});
+const { THREE, Builder, mat, hypot2, hypot3, itemIcon, abbeyCat, bellShape, ninthBell, ix, Vista, headstock, bearings, BEAM, DROP, SWING } =
+  await load({ shapes: true });
 
 test('the fast lengths agree with Math.hypot', () => {
   const r = () => (Math.random() - 0.5) * 10 ** (Math.random() * 8 - 6),
@@ -168,7 +167,7 @@ test('the bell of the title hangs from its beam, and swings clear of it', () => 
       g.computeBoundingBox();
       return g;
     },
-    bell = bounds(A => bellShape(A, mat(0, -1.5 - DROP, 0, 0, Math.PI / 2))),
+    bell = bounds(A => ninthBell(A, mat(0, -1.5 - DROP, 0, 0, Math.PI / 2))),
     stock = bounds(headstock),
     held = bounds(bearings).boundingBox;
   assert.ok(bell.boundingBox.max.y > stock.boundingBox.min.y, 'the ring of the bell reaches the strap');
@@ -181,4 +180,46 @@ test('the bell of the title hangs from its beam, and swings clear of it', () => 
       q.computeBoundingBox();
       assert.ok(q.boundingBox.max.y < BEAM.up, 'nothing that swings touches the beam');
     }
+});
+test('the ninth bell has IX on its side, raised from it and following its curve, and other bells have no number', () => {
+  const L = [],
+    plain = [];
+  ninthBell((g, m, c, mr) => L.push([g, m, c, mr]), mat(), '#7a5a30', [1, 0.4, 0, 0], 0.5);
+  bellShape(g => plain.push(g), mat());
+  assert.equal(L.length, plain.length + 1);
+  const P = L.at(-1)[0].attributes.position,
+    ray = new THREE.Raycaster(),
+    side = new THREE.Mesh(L[0][0]);
+  let up = 0;
+  for (let i = 0; i < P.count; i += 97) {
+    const [x, y, z] = [P.getX(i), P.getY(i), P.getZ(i)],
+      r = Math.hypot(x, z);
+    assert.ok(y > 0.5 && y < 1, `a letter is ${y} high on the bell`);
+    assert.ok(Math.abs(Math.atan2(x, z) - 0.5) < 0.6, 'it looks where it should');
+    ray.set(new THREE.Vector3((x / r) * 3, y, (z / r) * 3), new THREE.Vector3(-x / r, 0, -z / r));
+    const over = r - (3 - ray.intersectObject(side)[0].distance);
+    assert.ok(over > -0.006 && over < 0.05, `it stands ${over} out of the bell`);
+    if (over > 0.035) up++;
+  }
+  assert.ok(up > 20);
+  // An I is a stroke with feet at both ends, and an X is open at the top, at the bottom and at the sides.
+  const on = (x, y) => ix(x, y) < 0;
+  assert.ok(on(-0.185, 0) && on(-0.12, 0.185) && on(-0.12, -0.185) && !on(-0.12, 0));
+  assert.ok(on(0.1, 0) && !on(0.1, 0.15) && !on(0.1, -0.15) && !on(0.2, 0) && !on(0, 0));
+});
+test('the night behind the title is put together, and its changes to the shader of the game all find their place', () => {
+  const v = new Vista(null),
+    seen = new Set();
+  v.scene.traverse(o => {
+    if (!o.isMesh || seen.has(o.material)) return;
+    seen.add(o.material);
+    const { vertexShader, fragmentShader } = THREE.ShaderLib.physical;
+    // It throws if there is no such place.
+    if (o.material.isMeshStandardMaterial) o.material.onBeforeCompile({ uniforms: {}, vertexShader, fragmentShader });
+  });
+  assert.equal(seen.size, 2, 'one material for all that stands there, and one for the sky');
+  let calls = 0;
+  v.scene.traverse(o => (calls += o.isMesh ? 1 : 0));
+  assert.ok(calls < 20, `it is drawn in ${calls} pieces`);
+  assert.equal(v.group.children.length, 2, 'and only two pieces are drawn again for every frame');
 });

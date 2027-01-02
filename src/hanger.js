@@ -2,7 +2,7 @@
 // Everything is measured from the axle, which runs from front to back through the middle of the headstock.
 import { mat, box, cyl } from './builder.js';
 
-const OAK = '#5a402a',
+const OAK = '#46331f',
   WOOD = [0, 0.8, 0, 2],
   IRON = '#85828a',
   DARK = '#5c5a62',
