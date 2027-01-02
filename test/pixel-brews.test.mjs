@@ -178,7 +178,7 @@ test('Pell sells them, a step can be taken back, and an extra rule keeps them aw
   assert.deepEqual(Shop.brewsFor(S), KINDS);
   assert.ok(!Shop.brewsFor({ ...S, deepest: 0 }).includes('invis'));
   const c = Shop.brewCost(S, 'speed');
-  assert.ok(Shop.buyBrew(S, 'speed') && Shop.buyBrew(S, 'speed') && Shop.buyBrew(S, 'xheal'));
+  assert.ok(Shop.buyBrew(S, S.party[0].id, 'speed') && Shop.buyBrew(S, S.party[0].id, 'speed') && Shop.buyBrew(S, S.party[0].id, 'xheal'));
   assert.deepEqual(S.brews, { xheal: 1, speed: 2 });
   assert.ok(Saga.load(JSON.stringify(S)).deals.length === 3, 'the steps are sound');
   assert.ok(Shop.undo(S) && Shop.undo(S));
@@ -187,9 +187,9 @@ test('Pell sells them, a step can be taken back, and an extra rule keeps them aw
   assert.equal(S.brews, undefined);
   assert.equal(S.gold, 1000);
   S.gold = c - 1;
-  assert.ok(!Shop.buyBrew(S, 'speed'));
+  assert.ok(!Shop.buyBrew(S, S.party[0].id, 'speed'));
   Object.assign(S, { gold: 999, extra: ['potion'] });
-  assert.ok(!Shop.buyBrew(S, 'speed'));
+  assert.ok(!Shop.buyBrew(S, S.party[0].id, 'speed'));
 });
 test('what is drunk in a fight is gone afterwards, and in the halls a strong one is only drunk if there is no other', () => {
   const { S, F, u } = fight({ speed: 1, xheal: 1 });

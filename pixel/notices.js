@@ -2,6 +2,7 @@
 
 import { leaderOf } from './classes.js';
 import { standingOf } from './standing.js';
+import { sells, threeForTwo } from './market.js';
 
 const has = (S, k) => !!S.flags?.[k];
 /** Each notice has a heading, a text of at most five lines of 200 dots, and who signed it. `if` says how long it hangs there. Four are shown. */
@@ -58,14 +59,20 @@ export const NOTICES = [
   {
     n: 'Special offer',
     by: 'Pell',
-    if: S => S.deepest < 3,
-    t: 'Healing potions. Drink one when you are badly hurt. Do not go down into the abbey without them.',
+    if: threeForTwo,
+    t: 'Three healing potions for the price of two, for anybody going down to the abbey for the first time. Come and see me in my shop.',
   },
   {
-    n: 'Special offer',
+    n: 'I buy',
     by: 'Pell',
-    if: S => S.deepest >= 3,
-    t: 'Pell buys whatever you find in the abbey: rings, weapons and other things. He pays half of what they are worth.',
+    if: S => S.deepest > 0 || !sells(S, 'potion'),
+    t: "I buy whatever you find in the abbey: rings, weapons and anything else you don't need. I pay half of what it's worth.",
+  },
+  {
+    n: 'Burning oil',
+    by: 'Pell',
+    if: S => S.deepest >= 3 && sells(S, 'potion'),
+    t: 'I now have burning oil in stock. Put it on a weapon before a fight gets serious. Trolls hate it. Please keep it away from candles.',
   },
   {
     n: 'Good steel',
@@ -116,11 +123,14 @@ export const NOTICES = [
     t: 'My ladder. It was inside the churchyard, leaning against the wall. The dead had used it to climb out.',
   },
 ];
-/** The first one stays, and the others take turns from one visit to the next. Eight new people at the inn make a visit, and `visit` counts them. */
+/** The first one stays, so does an offer that ends soon, and the others take turns from one visit to the next. Eight new people at the inn make a visit, and `visit` counts them. */
 export function noticesFor(S) {
-  const [a, ...L] = NOTICES.filter(q => q.if(S)),
+  const [a, ...rest] = NOTICES.filter(q => q.if(S)),
+    // An offer that ends soon always hangs there.
+    now = rest.filter(q => q.if === threeForTwo),
+    L = rest.filter(q => !now.includes(q)),
     k = ((S.visit || 0) >> 3) % L.length;
-  return [a, ...L.slice(k), ...L.slice(0, k)].slice(0, 4);
+  return [a, ...now, ...L.slice(k), ...L.slice(0, k)].slice(0, 4);
 }
 
 /** One line from somebody who walks by. `who` is a picture from townsfolk.js, `i` counts the clicks. */

@@ -379,7 +379,7 @@ Two more classes turn up at the inn. They cost more to hire.
 - Clicking something in a shop only shows you what it is. You can't buy anything by accident.
 - What you buy goes into the bag of the person shown on the right. Click "Equip" to put it on.
 - "Undo" takes back a mistake until you go down.
-- Before their first trip, everybody can swap their weapon once at the Forge for nothing. Click a weapon on the left, then "Exchange, for nothing". After that, an ordinary weapon costs 50 gold.
+- Before their first trip, everybody can swap their weapon once at the Forge for nothing. Click a weapon on the left, then "Swap: free". After that, an ordinary weapon costs 50 gold.
 - At the inn, "Compare everybody" shows everybody for hire in one list.
 
 ## Ten tips for the first levels

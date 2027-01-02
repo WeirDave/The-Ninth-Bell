@@ -4,7 +4,7 @@ import { PAL, PAL_FOES, FLAME, FIRE } from './art.js';
 import { shape } from './letters.js';
 import { PAL_PEOPLE, LOOKS, paletteOf } from './art-people.js';
 import { edgeOf } from './arms.js';
-import { emblem } from './icons.js';
+import { emblem, filling } from './icons.js';
 import { finer } from './shade.js';
 import { FINE } from './model.js';
 import { usual } from './weapons.js';
@@ -245,6 +245,10 @@ export function enlarged(S, x, y, k) {
 export function icon(k, x, y, size = 1) {
   const S = emblem(k, false, size);
   g.drawImage(S, x, y, S.width * size, S.height * size);
+}
+/** The same, without its margins, so that it fills a square of `n` by `n`. */
+export function iconIn(k, x, y, n) {
+  g.drawImage(filling(k, n * FINE * (ui.zoom ? 2 : 1)), x, y, n, n);
 }
 /** The glow of a weapon after each visit to the forge. */
 const SHINE = [, ['b8d8f0', 'ffffff'], ['58c8f8', 'e8fcff'], ['ffc840', 'fff8c0'], ['ff8a5a', 'ffe8d0'], ['c88aff', 'f8ecff']];

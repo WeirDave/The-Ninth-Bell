@@ -21,7 +21,7 @@ import {
   right,
   wrap,
   panel,
-  icon,
+  iconIn,
   ui,
   inBox,
   button,
@@ -39,20 +39,25 @@ import { ring } from './focus.js';
 import { BREWS } from './brews.js';
 import * as Shop from './market.js';
 
-export const LEFT = { x: 6, w: 230 };
+export const LEFT = { x: 6, w: 230 },
+  /** Every thing has a frame of this size, in the shops, on the doll and in the bag. */
+  CELL = 21;
 const RIGHT = { x: 242, y: 32, w: 232, h: 193 },
   BOX = { y: 145, h: 81 },
-  CELL = 21,
   COLS = 10,
   ROOM = COLS * 2,
   BAG_Y = 171,
   RED = '#ff9a7a';
 
-/** Whose doll is shown, what is marked — { spot }, { pack } or { good } — and whether the box asks who should get it. */
-export const held = { who: null, sel: null, giving: false, page: 0 };
+/** Whose doll is shown, what is marked — { spot }, { pack } or { good } — and whether the box asks who should get it. `n` is how many of it will be bought,
+ *  `many` how many of a weapon each of the party gets, by id, while that is being chosen, and `told` where the last purchase went. */
+export const held = { who: null, sel: null, giving: false, page: 0, n: 1, many: null, told: '' };
 export function mark(sel) {
   held.sel = sel;
   held.giving = false;
+  held.n = 1;
+  held.many = null;
+  held.told = '';
 }
 /** Shows another person. Goods stay marked, because the question may be who they are for. */
 export function lookAt(id) {
@@ -60,6 +65,7 @@ export function lookAt(id) {
   held.who = id;
   held.giving = false;
   held.page = 0;
+  held.told = '';
 }
 export const turn = (S, d) => {
   const L = S.party,
@@ -119,27 +125,26 @@ export const shade = (plus, find) =>
         : find
           ? ['#6ad46a', '#1e5436']
           : [];
+/** What the colour of such a frame means, as [words, colour]. Empty for an ordinary thing. */
+const meaning = (plus, find) =>
+  plus || find
+    ? [`${plus > 2 ? 'Orange' : plus === 2 ? 'Purple' : plus ? 'Blue' : 'Green'}: ${plus ? '+' + plus : 'magic'}`, shade(plus, find)[0]]
+    : [];
 const shadeOf = it => (it.k ? shade(it.plus) : shade(numberOf(it), it));
 const plusOf = it => (it.k ? it.plus : numberOf(it));
 
-/** One picture in its frame. `n` is how large it is, `no` marks what this person cannot use, and `faint` shows what belongs in an empty place. */
+/** One picture in its frame, which it fills. `n` is how large the frame is, `no` fades what this person cannot use, and `faint` shows what belongs in an empty place. */
 export function cell(x, y, n, pic, { plus = 0, tone = [], on, hot, no, faint, fits } = {}) {
-  const [edge, back] = tone,
-    size = n > 40 ? 2 : 1,
-    d = (n - 16 * size) >> 1;
+  const [edge, back] = no ? ['#5e5a66', '#1c1a22'] : tone;
   rect(x - 1, y - 1, n + 2, n + 2, on ? GOLD : hot ? '#ffffff' : fits ? GREEN : '#08060c');
   rect(x, y, n, n, on ? GOLD : hot ? '#ffffff' : edge || (pic && !faint ? '#a88654' : '#3c3448'));
-  rect(x + 1, y + 1, n - 2, n - 2, on ? '#4a281e' : back || '#15101d');
+  rect(x + 1, y + 1, n - 2, n - 2, on ? '#4a281e' : back || (pic && !faint ? '#33293c' : '#15101d'));
   if (!pic) return;
   if (faint) g.globalAlpha = 0.28;
-  else if (no) g.globalAlpha = 0.45;
-  icon(pic, x + d, y + d, size);
+  else if (no) g.globalAlpha = 0.4;
+  iconIn(pic, x + 1.5, y + 1.5, n - 3);
   g.globalAlpha = 1;
   if (plus) right(x + n - 1, y + n - 9, '+' + plus, '#ffffff');
-  if (no) {
-    rect(x + 2, y + 2, 5, 5, '#08060c');
-    rect(x + 3, y + 3, 3, 3, '#e05040');
-  }
 }
 const HUE = { fighter: '#8a2c2c', paladin: '#a07828', ranger: '#2f6a3c', cleric: '#5a6a9a', thief: '#4a3a78', mage: '#2c4a9a' };
 /** The alcove that the person stands in: an arch in a wall, a floor, and a hanging in the colour of the class. */
@@ -321,7 +326,9 @@ const bronzeOf = m => {
   const C = coresOf(m).map(k => CORES[k]);
   return C.length ? ` It carries ${C.map(c => c.n).join(' and ')}.` : '';
 };
-const goodOf = k => (k === 'potion' || k === 'camp' || BREWS[k] ? k : WEAPONS[k] ? Shop.newArm(k) : k);
+/** What Pell always has, as many as somebody wants. */
+export const isPlain = k => k === 'potion' || k === 'camp' || !!BREWS[k];
+const goodOf = k => (isPlain(k) ? k : WEAPONS[k] ? Shop.newArm(k) : k);
 /** The armour of the class stays with somebody who puts on a find in its place, with the smith's work on it. */
 const own = m => called({ ...m, finds: m.finds.filter(k => placeOf(k) !== 'armour') }, 'a');
 const instead = (it, m) => (!it.k && placeOf(it) === 'armour' ? `${m.name} keeps ${own(m)} as well.` : '');
@@ -340,6 +347,7 @@ function explain(S, m, q) {
       n: 'Healing Potion',
       d: 'Heals 8 to 14 hit points, and gets the fallen up. It also works on a neighbour.',
       note: `The party has ${S.potions}.`,
+      deal: Shop.threeForTwo(S) ? (held.sel?.good === 'potion' && free(S)) || 'Special offer: three for the price of two.' : '',
     };
   if (BREWS[q.good]) return { n: BREWS[q.good].n, d: BREWS[q.good].says, note: `The party has ${S.brews?.[q.good] || 0}.` };
   if (q.good === 'camp')
@@ -409,6 +417,103 @@ function aboutNumber(m, k) {
     d: ABILITY_USE[k] ? `${ABILITY_USE[k]}. Also ${ABILITY_NAME[k]} checks with the die.` : NUMBERS[k],
   };
 }
+const free = S => {
+  const n = Shop.freeOf(S, 'potion', held.n);
+  return held.n % 3 === 2 ? 'Take one more. It costs nothing.' : n > 1 ? `${n} of them are free.` : n ? 'One of them is free.' : '';
+};
+/** One more or one less of what is being bought: of a weapon for the person who is shown, or of what Pell always has. True if there was anything to count. */
+export function count(S, d, id = held.who) {
+  const k = held.sel?.good;
+  if (!k || (!held.many && !isPlain(k))) return false;
+  if (held.many) {
+    const n = Math.max(0, (held.many[id] || 0) + d);
+    if (d < 0 || (pieces() + 1) * Shop.costOf(Shop.newArm(k)) <= S.gold) held.many[id] = n;
+  } else if (held.n + d > 0 && (d < 0 || Shop.totalOf(S, k, held.n + d) <= S.gold)) held.n += d;
+  SFX.tick();
+  return true;
+}
+const pieces = () => Object.values(held.many).reduce((a, n) => a + n, 0);
+/** "-", a number and "+", 62 wide. */
+function counter(S, x, y, h, n, { min, more, id }) {
+  wideButton(x, y, 20, '-', () => count(S, -1, id), n > min, h);
+  mid(x + 31, y + (h >> 1) - 3, n, n ? '#ffffff' : DIM);
+  wideButton(x + 42, y, 20, '+', () => count(S, 1, id), more, h);
+}
+/** Marks what somebody has just been given, which lies at the end of the bag, so that it can be equipped or handed on. */
+function markLast(S, id) {
+  const n = Shop.packOf(Shop.member(S, id)).length - 1;
+  held.page = Math.floor(n / ROOM);
+  mark({ pack: n });
+}
+const listed = L => (L.length > 1 ? `${L.slice(0, -1).join(', ')} and ${L.at(-1)}` : L[0]);
+/** In place of the goods and the box: how many of a weapon each of the party gets, in one purchase. Returns what the key does, or null. */
+export function drawMany(G, top) {
+  const S = G.S,
+    { x, w } = LEFT,
+    k = held.sel.good,
+    it = Shop.newArm(k),
+    c = Shop.costOf(it),
+    n = pieces(),
+    gets = S.party.filter(m => held.many[m.id]),
+    vain = gets.filter(m => !Shop.suits(it, m)),
+    h = BOX.y + BOX.h - top;
+  panel(x, top, w, h, '#a88654', '#17121f');
+  // What lies under this cannot be clicked.
+  button(x, top, w, h, null);
+  cell(x + 6, top + 6, CELL, k, { plus: it.plus, tone: shade(it.plus) });
+  text(x + 33, top + 7, short(Shop.nameOf(it), 120), GOLD);
+  right(x + w - 6, top + 7, `${c} gold each`, OR);
+  text(x + 33, top + 18, 'How many for each of you?', DIM);
+  S.party.forEach((m, i) => {
+    const y = top + 31 + i * 19,
+      no = !Shop.suits(it, m),
+      on = m.id === held.who;
+    if (on) rect(x + 3, y, w - 6, 19, '#4a281e');
+    button(x + 3, y, w - 72, 19, () => {
+      SFX.tick();
+      held.who = m.id;
+      held.page = 0;
+    });
+    cursorAt('away');
+    bust(m, x + 6, y + 2, 15);
+    text(x + 30, y + 6, short(m.name, 62), on ? GOLD : CR);
+    text(x + 96, y + 6, no ? "Can't use it" : 'Can use it', no ? RED : GREEN);
+    counter(S, x + w - 67, y + 1, 17, held.many[m.id] || 0, { min: 0, more: (n + 1) * c <= S.gold, id: m.id });
+  });
+  wrap(
+    vain.length
+      ? `${listed(vain.map(m => m.name))} can only carry it for somebody else.`
+      : n
+        ? `${n === 1 ? 'It goes' : 'They go'} into the bag of whoever gets ${n === 1 ? 'it' : 'them'}.`
+        : 'Use + beside a name. One purchase can be for several people.',
+    w - 12,
+  )
+    .slice(0, 2)
+    .forEach((l, i) => text(x + 6, top + 110 + i * 9, l, vain.length ? RED : DIM));
+  const ok = n > 0 && n * c <= S.gold,
+    buy = () => {
+      if (!G.act(s => Shop.buyArms(s, k, held.many))) return;
+      SFX.coins();
+      // The first who got one is shown, with it marked in the bag, as after every other purchase.
+      held.who = gets[0].id;
+      markLast(S, gets[0].id);
+      held.told = `Bought, and now in the ${gets.length > 1 ? 'bags' : 'bag'} of ${listed(gets.map(m => m.name))}.`;
+    };
+  wideButton(x + 4, 204, 150, n ? keyed(`Buy ${n}: ${n * c} gold`) : 'Nothing chosen yet', buy, ok, 19);
+  wideButton(
+    x + 157,
+    204,
+    w - 161,
+    'Cancel',
+    () => {
+      SFX.tick();
+      held.many = null;
+    },
+    true,
+    19,
+  );
+  return ok ? buy : null;
+}
 /** The buttons for what is marked: [label, what it does, whether it can be pressed]. The first one that can is also what the key does. */
 function acts(G, m, q, e, shop) {
   const S = G.S,
@@ -418,22 +523,31 @@ function acts(G, m, q, e, shop) {
       sound();
       after?.();
     },
-    // Whatever somebody has just been given lies at the end of the bag, and is marked, so that it can be equipped or handed on.
-    last = id => () => {
-      const n = Shop.packOf(Shop.member(G.S, id)).length - 1;
-      held.page = Math.floor(n / ROOM);
-      mark({ pack: n });
+    last = id => () => markLast(G.S, id),
+    bought = (id, n) => () => {
+      held.n = 1;
+      held.told = `${n > 1 ? n + ' bought. They are' : 'Bought. It is'} in ${Shop.member(G.S, id).name}'s bag now.`;
     },
     none = () => mark(null);
   if (q.good !== undefined) {
     const k = q.good;
-    if (k === 'potion' || k === 'camp' || BREWS[k]) {
-      const c = k === 'camp' ? Shop.campCost(S) : k === 'potion' ? Shop.potionCost(S) : Shop.brewCost(S, k);
+    if (isPlain(k)) {
+      const n = held.n,
+        c = Shop.totalOf(S, k, n);
       if (!Shop.sells(S, k === 'camp' ? k : 'potion')) L.push(['Not for sale: an extra rule', null, false]);
       else
         L.push([
-          S.gold < c ? `Needs ${c} gold` : `Buy: ${c} gold`,
-          do_(k === 'camp' ? Shop.buyCamp : k === 'potion' ? Shop.buyPotion : s => Shop.buyBrew(s, k), SFX.coins),
+          S.gold < c ? `Needs ${c} gold` : `Buy${n > 1 ? ' ' + n : ''}: ${c} gold`,
+          do_(
+            s => (k === 'camp' ? Shop.buyCamp(s, m.id, n) : k === 'potion' ? Shop.buyPotion(s, m.id, n) : Shop.buyBrew(s, m.id, k, n)),
+            SFX.coins,
+            k === 'camp'
+              ? () => {
+                  held.n = 1;
+                  held.told = 'Bought. Camping gear belongs to the whole party.';
+                }
+              : bought(m.id, n),
+          ),
           S.gold >= c,
         ]);
       return L;
@@ -441,7 +555,7 @@ function acts(G, m, q, e, shop) {
     const c = Shop.askedFor(S, e.it);
     if (shop === 'forge' && Shop.mayTrade(m) && Shop.choiceOf(m).includes(k) && k !== weaponOf(m))
       L.push([
-        'Exchange, for nothing',
+        'Swap: free',
         do_(
           s => Shop.trade(s, m.id, k),
           SFX.hit,
@@ -451,9 +565,25 @@ function acts(G, m, q, e, shop) {
       ]);
     L.push([
       S.gold < c ? `Needs ${c} gold` : `Buy: ${c} gold`,
-      do_(s => (e.it.k ? Shop.buyWeapon(s, m.id, k) : Shop.buy(s, k, m.id)), SFX.coins, last(m.id)),
+      do_(
+        s => (e.it.k ? Shop.buyWeapon(s, m.id, k) : Shop.buy(s, k, m.id)),
+        SFX.coins,
+        () => {
+          last(m.id)();
+          bought(m.id, 1)();
+        },
+      ),
       S.gold >= c,
     ]);
+    if (shop === 'forge' && e.it.k)
+      L.push([
+        'Several...',
+        () => {
+          SFX.tick();
+          held.many = { [m.id]: c <= S.gold ? 1 : 0 };
+        },
+        S.gold >= c,
+      ]);
     return L;
   }
   if (q.pack !== undefined) {
@@ -506,9 +636,15 @@ export function drawBox(G, m, { shop = null, idle, over = null, ask = null, top 
   const price = q?.good !== undefined && !tip?.number && e.it ? `${Shop.askedFor(S, e.it)} gold` : '';
   text(x + 6, top + 4, short(e.n, w - 14 - tw(price)), e.dim ? DIM : GOLD);
   if (price) right(x + w - 6, top + 4, price, OR);
+  // What the colour of the frame means stands beside the name, or below everything else if the name is too long.
+  const worn = q?.spot !== undefined && at(m, SPOTS[q.spot]),
+    [colour, hue] = tip?.number || over ? [] : worn ? meaning(worn.plus, worn.id) : e.it ? meaning(plusOf(e.it), !e.it.k) : [],
+    room = colour && tw(e.n) + tw(colour) + tw(price) + 30 <= w;
+  if (room) right(x + w - (price ? 16 : 6) - tw(price), top + 4, colour, hue);
   const marked = held.sel && !over && !tip?.number && (!pointed || same || held.giving),
     L = ask ? ask : marked && !fight ? acts(G, m, held.sel, e, shop) : [],
-    rows = Math.floor((BOX.y + BOX.h - top - (L.length ? 38 : 16)) / 9);
+    told = marked && !ask && held.told ? wrap(held.told, w - 12).slice(0, 2) : [],
+    rows = Math.floor((BOX.y + BOX.h - top - (L.length ? 38 : 16)) / 9) - told.length;
   let y = top + 14;
   const D = wrap(e.d, w - 12).slice(0, rows);
   D.forEach(l => {
@@ -562,7 +698,8 @@ export function drawBox(G, m, { shop = null, idle, over = null, ask = null, top 
     );
     return null;
   }
-  const end = L.length ? 204 : BOX.y + BOX.h - 1,
+  told.forEach((l, i) => text(x + 6, 203 - (told.length - i) * 9, l, GREEN));
+  const end = (L.length ? 204 : BOX.y + BOX.h - 1) - told.length * 9,
     stats = e.stats || [];
   if (stats.length && y + 9 <= end) {
     let X = x + 6;
@@ -579,19 +716,31 @@ export function drawBox(G, m, { shop = null, idle, over = null, ask = null, top 
   else {
     // At the forge, whatever has no "Improve" button says why.
     const fixed = shop === 'forge' && !over && !tip?.number && q?.spot !== undefined && !['weapon', 'armour'].includes(SPOTS[q.spot].place);
-    for (const s of [fixed && 'Bastien only improves weapons and body armour.', e.note]) {
+    for (const s of [fixed && 'Bastien only improves weapons and body armour.', e.deal, e.note, colour && !room && colour]) {
       // A note that has no room is left out, because half of a sentence helps nobody.
       const N = s ? wrap(s, w - 12) : [];
       if (y + N.length * 9 > end) continue;
-      N.forEach((l, i) => text(x + 6, y + i * 9, l, e.no ? RED : DIM));
+      N.forEach((l, i) => text(x + 6, y + i * 9, l, s === e.deal ? GREEN : s === colour ? hue : e.no ? RED : DIM));
       y += N.length * 9;
     }
   }
   if (pointed && !marked && !ask && !fight && !tip?.number && y + 27 < BOX.y + BOX.h)
     right(x + w - 6, 215, `${touch ? 'Tap' : 'Click'} to choose it`, GREEN);
-  const n = (w - 8) / Math.max(1, L.length);
+  // Beside the button that buys something, how many of it.
+  const k = marked && !fight && !ask && isPlain(held.sel.good) && L.length && L[0][1] && held.sel.good,
+    from = k ? 66 : 0,
+    n = (w - 8 - from) / Math.max(1, L.length);
+  if (k) counter(S, x + 4, 204, 19, held.n, { min: 1, more: Shop.totalOf(S, k, held.n + 1) <= S.gold });
   L.forEach(([s, fn, ok], i) =>
-    wideButton(Math.round(x + 4 + i * n), 204, Math.floor(n) - (i < L.length - 1 ? 3 : 0), ok && !i ? keyed(s) : s, () => fn(), ok, 19),
+    wideButton(
+      Math.round(x + 4 + from + i * n),
+      204,
+      Math.floor(n) - (i < L.length - 1 ? 3 : 0),
+      ok && !i ? keyed(s) : s,
+      () => fn(),
+      ok,
+      19,
+    ),
   );
   const first = L.find(a => a[2]);
   return first ? first[1] : null;
