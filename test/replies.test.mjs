@@ -40,7 +40,7 @@ const at = (g, id, k = 'start') => {
 };
 
 test('Edda is not told what Tam did when he heard her name by somebody who never said it to him', () => {
-  const said = 'He stopped when he heard your name.',
+  const said = 'Yes. He stopped when he heard your name.',
     g = setup({}, { tam: 2 });
   assert.ok(!at(g, 'edda', 'ring').o.includes(said));
   g.note_('called');
@@ -158,4 +158,16 @@ test('a reward is never a second one of something the party has already found', 
       assert.equal(new Set(keys).size, had ? 2 : 1, `${flag}: there is still a reward`);
     }
   }
+});
+
+test('no two answers in a conversation of this version do the same', () => {
+  const bad = [];
+  for (const [id, C] of Object.entries(NPCS))
+    for (const [k, N] of Object.entries(C.d)) {
+      if (id === 'tomb' && k === 'start') continue; // A riddle has more than one wrong answer.
+      // What depends on the party stands there once for each case, so only answers that are always offered are compared.
+      const plain = N.o.filter(([, , x = {}]) => !x.if && !x.do && !x.chk && !x.bond && !x.bar).map(o => o[1]);
+      if (new Set(plain).size < plain.length) bad.push(`${id}.${k}: ${N.o.map(o => o[0]).join(' | ')}`);
+    }
+  assert.deepEqual(bad, []);
 });

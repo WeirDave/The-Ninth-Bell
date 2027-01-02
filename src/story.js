@@ -248,10 +248,7 @@ export const NPCS = {
         done: {
           t: g =>
             `The work takes him all night. ${g.flag('ended') ? 'There is no bell to work against any more, and you can hear his hammer from one end of the town to the other.' : 'When the ninth bell rings, you hear his hammer carry on straight through it, and for once the hammer is the louder of the two.'}\n\nIn the morning, he comes out with soot to his elbows and offers you the weapon, grip first. "It hums a little," he says. "That's the iron. It won't do you any harm."`,
-          o: [
-            ['It is beautiful work.', null],
-            ['What do I owe you?', 'owe'],
-          ],
+          o: [['It is beautiful work. What do I owe you?', 'owe']],
         },
         owe: {
           t: g =>
@@ -334,10 +331,7 @@ export const NPCS = {
         },
         fell: {
           t: `He shuts his eyes. "Isaude," he says. "Then she was alive, all that time."\n\nWhen he opens them again, he is already looking for his stole. "I left her once," he says. "I will not do it a second time. Ask me to call her back, and I'll try. I only wish that the oils cost less."`,
-          o: [
-            ['I have something else to ask first.', 'start'],
-            ['I will come back.', null],
-          ],
+          o: [['I understand.', 'start']],
         },
       },
     ),
@@ -753,10 +747,7 @@ Object.assign(NPCS, {
       },
       once: {
         t: `My brother knocked. I knew his voice, and he knew my name, so I lifted the bar.\n\nI had carried his coffin myself, nine days before.`,
-        o: [
-          ['Is anything out there now?', 'out'],
-          ['I am sorry. I will leave you to your watch.', null],
-        ],
+        o: [['I am sorry. Is anything out there now?', 'out']],
       },
       out: {
         t: `They come up the road as far as the ditch, and then they stop and stand there in a line. They don't try to get in. They only listen.\n\nWhen the bell rings, they all turn their heads at the same moment. That's the part I can't get used to.`,
@@ -781,10 +772,7 @@ Object.assign(NPCS, {
       },
       who: {
         t: `The ones nobody came to claim. Edda buries everyone who still has family here to ask for it, and she is very good about it. But there are whole houses in this street with no family left, and if I don't do this, they'll be up again by midnight.\n\nI say their names first. Miss CJ wrote them all down for me.`,
-        o: [
-          ['That is a kind thing to do.', null],
-          ['I will leave you to it.', null],
-        ],
+        o: [['That is a kind thing to do.', null]],
       },
     },
   },

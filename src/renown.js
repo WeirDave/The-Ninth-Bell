@@ -211,10 +211,7 @@ export function extendRenown(N) {
               )}${L.length > SHOWN ? `\n\nThere are ${L.length - SHOWN} more besides. You will find them all in your journal.` : ''}\n\nBring me your word that it's done. That will be enough for me.`
           : `I pay for the ones that have names, because those are the ones that lead the others. A hundred gold for the first level, and more for every level below it.\n\nNobody has told me of one that is still alive, except perhaps in places where you haven't been yet. Ask me again when you have gone deeper.`;
       },
-      o: [
-        ['I will see what I can do.', null],
-        ['I have another question.', 'start'],
-      ],
+      o: [['I will see what I can do.', 'start']],
     },
     claim: {
       t: g => {
@@ -222,10 +219,7 @@ export function extendRenown(N) {
           n = g.claimBounties();
         return `She takes out a small book, and asks you to tell her how it happened. She writes down ${L.length > 1 ? 'every name' : 'the name'}: ${list(L.map(c => c.name))}. Then she draws a line through ${L.length > 1 ? 'each of them' : 'it'}, and presses quite hard.\n\n"That's ${n} gold," she says. "I'll have it read out on the green this evening. People ought to hear some good news before they go to bed."`;
       },
-      o: [
-        ['Thank you, Odile.', 'start'],
-        ['Good night.', null],
-      ],
+      o: [['Thank you, Odile.', 'start']],
     },
   });
 }

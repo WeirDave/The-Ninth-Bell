@@ -41,10 +41,7 @@ export const TALES = {
         },
         b: {
           t: `"They buried Reed here, because this was the nearest abbey. And now the bell wakes everybody who's buried here." {own} looks at a dent in the old helmet. "Reed asked me for help, and I didn't listen. This time I want to be there. That's all."`,
-          o: [
-            { n: "Then we'll look for Corporal Reed.", to: null, fx: go },
-            { n: "Orders are orders. But we'll look.", to: null, fx: go },
-          ],
+          o: [{ n: "Then we'll look for Corporal Reed.", to: null, fx: go }],
         },
       },
     },
@@ -123,10 +120,7 @@ export const TALES = {
         },
         b: {
           t: `It is a bell with a smiling face. "He drew faces on everything when he was small," says {own}. "I told him that I'd send for him as soon as I had a house. I never had one. So he's joined the people who serve that bell, because they wanted him."`,
-          o: [
-            { n: "We'll find him before he finds us.", to: null, fx: go },
-            { n: 'And what will you say to him?', to: 'c' },
-          ],
+          o: [{ n: 'And what will you say to him?', to: 'c' }],
         },
         c: {
           t: `"I thought I'd shout at him," says {own}. "I've been practising. But whenever I say his name, I'm not angry any more."`,
@@ -207,10 +201,7 @@ export const TALES = {
         },
         b: {
           t: `"I fell asleep. When I woke, old Brother Fenn was lighting it again. He said good morning, and I told him that it had been a quiet night." {own} is red with shame. "I've told the truth every day since. But I never told him, and now he's buried down here."`,
-          o: [
-            { n: 'Then we had better find him.', to: null, fx: go },
-            { n: 'It was only a lamp.', to: 'c' },
-          ],
+          o: [{ n: 'It was only a lamp.', to: 'c' }],
         },
         c: {
           t: `"Yes," says {own}. "That's why I'm so ashamed to talk about it."`,
@@ -292,10 +283,7 @@ export const TALES = {
         },
         b: {
           t: `"He'll be near a door," says {own}. "He always stood there to hold it, so that the others could get away. If he's alive, he's hungry. If he's dead, he hasn't noticed. He'd think it was wrong to stop."`,
-          o: [
-            { n: "We'll look by the doors.", to: null, fx: go },
-            { n: "You think he's dead.", to: 'c' },
-          ],
+          o: [{ n: "You think he's dead.", to: 'c' }],
         },
         c: {
           t: `"The horse won't eat," says {own}. "I think it knows."`,
@@ -373,10 +361,7 @@ export const TALES = {
         },
         b: {
           t: `"In here," says {own}. "We followed the tracks to the gate. I stopped to think, and Bracken ran in. That was twelve nights ago. There are paw prints on the stairs, and they go down. She wasn't running away from anything. I think she's found somebody to look after."`,
-          o: [
-            { n: "We'll follow the paw prints.", to: null, fx: go },
-            { n: "Whistle again. We'll wait.", to: null, fx: go },
-          ],
+          o: [{ n: "We'll follow the paw prints.", to: null, fx: go }],
         },
       },
     },
@@ -451,10 +436,7 @@ export const TALES = {
         },
         b: {
           t: `"No. There were no signs of a struggle. A pair of big bare feet walked beside the boots, in step with them. They even stopped together to look at the river." {own} shrugs. "I can read any track. But I don't understand this one, and I want to know what it means."`,
-          o: [
-            { n: "We'll see where the tracks end.", to: null, fx: go },
-            { n: 'Perhaps they were a couple.', to: 'c' },
-          ],
+          o: [{ n: 'Perhaps they were a couple.', to: 'c' }],
         },
         c: {
           t: `"Oh," says {own}, and blushes a little. "I hadn't thought of that. Then somebody should see how they are."`,
@@ -535,10 +517,7 @@ export const TALES = {
         },
         b: {
           t: `"They were called Harl and Dunstan. For six years I may have been praying for each of them at the wrong grave. They were neighbours, and they couldn't stand each other. Now the dead have got up, and those two will have seen what's written on their boards."`,
-          o: [
-            { n: "We'll find them, and you'll ask.", to: null, fx: go },
-            { n: 'They may have forgotten all about it.', to: 'c' },
-          ],
+          o: [{ n: 'They may have forgotten all about it.', to: 'c' }],
         },
         c: {
           t: `"Dunstan once went to court about a hedge," says {own}, "and he kept it up for nineteen years. He doesn't forget anything."`,
@@ -617,10 +596,7 @@ export const TALES = {
         },
         b: {
           t: `"He robbed the farm next to the chapel, and three more that month. He hurt an old man to get a clock. He could only do that because I had healed him. And now Joss says that a man with a sack and a scar went into the abbey, a day before we did."`,
-          o: [
-            { n: "We'll find him.", to: null, fx: go },
-            { n: 'What will you do, if we find him?', to: 'c' },
-          ],
+          o: [{ n: 'What will you do, if we find him?', to: 'c' }],
         },
         c: {
           t: `"I don't know," says {own}. "I want to help him, and I want to be angry with him, and I can't do both."`,
@@ -700,10 +676,7 @@ export const TALES = {
         },
         b: {
           t: `"I heard something on the stairs. I should have whistled to warn Kit, but I ran away. I was over the river before I noticed that I was alone." {own} looks at the floor. "I didn't come with you for the money. I came to get Kit out."`,
-          o: [
-            { n: "We'll find Kit.", to: null, fx: go },
-            { n: "You came back. Most wouldn't.", to: null, fx: go },
-          ],
+          o: [{ n: "You came back. Most wouldn't. We'll find Kit.", to: null, fx: go }],
         },
       },
     },
@@ -780,13 +753,10 @@ export const TALES = {
         },
         b: {
           t: `"To a widow in Tanner's Row, called Mrs Crane. She used to give me apples. She searched the whole house for it, and I helped her look, and said nothing." {own} puts it away. "She's buried here. They say she goes from house to house now, and opens drawers."`,
-          o: [
-            { n: 'Then you had better bring it back.', to: null, fx: go },
-            { n: 'I thought they were looking for a child.', to: 'c' },
-          ],
+          o: [{ n: "They all do that. They're looking for something.", to: 'c' }],
         },
         c: {
-          t: `"The others are," says {own}. "But she only looks in the drawers. And she always leaves an apple behind."`,
+          t: `"The others look in every corner," says {own}. "She only looks in the drawers. And she always leaves an apple behind."`,
           o: [{ n: "We'll look out for apples.", to: null, fx: go }],
         },
       },
@@ -861,10 +831,7 @@ export const TALES = {
         },
         b: {
           t: `"Tinder did nothing wrong. It was only curious about the curtains. Everybody shouted at it, and so did I, and it ran away through the keyhole. That was six years ago. I've heard that the dead down here warm their hands at something. And dead men don't light fires."`,
-          o: [
-            { n: "We'll look for a small, clever light.", to: null, fx: go },
-            { n: "And if it's still curious about curtains?", to: 'c' },
-          ],
+          o: [{ n: "And if it's still curious about curtains?", to: 'c' }],
         },
         c: {
           t: `"Then we'll keep it away from curtains," says {own}, "and be nice to it. I should have tried that the first time."`,
@@ -943,10 +910,7 @@ export const TALES = {
         },
         b: {
           t: `"He told it very well, for ten minutes. The bishop had just got into the boat. Then he held up one finger, and he died before he could tell me the end. He's buried here, beside his books. I've tried four hundred endings of my own. None of them has the goose in it."`,
-          o: [
-            { n: 'Now we have to know how it ends.', to: null, fx: go },
-            { n: "We'll find out about the goose.", to: null, fx: go },
-          ],
+          o: [{ n: 'Now we have to know how it ends.', to: null, fx: go }],
         },
       },
     },
