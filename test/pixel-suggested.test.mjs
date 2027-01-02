@@ -17,6 +17,7 @@ async function atTheInn(cls = 'mage', seed = 7) {
   const race = Object.keys(RACES).find(k => RACES[k].classes.includes(cls)),
     S = Saga.newGame(seed, makeMember({ name: 'Rowan', cls, race, ab: rollFor(cls, race, rng(seed)).ab }));
   S.stage = 'town';
+  S.gold = 160;
   S.flags.spoke_innkeeper = 9;
   const T = await playOn(S);
   openPlace('inn');

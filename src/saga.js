@@ -10,6 +10,8 @@ import {
   NOTES,
   INTRO as OPENING,
   ARRIVAL,
+  WELCOME,
+  welcomeOf,
   check,
   say,
   actor,
@@ -266,6 +268,16 @@ export { TALK, BOSS, EVENTS, NOTES, TALES };
 
 /** What is said before a new game begins, and on the way in. */
 export { OPENING, ARRIVAL };
+/** For a party that went down before it came to her, and has promised her nothing yet. */
+export const unmet = [
+  g => g.deepest() > 0 && g.q('main') < 1,
+  g => here(welcomeOf(view(g)).t),
+  'There you are. So, how much do you already know?',
+];
+/** Odile pays what her letter promised, once. */
+export const welcome = g => {
+  if (!g.flags.px?.[WELCOME.flag]) g.pay(WELCOME);
+};
 
 /** The last pages, and what became of the people of Vessen. epilogue() in camp.js speaks of everybody else. */
 export function pagesOf(g, kind) {

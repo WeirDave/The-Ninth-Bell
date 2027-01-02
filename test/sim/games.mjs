@@ -43,13 +43,15 @@ export const person = (cls, r, id = 'm1') => {
   const race = Object.keys(RACES).find(k => RACES[k].classes.includes(cls));
   return makeMember({ id, name: cls + id, cls, race, look: 0, ab: rollFor(cls, race, r).ab });
 };
-/** A new game whose party has exactly these classes. */
+/** A new game whose party has exactly these classes, and has the gold from Odile's letter and two potions. */
 export function game(seed, classes, gold = 0) {
   const r = rnd(seed),
     S = Saga.newGame(seed, person(classes[0], r));
   S.party.push(...classes.slice(1).map((c, i) => ({ ...person(c, r, 'x' + i) })));
   for (const m of S.party) m.hp = Saga.maxOf(m);
-  S.gold += gold;
+  S.flags.welcome = 1;
+  S.gold = 160 + gold;
+  S.potions = 2;
   S.stage = 'town';
   return S;
 }

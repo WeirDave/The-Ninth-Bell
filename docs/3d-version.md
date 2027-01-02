@@ -181,7 +181,7 @@ Your party is your own character and up to three others. You need them: **at lea
 
 **Hiring**
 
-- You start with 160 gold. Joss Tully stands outside the inn, the Eighth Bell. Ask him "Who is looking for work?", or just click the inn.
+- You start with 10 gold. Talk to Odile Marrick first: she pays you the 160 from her letter, and gives you 40 more when you agree to help. Joss Tully stands outside the inn, the Eighth Bell. Ask him "Who is looking for work?", or just click the inn.
 - Eight people are waiting, and others take their place after each trip to the abbey. Their dice decide what they are, as in the [pixel version](user-manual.md#the-inn). "Hire" shows the fee.
 - **If you're not sure who to take,** the inn marks whoever does something your party can't do yet: standing in front, healing, casting spells or sneaking. "Hire these three" hires them all.
 - If you can't afford anybody, the cheapest one comes along for free.

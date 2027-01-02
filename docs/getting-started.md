@@ -79,7 +79,7 @@ So:
 2. If you're nervous about the fights, find **Enemies** and choose **Gentle**. That's what it's there for.
 3. Click **Begin**.
 
-The next page shows what you start with: 160 gold and two **healing potions**, which are small bottles that heal somebody who's hurt. Click **Enter Vessen**.
+The next page shows what you start with: 10 gold for the journey. Click **Enter Vessen**.
 
 Now go to step 3.
 
@@ -118,7 +118,7 @@ Right now it says to speak to Odile Marrick. She runs the town, and she sent the
 3. Click **"Agreed. That bell has to stop."**
 4. Click **"Thank you, Odile."**
 
-She gives you **40 more gold and another healing potion**. That's why you talk to her before you spend anything.
+She pays you the **160 gold** from her letter as soon as you meet. When you agree to help, she adds **40 more gold and three healing potions**, which are small bottles that heal somebody who's hurt. That's why you talk to her first.
 
 That's how every conversation works: read, then click an answer. Nobody is timing you, so ask whatever you're curious about.
 

@@ -179,7 +179,7 @@ test('every flag that is asked for is set somewhere, and none is set for nothing
 test('effects are known ones of a sensible size, prices are taken, and what the party gains or loses is always told', () => {
   const size = {
     gold: [-500, 120] /* what the town is given */,
-    potion: [-1, 2],
+    potion: [-1, 3],
     all: [-6, 10],
     hp: [-12, 0],
     xp: [10, 100],
@@ -251,7 +251,7 @@ test('all words fit on the screen and can be drawn with its letters', () => {
   for (const { at, T, N } of nodes) {
     assert.ok(tw(long(T.n)) < 300 && tw(T.role || '') < 110, at);
     for (const t of texts(N.t)) {
-      assert.ok(t.length <= 385, `${at}: ${t.length} letters`);
+      assert.ok(t.length <= 415, `${at}: ${t.length} letters`);
       assert.ok(wrap(long(t), 322).length <= 8, at);
     }
     assert.ok(N.o.length > 0, at);

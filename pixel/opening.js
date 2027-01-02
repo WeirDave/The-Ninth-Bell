@@ -101,8 +101,8 @@ function letter(s, signed) {
   panel(15, LOW - 2, 450, 76, '#a8895a', '#d8c69a');
   rect(17, LOW, 446, 2, '#e8d8b0');
   rect(17, LOW + 70, 446, 2, '#b8a272');
-  wrap(s, 430).forEach((l, i) => text(25, LOW + 5 + i * 11, l, '#33241c', false));
-  if (signed) signature(455, LOW + 67, SIGNED, '#4a2c20');
+  wrap(s, 430).forEach((l, i) => text(25, LOW + 4 + i * 11, l, '#33241c', false));
+  if (signed) signature(457, LOW + 69, SIGNED, '#4a2c20');
 }
 
 export function drawOpening(G) {
@@ -136,12 +136,10 @@ export function drawArrival(G) {
   });
   words(say(ARRIVAL, S), 340);
   const x = 376;
-  panel(x, LOW + 8, 90, 58, '#5c4a46', '#14101d');
-  mid(x + 45, LOW + 13, 'In the parcel', DIM);
+  panel(x, LOW + 8, 90, 38, '#5c4a46', '#14101d');
+  mid(x + 45, LOW + 13, 'With the letter', DIM);
   icon('gold', x + 10, LOW + 26);
   text(x + 28, LOW + 29, `${S.gold} gold`, OR);
-  icon('potion', x + 10, LOW + 45);
-  text(x + 28, LOW + 48, `${S.potions} potions`, OR);
   wideButton(W / 2 - 55, 242, 110, keyed('Enter Vessen'), () => enter(G));
 }
 const enter = G => {
