@@ -36,6 +36,7 @@ import { indoors } from './town.js';
 import { stone, dither, glow } from './street.js';
 import { SFX } from './sound.js';
 import { ring } from './focus.js';
+import { numberRows } from './screens.js';
 import { BREWS } from './brews.js';
 import * as Shop from './market.js';
 
@@ -299,6 +300,11 @@ export function drawDoll(G, m) {
   }
 }
 
+/** Said below the numbers, because a smaller one in green looks like a mistake. */
+const lowIsGood = L => {
+  const N = L.filter(([n, , c]) => c !== CR && (n === 'Hit' || n === 'Armour')).map(q => q[0]);
+  return N.length ? `${N.join(' and ')}: lower is better.` : '';
+};
 /** The numbers that an item changes, as [name, value, colour]. A weapon always shows what it does. */
 export function changes(m, q, arm) {
   const A = { ...handles(m), ...pickOf(full(m)) },
@@ -307,9 +313,12 @@ export function changes(m, q, arm) {
     say = (n, k, v, low, always) => {
       if (A[k] !== B[k] || always) out.push([n, v, A[k] === B[k] ? CR : (low ? B[k] < A[k] : B[k] > A[k]) ? GREEN : RED]);
     };
-  say('Damage', 'mean', B.dmg.split(',')[0] + (B.dmg.includes(',') ? ' x2' : ''), false, arm);
+  // The colour goes by a whole round, so the fire and the time to load that it counts are shown as well.
+  const blow = B.dmg.split(',')[0] + (B.fire ? '+1d6' : '');
+  say('Damage', 'round', blow + (B.dmg.includes(',') ? ' x2' : ''), false, arm);
   say('Hit', 'thac0', B.thac0, true, arm);
   say('Reach', 'far', B.far, false, arm);
+  if (B.slow || A.slow) say('Reload', 'slow', B.slow ? 1 : 0, true);
   say('Armour', 'ac', B.ac, true);
   say('Moves', 'mv', B.mv);
   say('Hit points', 'max', B.max);
@@ -564,14 +573,14 @@ export function drawBox(G, m, { shop = null, idle, over = null, ask = null, top 
   }
   const end = L.length ? 204 : BOX.y + BOX.h - 1,
     stats = e.stats || [];
-  if (stats.length && y + 9 <= end) {
-    let X = x + 6;
-    for (const [n, v, c] of stats) {
-      const l = tw(n + ' ') + tw(v);
-      if (X + l > x + w - 4) break;
+  let X = x + 6;
+  for (const R of numberRows(stats, w - 12)) {
+    if (y + 9 > end) break;
+    X = x + 6;
+    for (const [n, v, c] of R) {
       text(X, y, n, DIM);
       text(X + tw(n + ' '), y, v, c);
-      X += l + 7;
+      X += tw(n + ' ') + tw(v) + 5;
     }
     y += 9;
   }
@@ -579,10 +588,15 @@ export function drawBox(G, m, { shop = null, idle, over = null, ask = null, top 
   else {
     // At the forge, whatever has no "Improve" button says why.
     const fixed = shop === 'forge' && !over && !tip?.number && q?.spot !== undefined && !['weapon', 'armour'].includes(SPOTS[q.spot].place);
-    for (const s of [fixed && 'Bastien only improves weapons and body armour.', e.note]) {
+    for (const s of [fixed && 'Bastien only improves weapons and body armour.', e.note, lowIsGood(stats)]) {
       // A note that has no room is left out, because half of a sentence helps nobody.
       const N = s ? wrap(s, w - 12) : [];
-      if (y + N.length * 9 > end) continue;
+      if (y + N.length * 9 > end) {
+        // Behind the last numbers there is often room for a short one.
+        const wide = x + w - 6 - X;
+        if (s === e.note && stats.length && wide > 75) right(x + w - 6, y - 9, short(s, wide), DIM);
+        continue;
+      }
       N.forEach((l, i) => text(x + 6, y + i * 9, l, e.no ? RED : DIM));
       y += N.length * 9;
     }

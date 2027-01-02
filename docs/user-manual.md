@@ -922,7 +922,7 @@ Enemies can lose heart. When half of them have fallen in a crypt, the game rolls
 - You find half of the arrows, stones and knives you used.
 - **Usually you can take one of three things.** In a guarded room, all three are [finds](#magic-weapons-armour-and-other-finds). Now and then you get "Take it all" and keep everything.
 
-Each card says who the find is for, or what Pell pays for it if nobody can use it. Below that, you see what would change for that person if they wore it. A weapon always shows "Damage", "Hit" and "Reach". Green is better than now, and red is worse. Click a card or press its number to mark it, and then "Take it" (`F`).
+Each card says who the find is for, or what Pell pays for it if nobody can use it. Below that, you see what would change for that person if they wore it. A weapon always shows "Damage", "Hit" and "Reach". Green is better than now, and red is worse. The colour of "Damage" is about a whole round: it counts the fire of a burning weapon, and that a crossbow has to be loaded, which is shown as "Reload 1". "Hit" and "Armour" are better when they're **lower**, so a smaller number there is green. Click a card or press its number to mark it, and then "Take it" (`F`).
 
 From the fifth level on, there are finds that change how somebody fights. One pair of boots steps past everything in between, for example, and one ring keeps the first spell of every fight.
 
