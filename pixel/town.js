@@ -187,6 +187,8 @@ function paintSky(p) {
     }
   }
 }
+/** The stained glass of the round window. */
+const GLASS = ['#d83848', '#3c78e8', '#f4b838', '#30a870'];
 function paintAbbey(p0) {
   let p = (x, y, w, h, c) => p0(x, y + LOW, w, h, c);
   const ground = x => hill(x) - LOW;
@@ -354,7 +356,20 @@ function paintAbbey(p0) {
       const d = Math.hypot(i + 0.25, j + 0.25),
         a = Math.atan2(j + 0.25, i + 0.25),
         rib = Math.abs((((a / Math.PI) * 4 + 8) % 1) - 0.5) > 0.42;
-      if (d < 5.6) p(290 + i, 52 + j, 0.5, 0.5, d > 4.8 ? '#8a7090' : d < 1.2 || rib || (d > 2.6 && d < 3) ? '#5a4a6c' : '#1a1030');
+      if (d < 5.6)
+        p(
+          290 + i,
+          52 + j,
+          0.5,
+          0.5,
+          d > 4.8
+            ? '#8a7090'
+            : rib || (d > 2.6 && d < 3)
+              ? '#2a1c38'
+              : d < 1.2
+                ? '#ffe8a0'
+                : GLASS[(Math.floor((a / Math.PI) * 4 + 8.5) + (d > 3 ? 1 : 0)) % 4],
+        );
     }
   for (let j = 0; j < 16; j += 0.5) {
     const a = j < 5 ? 5 * Math.sqrt(Math.max(0, 1 - ((5 - j) / 5) ** 2)) : 5;
@@ -669,8 +684,9 @@ const scene = () =>
     paintStreet(p);
     churchyard(p);
     well(p, 383, 206);
-    board(p, 230, 200);
+    // The lamps stand further back in the street than the notice board, and one of them is right behind it.
     for (const [x, y] of LAMPS) lampPost(p, x, y);
+    board(p, 230, 200);
   });
 const houseOf = k =>
   once('house' + k, HOUSES[k].w, HOUSES[k].h, (p, q) => {
@@ -719,8 +735,15 @@ function edge(key, S, x, y, col, a) {
   g.globalAlpha = 1;
 }
 
-/** Everything in the view that moves behind the houses. With `eight`, the sound comes from the bells in the tower, and not from the ninth under the hill. */
-function backLife(t, eight = false) {
+/** The upper half of one ring of sound, as a line of dots. */
+function soundRing(x, y, r, a, odd = 0) {
+  for (let i = odd % 2; i < 40; i += 2) {
+    const q = Math.PI + (i * Math.PI) / 39;
+    rect(x + Math.cos(q) * r, y + Math.sin(q) * r * 0.8, 1, 1, '#c090ff', a);
+  }
+}
+/** Everything in the view that moves behind the houses. */
+function backLife(t) {
   for (let i = 0; i < 9; i++) if (Math.sin(t / 700 + i * 2.1) > 0.5) rect(noise(i * 5, 1) * W, noise(i * 5, 2) * 55, 1, 1, '#ffffff');
   // long thin clouds
   for (let i = 0; i < 6; i++) {
@@ -743,17 +766,10 @@ function backLife(t, eight = false) {
     [290, 52],
   ])
     rect(x + EAST, y + LOW, 2, 2, '#b880ff', 0.4 + 0.5 * ring);
-  // rings of sound: whole ones around the bells in the tower, or the upper half of those from under the hill
-  const [cx, cy, n, turn] = eight ? [260, 33, 80, (Math.PI * 2) / 80] : [290, 82, 40, Math.PI / 39];
+  // rings of sound: the upper half of those from under the hill
   for (let i = 0; i < 3; i++) {
-    const k = (t / 3200 + i / 3) % 1,
-      r = 14 + k * 70;
-    for (let a = 0; a < n; a++) {
-      const q = Math.PI + a * turn,
-        x = cx + EAST + Math.cos(q) * r,
-        y = cy + LOW + Math.sin(q) * r * 0.8;
-      if ((a + i) % 2) rect(x, y, 1, 1, '#c090ff', (1 - k) * 0.45);
-    }
+    const k = (t / 3200 + i / 3) % 1;
+    soundRing(290 + EAST, 82 + LOW, 14 + k * 70, (1 - k) * 0.45, i);
   }
   // a lantern going up the path
   const k = (t / 40000) % 1,
@@ -946,9 +962,9 @@ export function drawFar(...a) {
   drawView(...a);
   ui.words = words;
 }
-function drawView(t = ui.now, S = null, eight = false) {
+function drawView(t = ui.now, S = null) {
   g.drawImage(scene(), 0, 0);
-  backLife(t, eight);
+  backLife(t);
   signText();
   for (const k in HOUSES) drawHouse(k);
   frontLife(t, S);

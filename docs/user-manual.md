@@ -343,7 +343,7 @@ In a fight, the row shows [the portraits and your actions](#a-turn).
 
 Vessen is home. You hire, buy, heal and rest here, and nothing attacks you. The line at the top of the screen always says what to do next. An exclamation mark over a house or a person means that somebody there has something new to say. In a new game there are none at first, only the arrow over Odile. After her, Joss gets one, then Pell, and then everybody else.
 
-You start with 160 gold, and two healing potions in your own character's bag.
+You start with 10 gold. Odile Marrick pays you the 160 gold from her letter when you first talk to her, and gives you 40 more and three healing potions when you agree to help.
 
 ### Where the arrow points
 

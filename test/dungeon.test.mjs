@@ -70,3 +70,6 @@ test('nobody who stands and waits shuts off a part of a level', () => {
       assert.ok(all - left - cells.size < 12, `${id} ${seed}: ${all - left - cells.size} squares are out of reach`);
     }
 });
+test('a first level that takes many tries is still made', () => {
+  for (const seed of [364186544, 364187707, 364188265, 349790143]) assert.equal(generate('l1', seed, { tough: 1 }).id, 'l1');
+});

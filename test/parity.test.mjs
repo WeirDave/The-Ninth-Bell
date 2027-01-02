@@ -96,16 +96,17 @@ test('nothing that is said in the 3D version speaks of what only the pixel versi
 });
 test('the reeve hires the party, and pays in parts for what it finds out', () => {
   const g = setup();
-  assert.equal(g.goldN, 160);
+  assert.equal(g.goldN, 10);
   talk(g, 'odile');
+  assert.equal(g.goldN, 170, 'what the letter promised');
   pick(g, /What needs to be done/);
   pick(g, /What does it pay/);
   pick(g, /Keep half/);
   pick(g, /hear it again/);
   const p = SG.view(g).potions;
   pick(g, /Thank you, Odile/);
-  assert.equal(g.goldN, 200);
-  assert.equal(SG.view(g).potions, p + 1);
+  assert.equal(g.goldN, 210);
+  assert.equal(SG.view(g).potions, p + 3);
   assert.equal(g.q('main'), 1);
   assert.ok(g.flag('kind'));
   assert.match(SG.goalOf(g), /inn/);
@@ -113,7 +114,7 @@ test('the reeve hires the party, and pays in parts for what it finds out', () =>
   talk(g, 'odile');
   pick(g, /Aldous has fallen/);
   pick(g, /find the abbot/);
-  assert.equal(g.goldN, 240);
+  assert.equal(g.goldN, 250);
   talk(g, 'odile');
   assert.ok(!g.ui.at.o.some(o => /Aldous has fallen/.test(label(g, o))));
   g.set('corvaneDead', 1);
@@ -121,7 +122,7 @@ test('the reeve hires the party, and pays in parts for what it finds out', () =>
   talk(g, 'odile');
   pick(g, /a child/);
   pick(g, /find out her name/);
-  assert.equal(g.goldN, 300);
+  assert.equal(g.goldN, 310);
 });
 test('the reeve does not send a party of two to look for company, and still tells somebody alone to', () => {
   const heard = g => {

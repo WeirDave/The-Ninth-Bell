@@ -5,7 +5,7 @@ import { GEAR, SPELLBOOK, PRAYERBOOK, CANTRIPS, FOES, about, explain, nameOf, rn
 import { TALENTS, TREE } from '../pixel/talents.js';
 import { CHOICE, RARE, WEAPONS, armsOf, kitOf } from '../pixel/weapons.js';
 import { makeMember, rollFor, CLASSES, LEANINGS, leaningOf } from '../pixel/party.js';
-import { newGame, restock, toTown, load, levelAt, handles, descend, improved } from '../pixel/saga.js';
+import { newGame, restock, toTown, load, levelAt, handles, descend, improved, speak } from '../pixel/saga.js';
 import { TALK, EVENTS, BOSS, talkOf, optionsOf, textOf, GOALS } from '../pixel/story.js';
 import * as M from '../pixel/market.js';
 import { PAIRS, partsOf, isPair } from '../pixel/classes.js';
@@ -2283,7 +2283,10 @@ test('the story is told before the dice, and the arrival accounts for the gold a
   frame(G, () => drawSaga(G, 0));
   ui.hot.find(b => b.x === 400).fn();
   assert.ok(!O.telling(), 'it can be skipped');
-  for (const t of INTRO) assert.ok(wrap(t, 430).length <= 5, t);
+  // The letter lies over the foot of the picture, and leaves most of it to be seen.
+  INTRO.forEach(t => assert.ok(wrap(t, 450).length <= 5, t));
+  assert.equal(S.gold, 10);
+  assert.match(INTRO.at(-1), /10 gold pieces for the journey.* 160 more/);
   G.making = false;
   assert.equal(S.stage, 'intro');
   frame(G, () => drawSaga(G, 0));
@@ -2291,16 +2294,32 @@ test('the story is told before the dice, and the arrival accounts for the gold a
   assert.equal(S.stage, 'town');
   assert.ok(wrap(ARRIVAL.replace('{hero}', 'WWWWMMMMAAAA'), 340).length <= 5);
   assert.match(ARRIVAL, new RegExp(`${S.gold} gold pieces`));
-  assert.equal(S.potions, 2);
-  assert.match(ARRIVAL, /two healing potions/);
+  assert.equal(S.potions, 0);
   const N = TALK.odile.nodes,
     gift = N.go.o[0].ok.fx;
-  assert.equal(gift.potion, 1);
+  assert.equal(gift.potion, 3);
   for (const { t } of N.go.t) {
     assert.match(t, new RegExp(`${gift.gold} gold pieces`));
-    assert.match(t, /a healing potion/);
+    assert.match(t, /three healing potions/);
   }
   assert.deepEqual(over, []);
+});
+
+test('Odile pays what her letter promised when she first meets the party, and only then', () => {
+  for (const flags of [{}, { prior: 1 }, { prior: 1, corvane: 1 }]) {
+    const S = game('mage');
+    S.flags = { ...flags };
+    S.deepest = flags.corvane ? 5 : flags.prior ? 2 : 0;
+    S.gold = 10;
+    const words = () => textOf(talkOf('odile').nodes[S.talk.node], S);
+    assert.ok(speak(S, 'odile'));
+    assert.match(words(), /^You came! .*160/);
+    assert.equal(S.gold, 170);
+    S.talk = null;
+    assert.ok(speak(S, 'odile'));
+    assert.doesNotMatch(words(), /^You came!/);
+    assert.equal(S.gold, 170);
+  }
 });
 
 test('the ninth bell is heard once in the opening, when its second page opens', async () => {

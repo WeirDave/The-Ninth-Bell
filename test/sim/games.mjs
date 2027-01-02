@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { SPELLBOOK, PRAYERBOOK, openTo } from '../../pixel/rules.js';
 import * as Saga from '../../pixel/saga.js';
 import * as Market from '../../pixel/market.js';
-import { finder } from '../../pixel/goods.js';
+import { finder, gain } from '../../pixel/goods.js';
 import * as Thief from '../../pixel/thief.js';
 import * as Skills from '../../pixel/skills.js';
 import { score, TOP } from '../../pixel/locks.js';
@@ -44,13 +44,15 @@ export const person = (cls, r, id = 'm1') => {
   const race = Object.keys(RACES).find(k => RACES[k].classes.includes(cls));
   return makeMember({ id, name: cls + id, cls, race, look: 0, ab: rollFor(cls, race, r).ab });
 };
-/** A new game whose party has exactly these classes. */
+/** A new game whose party has exactly these classes, and has the gold from Odile's letter and two potions. */
 export function game(seed, classes, gold = 0) {
   const r = rnd(seed),
     S = Saga.newGame(seed, person(classes[0], r));
   S.party.push(...classes.slice(1).map((c, i) => ({ ...person(c, r, 'x' + i) })));
   for (const m of S.party) m.hp = Saga.maxOf(m);
-  S.gold += gold;
+  S.flags.welcome = 1;
+  S.gold = 160 + gold;
+  gain(S, 'potion', 2);
   S.stage = 'town';
   return S;
 }

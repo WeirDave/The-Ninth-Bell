@@ -13,7 +13,8 @@
 //   Every level has an old lantern. A lit one carries people to the door of the inn, and the abbey gate leads back to it. Only Pell knows how
 //   they are lit, because it is written on the back of the recipe for his potions, and he does not tell just anybody.
 //   The flag `lantern` is set in saga.js when the party looks at a dark one. `pellno` and `lesson` last until the next room is won.
-//   The fifth letter went out with a purse of 160 gold pieces and two healing potions, which is what a new game begins with.
+//   The fifth letter went out with a bank note for 10 gold pieces, which is what a new game begins with. It promises 160 more, and Odile
+//   pays them as soon as she meets the party: see WELCOME. The potions come from her as well, once the party has agreed to help.
 //   Halvard's tenth bell, which is nearly finished, will be loud enough to call the living as well.
 //
 // A conversation: { n, who, area, start, nodes: { id: { t, o: [option] } } }. TALK, EVENTS and BOSS all use this format.
@@ -48,14 +49,20 @@ import { TALES, taleIn, ownerOf, named, talesAfter } from './tales.js';
 import { PAST, waiting, named as withPast } from './past.js';
 import { LESSON, calls } from './lesson.js';
 
+/** The fifth letter, in Odile's own words, one page for each picture. She wrote it days before anybody came, so it does not count the nights. */
 export const INTRO = [
-  `For three hundred years, the eight bells of the Abbey of Saint Orrin told the town of Vessen when to get up, when to pray and when to go to bed. Nobody ever asked why there were so many of them, or why they were so loud.`,
-  `Forty nights ago, on the night of the first snow, the eight bells fell silent, and a ninth bell began to ring. There is no ninth bell in the tower. The sound came from deep under the ground.`,
-  `The abbot and his monks went down to look for it, and hardly any came back. Then the dead got up. They walked to the houses where they used to live, and they knocked. On the second night they knocked harder.`,
-  `Odile Marrick, the reeve of Vessen, wrote five letters. Four of them asked for soldiers, and no soldiers came. The fifth asked for anybody at all. Now it is the middle of winter, and the river is frozen from bank to bank. This evening, one person came in through the gate, out of the snow, with that letter. Who was it?`,
+  `To anybody who will come,\nMy name is Odile Marrick, and I look after the town of Vessen. For three hundred years, the eight bells of our abbey have told us when to get up, when to pray and when to go to bed. I never asked why there were so many of them, or why they had to be so loud. I wish I had.`,
+  `On the night of the first snow, all eight bells fell silent, and a ninth bell began to ring. There is no ninth bell in our tower. The sound comes from deep under the ground, and it has not stopped since.`,
+  `The abbot and his monks went down to look for it, and hardly any of them came back. Then the dead got up. They walk to the houses where they used to live, and they knock. On the second night they knocked harder. I know how this sounds. I would not believe it either.`,
+  `I have written four letters to ask for soldiers, and no soldiers have come. So I am writing this with the hope of finding someone to help us. I have enclosed a bank note for 10 gold pieces for the journey. Bring me this letter, and I will give you 160 more. Come because you want to help us, or come for the money. I don't mind which. Please hurry. It is the middle of winter, and nobody here sleeps.`,
 ];
-/** Told once there is somebody to tell it about. It accounts for the gold and the potions that a new game begins with. */
-export const ARRIVAL = `{hero} has carried the fifth letter through the snow for three days. It came in a parcel, with 160 gold pieces that were collected from door to door, and two healing potions from the chapel. "This is for hiring help," Odile Marrick had written. "If you haven't run off with it, you're the person we need."`;
+/** Who signs the last page. */
+export const SIGNED = 'Odile Marrick';
+/** Told once there is somebody to tell it about. It accounts for the gold that a new game begins with. */
+export const ARRIVAL = `{hero} has walked through the snow for three days, with Odile Marrick's letter and the bank note for 10 gold pieces. It is getting dark when the gate of Vessen comes into sight. Somewhere under the ground, a bell is ringing.`;
+
+/** What Odile promised in the letter. She pays it once, when she first meets the party. */
+export const WELCOME = { flag: 'welcome', gold: 160 };
 
 export const AREAS = {
   undercroft: { n: 'The Undercroft', d: 'Where the abbey buried its monks, its neighbours and its secrets.' },
@@ -139,12 +146,12 @@ export const TALK = {
             re: 'what',
             k: '5',
             if: { many: 1 },
-            t: `You came! Welcome to Vessen. I'm Odile Marrick, and I wrote that letter. Four others went out asking for soldiers, and nobody answered. But you did, and you didn't take the money and run! You even found company!\nDarn it, I had a whole speech ready, and now I can't remember a word of it. Sorry. Nobody here has slept since the bell started.\nSo tell me, how much do you already know?`,
+            t: `You came! Welcome to Vessen. I'm Odile Marrick, and I wrote that letter. Four others went out asking for soldiers, and nobody answered. But you did, and you didn't just take the 10 gold and run! You even found company! Here's your 160 gold.\nDarn it, I had a whole speech ready, and now I can't remember a word of it. Sorry. Nobody here has slept since the bell started.\nSo tell me, how much do you already know?`,
             b: `There you are. So, how much do you already know?`,
           },
           {
             re: 'what',
-            t: `You came! Welcome to Vessen. I'm Odile Marrick, and I wrote that letter. Four others went out asking for soldiers, and nobody answered. But you did, and you didn't take the money and run!\nDarn it, I had a whole speech ready, and now I can't remember a word of it. Sorry. Nobody here has slept since the bell started.\nSo tell me, how much do you already know?`,
+            t: `You came! Welcome to Vessen. I'm Odile Marrick, and I wrote that letter. Four others went out asking for soldiers, and nobody answered. But you did, and you didn't just take the 10 gold and run! Here are the 160 I promised you.\nDarn it, I had a whole speech ready, and now I can't remember a word of it. Sorry. Nobody here has slept since the bell started.\nSo tell me, how much do you already know?`,
             b: `There you are. So, how much do you already know?`,
           },
         ],
@@ -256,21 +263,21 @@ export const TALK = {
           {
             k: '0',
             if: { depth: 1, many: 1 },
-            t: `Then take 40 gold pieces more, and a healing potion from Brother Anselm. You have been down there without them, so I will not tell you what it is like. Stay together, and count each other on the stairs. I shall be counting up here.`,
+            t: `Then take 40 gold pieces more, and three healing potions from Brother Anselm. You have been down there without them, so I will not tell you what it is like. Stay together, and count each other on the stairs. I shall be counting up here.`,
           },
           {
             k: '0',
             if: { depth: 1 },
-            t: `Then take 40 gold pieces more, and a healing potion from Brother Anselm. You have been down there without them, so I will not tell you what it is like. If you are short of help, there is always somebody new at the inn. Do not go down alone.`,
+            t: `Then take 40 gold pieces more, and three healing potions from Brother Anselm. You have been down there without them, so I will not tell you what it is like. If you are short of help, there is always somebody new at the inn. Do not go down alone.`,
           },
           {
             k: '1',
             if: { many: 1 },
-            t: `Then take 40 gold pieces more, and a healing potion from Brother Anselm at the chapel. You've been to the inn already, I see. Good. Stay together down there, and look after each other. The abbey gate is at the end of the street, past the chapel.`,
+            t: `Then take 40 gold pieces more, and three healing potions from Brother Anselm at the chapel. You've been to the inn already, I see. Good. Stay together down there, and look after each other. The abbey gate is at the end of the street, past the chapel.`,
           },
           {
             k: '1',
-            t: `Then take 40 gold pieces more, and a healing potion from Brother Anselm at the chapel. Put the gold with the money from the letter, go and see Joss, and hire help at the inn. Do not go down alone. Nobody who did has come back. When you have a party, the abbey gate is at the end of the street, past the chapel.`,
+            t: `Then take 40 gold pieces more, and three healing potions from Brother Anselm at the chapel. Go and see Joss at the inn, and hire some help. Do not go down alone. Nobody who did has come back. When you have a party, the abbey gate is at the end of the street, past the chapel.`,
           },
         ],
         o: [
@@ -280,7 +287,7 @@ export const TALK = {
             if: { not: 'odile' },
             ok: {
               say: `She hands everything over at once. "Come back and tell me what you find," says Odile. "I would like somebody to come back."`,
-              fx: { flag: 'odile', gold: 40, potion: 1 },
+              fx: { flag: 'odile', gold: 40, potion: 3 },
             },
           },
         ],
@@ -4647,6 +4654,13 @@ const greeting = (node, S) => {
   return q && (!S.talk?.brief || S.talk.brief === q.b) ? q : undefined;
 };
 
+/** What Odile says to somebody she has never met. `due` is set if her greeting would be another one, because the party went down before it came to her. */
+export function welcomeOf(S) {
+  const L = TALK.odile.nodes.a.t,
+    q = L.find(t => t.re === 'what' && check(t.if, S));
+  return { t: q.t, due: L.find(t => check(t.if, S)) !== q };
+}
+
 /** What the saved game calls the text that is shown here now. One place can have several, and each is new until it has been read. */
 const heardAs = (node, S) => {
   const L = typeof node.t === 'string' ? [{}] : node.t,
@@ -4702,6 +4716,16 @@ export function arrive(S, talk, k, first = false) {
   } else {
     if (H[at]) brief = remind();
     H[at] = 1;
+  }
+  // Odile pays what her letter promised, once. A party that has been down there before it meets her is greeted and paid all the same.
+  if (first && talk.id === 'odile' && !S.flags?.[WELCOME.flag]) {
+    const { t, due } = welcomeOf(S);
+    if (due) {
+      brief = t;
+      H['odile/a:5'] = 1;
+    }
+    S.flags = { ...S.flags, [WELCOME.flag]: 1 };
+    S.gold = (S.gold || 0) + WELCOME.gold;
   }
   return { node: k, said: null, to: null, ok: true, brief };
 }

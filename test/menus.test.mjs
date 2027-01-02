@@ -263,6 +263,7 @@ test('Settings, Inventory, a shop and Save without a mouse', async () => {
   const worn = Object.values(g.hero.ch.equip).filter(Boolean).length;
   assert.ok(worn < 5);
   key('Escape');
+  g.goldN = 160;
   ui.open('shop', 'temple');
   const n = g.goldN;
   go(U, /Potion of Healing|Healing/);
@@ -292,11 +293,11 @@ test('the story comes before the character, and the whole way into Vessen needs 
   key('Enter', { repeat: true });
   assert.match($('#modal').textContent, /three hundred years/, 'a key held down turns no pages');
   key('Enter');
-  assert.match($('#modal').textContent, /Forty nights/);
+  assert.match($('#modal').textContent, /first snow/);
   key('Escape');
   assert.match($('#modal').textContent, /three hundred years/);
   for (let i = 0; i < 3; i++) key('Enter');
-  assert.match($('#modal').textContent, /Who was it\?/);
+  assert.match($('#modal').textContent, /four letters/);
   assert.equal(at(U), 'Create a character');
   key('Enter');
   assert.equal(ui.panel, 'create');
@@ -308,13 +309,13 @@ test('the story comes before the character, and the whole way into Vessen needs 
   await U.run(3);
   assert.ok(g.playing);
   assert.equal(ui.panel, 'intro');
-  assert.match($('#modal').textContent, new RegExp(`${g.hero.name} has carried the fifth letter`));
+  assert.match($('#modal').textContent, new RegExp(`${g.hero.name} has walked through the snow`));
   assert.ok(g.vista > 0, 'the first view waits');
   key('Enter');
   assert.equal(ui.panel, null);
   assert.ok(g.vista > 0);
   assert.equal(U.doc.activeElement, $('#view'));
-  assert.equal(g.goldN, 160);
+  assert.equal(g.goldN, 10);
 });
 test('Escape on the first page of the story goes back to the title, and Skip goes on to the character', async () => {
   const U = open(),

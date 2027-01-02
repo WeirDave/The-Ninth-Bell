@@ -13,6 +13,7 @@ const SEED = +(process.env.SEED || 5);
 const game = (fame = 0, cls = 'thief') => {
   const S = Saga.newGame(SEED, makeMember({ name: 'Wren', cls, race: 'human', ab: rollFor(cls, 'human', rng(3)).ab }));
   Object.assign(S, { stage: 'town', gold: 900, fame });
+  S.flags.welcome = 1;
   return S;
 };
 /** Goes through a conversation by the beginnings of its answers. A die shows 19, or 2 if `luck` is false. Returns what was last told below the words. */

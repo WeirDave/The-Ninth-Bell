@@ -156,8 +156,9 @@ export function band(r, depth) {
 export function generate(id, seed, diff = {}, v = 13, drained = false) {
   const L = LEVELS[id];
   if (id === 'town') return layout(Map2, RNG, { ROCK, FLOOR, WATER });
-  // Try seeds until the level validates: stairs, set pieces and spawns all reachable.
-  for (let k = 0; k < 60; k++) {
+  // Try seeds until the level validates: stairs, set pieces and spawns all reachable. With the porter on the first level only about one in nine does, and
+  // sixty tries were now and then too few.
+  for (let k = 0; k < 1000; k++) {
     const r = new RNG(seed + k * 7919);
     const m = L.gen === 'rooms' ? rooms(L, r) : L.gen === 'cave' ? cave(L, r) : bell(L);
     if (m && finish(m, L, r, diff, v)) {

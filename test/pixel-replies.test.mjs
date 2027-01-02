@@ -138,15 +138,15 @@ test('the page for reading has every conversation on it', () => {
 test('Odile sees whether somebody has come alone, and tells nobody who has company to look for some', () => {
   const O = TALK.odile.nodes,
     one = { id: 'm1', name: 'Ash', cls: 'fighter', hp: 9 },
-    ALONE = /the money and run!\nDarn it|hire help|short of help|go down alone/;
+    ALONE = /10 gold and run! Here are the 160 I promised you|hire some help|short of help|go down alone/;
   const at = (n, deepest) => {
     const S = { ...state(''), deepest, party: Array.from({ length: n }, (_, i) => ({ ...one, id: 'm' + i })) };
     return [textOf(O.a, S), textOf(O.go, S)];
   };
   for (const n of [2, 3, 4])
     for (const d of [0, 1, 3]) for (const t of at(n, d)) assert.doesNotMatch(t, ALONE, `${n} people on level ${d}`);
-  assert.match(at(1, 0)[0], /the money and run!\nDarn it/);
-  assert.match(at(1, 0)[1], /hire help at the inn\. Do not go down alone/);
+  assert.match(at(1, 0)[0], /10 gold and run! Here are the 160 I promised you/);
+  assert.match(at(1, 0)[1], /hire some help\. Do not go down alone/);
   assert.match(at(1, 2)[1], /Do not go down alone/);
   // Somebody who has met her alone, and comes back with company, is not greeted a second time as if they were new.
   const S = { ...state(''), deepest: 0, stage: 'town' };
