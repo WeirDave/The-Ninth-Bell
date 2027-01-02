@@ -10,6 +10,7 @@ import { TALK, EVENTS, BOSS, talkOf, optionsOf, textOf, GOALS } from '../pixel/s
 import * as M from '../pixel/market.js';
 import { PAIRS, partsOf, isPair } from '../pixel/classes.js';
 import { CORES, CORE_COST, SECOND_COST } from '../pixel/late.js';
+import { seeded } from './seeded.mjs';
 
 const SEED = +(process.env.SEED || 3),
   copy = q => JSON.parse(JSON.stringify(q));
@@ -24,7 +25,7 @@ function game(cls = 'mage', gold = 1000, seed = SEED) {
 // ---------- the screens, drawn on a canvas that only takes notes. All of this comes before the first test, as tests begin while the file still waits for an import.
 
 // The dice of character creation, so that a failure can be repeated with the same SEED.
-Math.random = rng(SEED);
+seeded(rng(SEED));
 const over = [],
   words = [],
   pictures = [];
