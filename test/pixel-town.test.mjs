@@ -2033,7 +2033,7 @@ test('every race and class is described in full, whatever is pointed at, and not
       words.length = 0;
       frame(G, () => drawCreate(G), x, y);
       assertApart();
-      assert.ok(!words.some(w => w[0] < 352 && w[1] > 164 && w[1] < 173), 'the words end above the edge of the panel');
+      assert.ok(!words.some(w => w[0] < 352 && w[1] > 173 && w[1] < 182), 'the words end above the edge of the panel');
     },
     spot = s => ui.hot.find(b => b.s === s);
   over.length = 0;
@@ -2046,7 +2046,7 @@ test('every race and class is described in full, whatever is pointed at, and not
     for (const cls of RACES[race].classes) {
       spot(isPair(cls) ? 'Multi-class' : 'Single class')?.fn();
       draw();
-      for (const b of ui.hot.filter(b => b.y >= 60 && b.y < 90)) assert.ok(b.x + b.w <= 352 && b.y + b.h <= 89, `${race}: ${b.s}`);
+      for (const b of ui.hot.filter(b => b.y >= 71 && b.y < 101)) assert.ok(b.x + b.w <= 352 && b.y + b.h <= 100, `${race}: ${b.s}`);
       spot(CLASSES[cls].name).fn();
       draw();
       assert.equal(shownClass(), cls);
