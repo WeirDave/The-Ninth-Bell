@@ -19,6 +19,7 @@ test('every people has as many names for women as for men, and no name is for bo
       f = L.filter(n => P.sexOfName(n) === 'f');
     assert.equal(new Set(L).size, L.length);
     assert.equal(f.length * 2, L.length, race);
+    assert.ok(L.length >= 32, `${race} has only ${L.length} names`);
     for (const sex of ['f', 'm']) for (let s = 0; s < 40; s++) assert.equal(P.sexOfName(P.nameFor(race, rng(s), [], sex)), sex);
   }
 });

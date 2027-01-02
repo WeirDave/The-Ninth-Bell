@@ -22,6 +22,7 @@ export * as CH from '../../src/champions.js';
 export { generate, bfs } from '../../src/dungeon.js';
 export * as RN from '../../src/renown.js';
 export * as LN from '../../src/learned.js';
+export { NAMES as INN_NAMES } from '../../src/inn.js';
 import { Combat } from '../../src/combat.js';
 import { Casting } from '../../src/casting.js';
 import { Goods } from '../../src/goods.js';
