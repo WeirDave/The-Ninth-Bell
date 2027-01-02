@@ -183,6 +183,8 @@ test('"Done" shows the spells of whoever still has to choose, whoever is shown l
   S.stage = 'spells';
   S.party[3].spells = [];
   await playOn(S);
+  // Everybody who casts has had their turn, and then the cleric is looked at again.
+  await portrait(3);
   await portrait(2);
   assert.ok(see(`prayers for ${S.party[2].name}`));
   await on(named('(F) Done'));

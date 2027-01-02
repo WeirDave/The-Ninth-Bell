@@ -115,11 +115,16 @@ test('Esc goes back from every screen, or opens the menu where there is nothing 
   assert.equal(B.S.stage, 'walk', 'a note is put away');
   assert.ok(!see('Go on'), 'and the menu stays shut');
   await playOn(game(1, four, 100));
-  for (const k of ['inn', 'shop', 'forge', 'chapel', 'gate', 'board']) {
+  for (const k of ['inn', 'hire', 'school', 'shop', 'forge', 'chapel', 'gate', 'board']) {
     Town.openPlace(k);
     await frame(2);
     await key('Escape');
     await frame(2);
+    if (k === 'hire') {
+      assert.equal(Town.inPlace(), 'inn', 'first to the bar');
+      await key('Escape');
+      await frame(2);
+    }
     assert.ok(!button('Back to town'), k);
   }
   B.game.character('m1');

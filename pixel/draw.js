@@ -357,7 +357,7 @@ const keyless = s => s.replace(/^\((\S+)\)( ?)/, (_, c, gap) => (gap ? '' : c));
 /** The way to the menu, at the upper left of every page of a game. It names its key, because Esc often only goes one step back. Returns where it ends. */
 export function menuButton(fn, y = 3, x = 2) {
   const s = withKey('Home', 'Menu'),
-    b = { x, y, w: Math.max(54, tw(s) + 5), h: touch ? 14 : 13 },
+    b = { x, y, w: Math.max(54, tw(s) + 12), h: touch ? 14 : 13 },
     on = inBox(b);
   panel(b.x, b.y, b.w, b.h, on ? GOLD : '#a88654', on ? '#7a3040' : '#2a1e30');
   mid(b.x + b.w / 2, b.y + (touch ? 4 : 3), s, on ? GOLD : CR);

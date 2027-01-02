@@ -81,7 +81,7 @@ test('the page about a person and the inn have buttons for it', async () => {
   assert.deepEqual(ids(B.S), ['x0', 'x1', 'm1', 'x2']);
   assert.equal(sheet.id, 'm1', 'the page stays open');
   await key('Escape');
-  Town.openPlace('inn');
+  Town.openPlace('hire');
   await frame(10);
   const p = button(b => b.tipKey?.member === 'm1');
   await click(p.x + 5, p.y + 5);

@@ -517,7 +517,7 @@ test('the button stands clear of the words in the street, in every house and on 
   toTown(S);
   openPlace();
   clear('street');
-  for (const k of ['inn', 'forge', 'shop', 'chapel', 'gate']) {
+  for (const k of ['inn', 'hire', 'school', 'forge', 'shop', 'chapel', 'gate']) {
     openPlace(k);
     clear(k);
     assert.equal(inPlace(), k);
@@ -526,7 +526,7 @@ test('the button stands clear of the words in the street, in every house and on 
     press('Escape');
     assert.equal(inPlace(), k, 'Escape closes only the journal');
     frame();
-    const more = ui.hot.find(b => b.tipKey?.swap || (k === 'inn' && b.w === 118 && b.h === 17));
+    const more = ui.hot.find(b => b.tipKey?.swap || (k === 'hire' && b.w === 118 && b.h === 17));
     if (more) {
       more.fn();
       clear(k + ', the list');

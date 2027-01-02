@@ -50,7 +50,7 @@ test('a new game, from the title to the street', async () => {
 test('hiring, healing and a better weapon', async () => {
   const S = game(1, ['fighter', 'thief'], 900);
   await playOn(S);
-  Town.openPlace('inn');
+  Town.openPlace('hire');
   await frame(2);
   const n = B.S.party.length;
   for (let i = 0; i < 20 && !button('Hire') && !button('(F) Hire'); i++) await key('ArrowRight');

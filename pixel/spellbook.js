@@ -117,7 +117,7 @@ export function drawSpellbook(G, id, close) {
     y = TOP + 2 * HIGH + 5;
   wash();
   mid(W / 2, 11, 'What is left until the next rest', GOLD);
-  wideButton(W - 84, 5, 58, withKey('Esc', 'Back'), close, true, 19);
+  wideButton(W - 92, 5, 66, withKey('Esc', 'Back'), close, true, 19);
   // There is nothing else to press here, so the cursor of the keys begins on it.
   Object.assign(ui.hot.at(-1), { start: true, away: false });
   S.party.forEach((m, i) => drawOne(G, m, i, m.id === id));

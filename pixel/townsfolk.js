@@ -156,10 +156,11 @@ const PEOPLE = {
       f.cap(MID + 4, sh + 2, MID + 1, sh + 8, 0.7, 0.7, R, { line: false });
       f.dots(MID - 1, sh + 6, ['.g.', 'ggg', '.g.', '.g.'], { g: GOLD[4] });
       nape(f, A, C);
-      f.ell(MID - 0.6, y - 1, 8.8, 7.6, G);
+      // A monk's tonsure: one wreath of short hair round the bare crown, which ends above the ears.
+      for (const s of [-7.4, 6.8]) f.ell(MID + s, y + 0.6, 1.5, 2.2, C.skin);
       face(f, MID, y, C, { old: 1, brow: G, iris: '#48689a' });
-      f.ell(MID, y - 5, 7, 5.4, C.skin, { line: false, b: 0.12, clip: (X, Y) => Y < y - 4.4 });
-      for (const s of [-8, 7]) f.ell(MID + s, y - 1, 2.2, 3.4, G);
+      f.ell(MID - 0.2, y - 4.6, 7.8, 5.8, G, { clip: (X, Y) => Y < y - 5 + (Math.abs(X - MID) > 5.4 ? 4 : 0) + ((X | 0) % 2) });
+      f.ell(MID, y - 8, 6.2, 3.2, C.skin, { line: false, b: 0.16 });
     },
   },
   perpetua: {

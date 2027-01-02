@@ -127,10 +127,11 @@ That's how every conversation works: read, then click an answer. Nobody is timin
 You need some help before you go down. The gate only opens for two people or more.
 
 1. Click the **Inn**. The yellow arrow is over it now.
-2. Joss, the innkeeper, says hello. Click **"Nothing more, thank you."**
-3. Click **"New to this? See a suggested party"**. You see the page in the picture below.
-4. Click **"Hire these three"**.
-5. Click **Back to town**.
+2. You're at the bar. Click **"Hire somebody"**, under the yellow arrow.
+3. Joss, the innkeeper, tells you how it works. Click **"Nothing more, thank you."**
+4. Click **"New to this? See a suggested party"**. You see the page in the picture below.
+5. Click **"Hire these three"**.
+6. Click **To the bar**, and then **Back to town**.
 
 <p align="center"><img src="images/suggested-party.jpg" width="720" alt="A suggested party of four, with what each of them is good for"></p>
 
@@ -296,7 +297,7 @@ So after a rough trip, go to both. Then:
 | **Forge** | Buy weapons and armour, make them better, or swap a weapon |
 | **School** | Ask about the old stories |
 
-A sign with an exclamation mark means that somebody there has something new to say.
+A sign with an exclamation mark means that somebody there has something new to say. In a new game you only see the yellow arrow at first. The signs come one after another, once you have talked to Odile.
 
 That's your first trip done, and every trip after it works the same way. The rest of this page is for looking things up when you need them.
 

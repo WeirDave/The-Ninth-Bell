@@ -62,7 +62,7 @@ test('at the inn the cursor of somebody alone begins on the suggested party, unt
   const S = game(1, ['fighter'], 200);
   S.deepest = 0;
   await playOn(S);
-  Town.openPlace('inn');
+  Town.openPlace('hire');
   await key('k');
   await frame(12);
   assert.match(on(), /suggested party/);
