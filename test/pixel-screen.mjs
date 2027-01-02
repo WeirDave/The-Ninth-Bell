@@ -248,7 +248,7 @@ export async function tour(visit) {
   for (const m of S.party) m.points = 1;
   await playOn(S);
   await at('street');
-  for (const k of ['inn', 'shop', 'forge', 'chapel', 'gate', 'board']) {
+  for (const k of ['inn', 'hire', 'school', 'shop', 'forge', 'chapel', 'gate', 'board']) {
     Town.openPlace(k);
     await at(k);
     for (let i = 0; i < 2; i++) {
@@ -261,7 +261,7 @@ export async function tour(visit) {
   await at('shop with gold');
   Town.openPlace('forge');
   await at('forge with gold');
-  Town.openPlace('inn');
+  Town.openPlace('hire');
   await key('ArrowRight');
   await at('inn with gold');
   Town.openPlace();

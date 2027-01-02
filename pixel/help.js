@@ -311,11 +311,11 @@ const PAGES = [
   [
     'Vessen',
     () => [
-      ['Inn', 'Hire companions, and sleep to get spells and prayers back.'],
+      ['Inn', 'Hire companions, talk to Joss, or spend the night to get spells and prayers back.'],
       ['Forge', 'Buy and improve weapons and armour. Before the first trip, everybody can exchange their weapon for free.'],
       ["Pell's", 'Buy potions and camping gear, and sell what you find. Before the first trip, every third healing potion is free.'],
       ['Chapel', 'Have wounds healed. A night at the inn does not do that.'],
-      ['School', 'Ask about the old stories.'],
+      ['School', 'Ask about the old stories. There is a hint for the next level on the blackboard, and a lesson for mages.'],
       ['Abbey Gate', 'The way down. It opens for two people or more.'],
       [
         'Growing',
