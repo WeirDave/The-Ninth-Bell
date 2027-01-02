@@ -10,7 +10,7 @@ import { full } from '../pixel/sheet.js';
 import { isA, partsOf } from '../pixel/classes.js';
 import { fits, handsFull } from '../pixel/saga.js';
 import { GENTLE, ORDINARY, STRONGER } from '../pixel/danger.js';
-import { LOOKS, tintOf } from '../pixel/art-people.js';
+import { LOOKS, tintOf, sexOf } from '../pixel/art-people.js';
 import { read, partOf, reachOf, lasting } from '../pixel/journey.js';
 import { CLASSES, RACES, makeCharacter, xpNext, derive, putOn, canUse } from './rules.js';
 import { SPELLS, CANTS, START_SPELLS, LEVELS, ORDER } from './data.js';
@@ -152,13 +152,8 @@ const nearest = (T, c) => {
   const far = q => [1, 3, 5].reduce((n, i) => n + (parseInt(q.slice(i, i + 2), 16) - parseInt(c.slice(i, i + 2), 16)) ** 2, 0);
   return Object.keys(T).reduce((a, b) => (far(T[b]) < far(T[a]) ? b : a));
 };
-/** Some figures of the pixel version have a beard or wear the habit of a nun. The others could be anybody, and then the name decides, always in the same way. */
+/** Some figures of the pixel version were first painted as a woman or as a man. Every one of them has a picture for both, so this is only about which one comes closest. */
 const FIGURE = { isaude: 'f', wren: 'f', brannoc: 'm', corvin: 'm', sunstaff: 'm' };
-const sexOf = p => {
-  const L = LOOKS[p.cls],
-    n = [...p.name].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
-  return FIGURE[L[p.look % L.length].spr] || (n % 2 ? 'f' : 'm');
-};
 /** The look of the pixel version that suits somebody best: a figure that could be them. The colours are chosen on top of it. */
 const figureOf = ch => {
   const L = LOOKS[ch.cls],
@@ -186,6 +181,7 @@ function toPixel(ch) {
       cls: ch.cls,
       race: ch.race,
       look: figureOf(ch),
+      sex: ch.sex === 'f' ? 'f' : 'm',
       hair: nearest(HAIR, ch.look?.hair),
       cloth: nearest(CLOTH, ch.look?.cloth),
       wep: usual(ch.cls),

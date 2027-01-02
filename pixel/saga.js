@@ -15,6 +15,7 @@ import {
   flatten,
   numberOf,
 } from './rules.js';
+import { sexOf } from './art-people.js';
 import { BREWS, brewsIn, bottlesAt, isSpecial, kindAt, wordsOf } from './brews.js';
 import { WEAPONS, armed, armsOf, kitOf, weaponOf, mayUse } from './weapons.js';
 import { COST, FOES, RISEN } from './foes.js';
@@ -1245,6 +1246,7 @@ export function load(text) {
       if (m.core2 && (!CORES[m.core2] || !m.core)) delete m.core2;
       m.raise ??= raisesBy(m.level);
       m.raised ||= [];
+      /* before there was a choice, everybody was what their picture shows */ m.sex = sexOf(m);
       m.wep = weaponOf(m);
       if (!CANTRIPS.includes(m.cantrip)) delete m.cantrip;
       if (m.prayers) m.prayers = m.prayers.filter(k => PRAYERBOOK.includes(k));

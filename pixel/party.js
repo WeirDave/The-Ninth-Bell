@@ -1,6 +1,6 @@
 // Who can go down under the abbey: ability scores, peoples, classes, levels, and the strangers who can be hired.
 // Plain data and no drawing. Chance always comes from `r`, a function that returns 0 to 1.
-import { LOOKS } from './art-people.js';
+import { LOOKS, sexOf } from './art-people.js';
 import { TALENTS } from './talents.js';
 import { DEFAULT_SPELLS, opensAt } from './rules.js';
 import { PAIRS, SHARED, partsOf, isPair, isA, leaderOf } from './classes.js';
@@ -316,7 +316,7 @@ export const NAMES = {
     'Hale',
     'Brisa',
     'Edric',
-    'Wilmot',
+    'Wenna',
     'Sable',
     'Jory',
     'Agnes',
@@ -324,12 +324,22 @@ export const NAMES = {
     'Merrin',
     'Piers',
   ],
-  elf: ['Aelis', 'Sorrel', 'Thalien', 'Ilvane', 'Caerys', 'Lirien', 'Faelan', 'Nuala', 'Elowen', 'Sylvar', 'Miriel', 'Tamsin'],
+  elf: ['Aelis', 'Sorrel', 'Thalien', 'Ilvane', 'Caelan', 'Lirien', 'Faelan', 'Nuala', 'Elowen', 'Sylvar', 'Miriel', 'Tamsin'],
   halfelf: ['Kestrel', 'Arden', 'Lyra', 'Devin', 'Talis', 'Ember', 'Soren', 'Mirela', 'Rhys', 'Maeve', 'Corra', 'Teague'],
   dwarf: ['Boran', 'Hilda', 'Dagna', 'Gunnar', 'Brokk', 'Gerda', 'Ulfgar', 'Magna', 'Orsik', 'Runa', 'Torvin', 'Helga'],
   gnome: ['Fizzle', 'Nim', 'Pocket', 'Bramble', 'Tock', 'Wimble', 'Quill', 'Dabble', 'Sprocket', 'Minnow', 'Ludo', 'Pip'],
   halfling: ['Poppy', 'Milo', 'Bertram', 'Clover', 'Tansy', 'Finch', 'Rosie', 'Burdock', 'Juniper', 'Barley', 'Nettle', 'Dill'],
 };
+
+/** The names of women. All the others belong to men, and every people has as many of the one as of the other. */
+const HERS = new Set(
+  (
+    'Maren Tilda Linnet Brisa Wenna Sable Agnes Merrin Aelis Lirien Nuala Elowen Miriel Tamsin Kestrel Lyra Ember Mirela Maeve Corra ' +
+    'Hilda Dagna Gerda Magna Runa Helga Nim Pocket Bramble Dabble Minnow Pip Poppy Clover Tansy Rosie Juniper Nettle'
+  ).split(' '),
+);
+/** Whether a name from the lists is that of a woman, 'f', or of a man, 'm'. These are the values of the 3D version as well. */
+export const sexOfName = name => (HERS.has(name) ? 'f' : 'm');
 
 // What strangers say for themselves at the inn.
 const SAYS = {
@@ -459,13 +469,14 @@ export function rollFor(cls, race, r) {
 }
 
 /** `ab` is what was rolled, before the changes that somebody's people make. */
-export function makeMember({ id = 'm1', name, cls, race, look = 0, hair, cloth, ab, wep = usual(cls) }) {
+export function makeMember({ id = 'm1', name, cls, race, look = 0, sex, hair, cloth, ab, wep = usual(cls) }) {
   const m = {
     id,
     name,
     cls,
     race,
     look,
+    sex: sexOf({ cls, race, look, sex }),
     ...(hair && { hair }),
     ...(cloth && { cloth }),
     wep,
@@ -586,9 +597,11 @@ export function grant(m, xp, r = () => 0.5) {
   return m.level - was;
 }
 
-export function nameFor(race, r, taken = []) {
-  const free = NAMES[race].filter(n => !taken.includes(n));
-  return pick(r, free.length ? free : NAMES[race]);
+/** A name of somebody of a people, and of a woman or a man if `sex` says so. */
+export function nameFor(race, r, taken = [], sex = null) {
+  const all = NAMES[race].filter(n => !sex || sexOfName(n) === sex),
+    free = all.filter(n => !taken.includes(n));
+  return pick(r, free.length ? free : all);
 }
 /** A race that can be this class. About half of all people in Vessen are human. */
 function raceFor(cls, r) {
@@ -598,8 +611,10 @@ function raceFor(cls, r) {
 /** A whole character for somebody who does not want to choose: one of the four basic classes, because everything else assumes that a player knows them. */
 export function anybody(r) {
   const cls = pick(r, CORE),
-    race = raceFor(cls, r);
-  return { cls, race, look: Math.floor(r() * LOOKS[cls].length), name: nameFor(race, r), ...rollFor(cls, race, r) };
+    race = raceFor(cls, r),
+    look = Math.floor(r() * LOOKS[cls].length),
+    name = nameFor(race, r);
+  return { cls, race, look, name, sex: sexOfName(name), ...rollFor(cls, race, r) };
 }
 /** What clerics for hire pray for, the best first: those who heal, and those who fight. */
 const HEALING = ['serious', 'serious', 'cure', 'cure', 'spirit', 'bless'],
@@ -963,7 +978,7 @@ export function feeOf(m, leader = null) {
 }
 /**
  * Strangers at the inn: a crowd() with names, trades and fees.
- * Nobody shares a name or a line, and people of one class look different for as long as there are looks left.
+ * There are always both women and men among them, and never more than two of three are the same. Nobody shares a name or a line, and people of one class look different for as long as there are looks left.
  */
 export function recruits(r, { party = [], depth = 0, n = 6 } = {}) {
   const lead = leaderOf(party) || null,
@@ -982,15 +997,19 @@ export function recruits(r, { party = [], depth = 0, n = 6 } = {}) {
     let id = 'r' + Math.floor(r() * 1e9).toString(36);
     while (old.includes(id)) id += 'x';
     const way = LEANINGS[cls][lean];
+    const many = ['f', 'm'].find(s => out.filter(m => m.sex === s).length >= Math.ceil((n * 2) / 3)),
+      name = nameFor(
+        race,
+        r,
+        all.map(q => q.name),
+        many && (many === 'f' ? 'm' : 'f'),
+      );
     const m = makeMember({
       id,
       cls,
       race,
-      name: nameFor(
-        race,
-        r,
-        all.map(q => q.name),
-      ),
+      name,
+      sex: sexOfName(name),
       look: looks.length ? pick(r, looks) : Math.floor(r() * LOOKS[cls].length),
       ab,
       wep: pick(r, way.wep),

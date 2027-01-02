@@ -2,7 +2,7 @@
 import { GEAR, placeOf } from './rules.js';
 import { PAL, PAL_FOES, FLAME, FIRE } from './art.js';
 import { shape } from './letters.js';
-import { PAL_PEOPLE, LOOKS, paletteOf } from './art-people.js';
+import { PAL_PEOPLE, LOOKS, paletteOf, sexOf } from './art-people.js';
 import { edgeOf } from './arms.js';
 import { emblem } from './icons.js';
 import { finer } from './shade.js';
@@ -226,14 +226,14 @@ export function sprite(kind, pal = '', flip = false, mode = '') {
   let worn;
   if (isStand(kind)) return (looks[key] = stand(kind, { flip, mode }));
   if (isMonster(kind)) return (looks[key] = monster(kind, P, { flip, mode }));
-  const { spr, race, wep, dead } = cast[kind] || { spr: kind, race: 'human', wep: ON_TITLE[kind] };
+  const { spr, race, wep, dead, sex } = cast[kind] || { spr: kind, race: 'human', wep: ON_TITLE[kind] };
   if (!isBody(spr)) throw new Error(`There is no picture of ${kind}`);
   for (const k of pal ? pal.split(',') : [])
     if (bodyPal[k]) {
       Object.assign(P, bodyPal[k].pal);
       worn = bodyPal[k].worn;
     }
-  return (looks[key] = build(spr, race, wep, P, { flip, mode: mode === 'ear' ? '' : mode, ear: mode === 'ear', worn, dead }));
+  return (looks[key] = build(spr, race, wep, P, { flip, mode: mode === 'ear' ? '' : mode, ear: mode === 'ear', worn, dead, sex }));
 }
 /** How tall somebody is on the screen, for what floats over their head. */
 export const tall = k => sprite(k, palOf(k)).height;
@@ -258,7 +258,7 @@ const cast = {},
   bodyPal = {};
 /** Everything about somebody that can be seen. */
 const signOf = m =>
-  [m.cls, m.look || 0, m.hair || '', m.cloth || '', m.race, m.wep, m.plus.w, m.plus.a, m.core || '', ...m.finds].join('/');
+  [m.cls, m.look || 0, m.hair || '', m.cloth || '', m.race, sexOf(m), m.wep, m.plus.w, m.plus.a, m.core || '', ...m.finds].join('/');
 /** Whether the picture that is kept of somebody still shows what they wear. */
 export const dressed = m => cast[m.id]?.sign === signOf(m);
 /** The name under which the colours and the finds of somebody are kept. Every change in what they wear gives another one, so that no old picture is shown. */
@@ -292,6 +292,7 @@ export function dress(m) {
     sign: signOf(m),
     spr: LOOKS[m.cls][(m.look || 0) % LOOKS[m.cls].length].spr,
     race: m.race,
+    sex: sexOf(m),
     wep: m.wep || usual(m.cls),
   };
   // The same person as an undead copy: see mirror.js.

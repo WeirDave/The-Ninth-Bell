@@ -35,10 +35,11 @@ const BUILD = {
   gnome: { leg: 8, body: 11, w: 0.94 },
   halfling: { leg: 8, body: 10, w: 0.9 },
 };
-/** Where everything of somebody is. `x` turns a distance from the middle into a place. */
+/** Where everything of somebody is. `x` turns a distance from the middle into a place. With `fem` it is a woman, who is a little narrower and has a waist. */
 export function stance(race = 'human', o = {}) {
-  const B = { ...BUILD[race], ...o },
-    hip = GROUND - B.leg,
+  const B = { ...BUILD[race], ...o };
+  if (B.fem) B.w *= 0.94;
+  const hip = GROUND - B.leg,
     sh = hip - B.body,
     x = d => MID + d * B.w;
   return { ...B, x, hip, sh, head: sh - 9, foot: GROUND, hand: [MID + 11 * B.w + 5, sh + 9.4], off: [MID - 12 * B.w, sh + 12] };
@@ -143,21 +144,22 @@ export function gown(f, A, R, { wide = 13, hem = null, folds = 2.1, trim = null 
     );
 }
 export function trunk(f, A, R, { wide = 8.4, folds = 0, b = 0 } = {}) {
-  const { x, sh, hip } = A;
+  const { x, sh, hip } = A,
+    waist = wide - (A.fem ? 2.6 : 1.4);
   f.poly(
     [
       [x(-wide + 1.4), sh - 1],
       [x(wide - 1.4), sh - 1],
       [x(wide), sh + 3],
-      [x(wide - 1.4), hip],
-      [x(-wide + 1.4), hip],
+      [x(waist), hip],
+      [x(-waist), hip],
       [x(-wide), sh + 3],
     ],
     R,
     { round: 0.8, folds, tilt: -0.06, b },
   );
 }
-export function belt(f, A, R, G, w = 7.6) {
+export function belt(f, A, R, G, w = A.fem ? 6.8 : 7.6) {
   const { x, hip } = A;
   f.poly(
     [
@@ -176,8 +178,8 @@ export function skirt(f, A, R, { wide = 9.6, long = 7, folds = 2, b = 0, rag = 0
   long *= A.tuck || 1;
   rag *= A.tuck || 1;
   const P = [
-    [x(-7.2), y],
-    [x(7.2), y],
+    [x(A.fem ? -6.4 : -7.2), y],
+    [x(A.fem ? 6.4 : 7.2), y],
     [x(wide), y + long],
   ];
   if (rag) for (let i = 1; i < 6; i++) P.push([x(wide - (i * wide) / 3), y + long + (i % 2 ? rag : -rag * 0.4)]);
@@ -243,13 +245,25 @@ const deadFace = (f, x, y, S) =>
       c: S[1],
     },
   );
-/** The face itself, with eyes that look to the right. `frown` lowers the brows, and `old` puts lines in it. */
+/** The features of a woman: thin brows, lashes, and a small red mouth. */
+function womanly(f, x, y, { b, w, i, S, h }, mouth) {
+  f.dots(x - 4, y - 4, ['..bb...bb..', '.b..b.b..b.', 'kkkk..kkkk.', '.wi..h.wi..', '.wi..h.wi..', '.....hS....'], {
+    b,
+    w,
+    i,
+    S,
+    h,
+    k: EYE,
+  });
+  if (mouth) f.dots(x - 4, y + 3, ['...rrrr....', '....LL.....'], { r: '#a83244', L: '#d8707a' });
+}
+/** The face itself, with eyes that look to the right. `frown` lowers the brows, `old` puts lines in it, and `fem` makes it the face of a woman. */
 export function face(
   f,
   x,
   y,
   C,
-  { brow = null, iris = EYE, white = '#f6f0e4', old = 0, mouth = true, wide = 6.6, frown = 0, ear = 0 } = {},
+  { brow = null, iris = EYE, white = '#f6f0e4', old = 0, mouth = true, wide = 6.6, frown = 0, ear = 0, fem = false } = {},
 ) {
   const S = C.skin,
     b = (brow || C.hair)[1];
@@ -258,16 +272,17 @@ export function face(
       [x - wide + 0.6, y - 6],
       [x + wide, y - 6],
       [x + wide + 0.4, y + 1],
-      [x + wide - 1.6, y + 5.4],
-      [x + 2.6, y + 7.4],
-      [x - 1.4, y + 7.2],
-      [x - wide + 1, y + 3.6],
+      [x + wide - (fem ? 2.6 : 1.6), y + 5.4],
+      [x + (fem ? 2 : 2.6), y + 7.4],
+      [x - (fem ? 0.6 : 1.4), y + 7.2],
+      [x - wide + (fem ? 1.6 : 1), y + 3.6],
     ],
     S,
     { round: 0.5, b: 0.14 },
   );
   if (C.dead) deadFace(f, x, y, S);
   if (C.dead) return ear ? ears(f, x, y, C, ear) : undefined;
+  if (fem) return womanly(f, x, y, { b, w: white, i: iris, S: S[2], h: S[5] }, mouth);
   f.dots(
     x - 4,
     y - 3,
@@ -324,6 +339,21 @@ export function beard(f, x, y, R, { long = 8, wide = 6 } = {}) {
   );
   f.dots(x - 3, y + 2, ['.lll.lll.', 'll.....ll', '...mmm...'], { l: R[4], m: '#5c2430' });
 }
+/** A short beard on the chin, and a moustache. */
+function goatee(f, x, y, R) {
+  f.poly(
+    [
+      [x - 2, y + 5.4],
+      [x + 4.4, y + 5.4],
+      [x + 3, y + 9.4],
+      [x + 0.8, y + 11],
+      [x - 1, y + 9],
+    ],
+    R,
+    { folds: 1 },
+  );
+  f.dots(x - 3, y + 2, ['.hhhhhhh.', 'hh.....hh'], { h: R[2] });
+}
 export function hairBack(f, x, y, R, { long = 0, big = 1 } = {}) {
   if (long)
     f.poly(
@@ -338,6 +368,36 @@ export function hairBack(f, x, y, R, { long = 0, big = 1 } = {}) {
       R,
       { folds: 1.8, b: -0.14 },
     );
+}
+/** Hair in front of both shoulders, as far down as `long`. */
+function tresses(f, x, y, R, long = 16) {
+  for (const [d, k] of [
+    [-1, 1],
+    [1, 0.86],
+  ])
+    f.poly(
+      [
+        [x + d * 9, y - 2],
+        [x + d * 5.8, y - 2],
+        [x + d * 5.6, y + long * 0.45 * k],
+        [x + d * 4.6, y + long * 0.8 * k],
+        [x + d * 7, y + long * k],
+        [x + d * 10.4, y + long * 0.72 * k],
+      ],
+      R,
+      { folds: 1 },
+    );
+}
+/** A plait from one place to another, with a tie at the end. */
+function plait(f, x, y, X, Y, R, tie, r = 2.5) {
+  const n = Math.max(3, round(Math.hypot(X - x, Y - y) / 3));
+  for (let i = 0; i <= n; i++) {
+    const t = i / n;
+    f.ell(x + (X - x) * t + (i % 2 ? 0.5 : -0.5), y + (Y - y) * t, r - t * 0.6, 2.3, R, { b: i % 2 ? 0.1 : -0.06 });
+  }
+  f.ell(X, Y + 3.4, 1.3, 2.2, R);
+  f.box(X - 2, Y + 1, 4, 1, tie[5]);
+  f.box(X - 2, Y + 2, 4, 1, tie[3]);
 }
 export function hairTop(f, x, y, R, { parting = 0, tuft = 0, up = 0 } = {}) {
   f.ell(x - 0.6, y - 2.4 - up, 8.4, 7.6 + up, R, {
@@ -521,12 +581,12 @@ const BODY = {
       pauldron(f, A, 1, C.steel, -0.1);
       pauldron(f, A, -1, C.steel);
     },
-    hairBack(f, x, y, C) {
-      hairBack(f, x, y, C.hair, { long: 7 });
+    hairBack(f, x, y, C, fem) {
+      hairBack(f, x, y, C.hair, { long: fem ? 15 : 7 });
     },
     head(f, x, y, C, o) {
       face(f, x, y, C, o);
-      if (!o.beard) beard(f, x, y, C.hair, { long: 4 });
+      if (!o.beard && !o.fem) beard(f, x, y, C.hair, { long: 4 });
       if (!o.bare) hairTop(f, x, y, C.hair);
     },
   },
@@ -589,13 +649,14 @@ const BODY = {
       pauldron(f, A, 1, C.steel, -0.1);
       pauldron(f, A, -1, C.steel);
     },
-    hairBack(f, x, y, C) {
-      hairBack(f, x, y, C.hair, { long: 15 });
+    hairBack(f, x, y, C, fem) {
+      hairBack(f, x, y, C.hair, { long: fem ? 15 : 5 });
     },
     head(f, x, y, C, o) {
       face(f, x, y, C, o);
       if (!o.bare) {
         hairTop(f, x, y, C.hair, { parting: 1 });
+        if (!o.fem) return;
         f.poly(
           [
             [x - 8.4, y - 5],
@@ -629,8 +690,8 @@ const BODY = {
       collar(f, A, C.green, 9.6, 6, { folds: 1.4, b: 0.08 });
       f.ell(A.x(1), A.sh + 2, 1.8, 1.8, C.gold);
     },
-    hairBack(f, x, y, C) {
-      hairBack(f, x, y, C.hair, { long: 6 });
+    hairBack(f, x, y, C, fem) {
+      hairBack(f, x, y, C.hair, { long: fem ? 12 : 6 });
     },
     head(f, x, y, C, o) {
       face(f, x, y, C, o);
@@ -676,8 +737,8 @@ const BODY = {
         f.ell(x(a), sh + b, r, 3.8, C.beard, { b: s, line: Math.abs(a) > 8 });
       for (let i = -11; i < 12; i += 3) f.box(x(i), sh + 3 + (i & 1), 1, 2, C.beard[i % 2 ? 1 : 5]);
     },
-    hairBack(f, x, y, C) {
-      hairBack(f, x, y, C.hair, { long: 10 });
+    hairBack(f, x, y, C, fem) {
+      hairBack(f, x, y, C.hair, { long: fem ? 5 : 10 });
     },
     head(f, x, y, C, o) {
       face(f, x, y, C, o);
@@ -725,7 +786,15 @@ const BODY = {
       );
       f.cap(x(3), hip - 2, x(4), hip + 8, 1.2, 1, C.gold);
     },
+    // The monk has his cowl down, and the crown of his head is shaved.
+    monk(f, x, y, C, o) {
+      face(f, x, y, C, o);
+      if (o.bare) return;
+      f.ell(x - 0.5, y - 2.6, 8.2, 6.6, C.hair, { clip: (X, Y) => Y < y - 3 + (X < x - 4.6 ? 6 : 0) + (X > x + 6 ? 3 : 0) });
+      f.ell(x - 0.3, y - 7.4, 6.6, 3.7, C.skin, { b: 0.2 });
+    },
     head(f, x, y, C, o) {
+      if (!o.fem) return this.monk(f, x, y, C, o);
       if (!o.bare)
         f.poly(
           [
@@ -757,6 +826,9 @@ const BODY = {
     },
   },
   sunstaff: {
+    hairBack(f, x, y, C, fem) {
+      if (fem) hairBack(f, x, y, C.hair, { long: 5 });
+    },
     legs: (f, A, C, o) => legs(f, A, C, { cloth: C.red, ...o }),
     sleeve: 'red',
     cuff: 'white',
@@ -781,6 +853,13 @@ const BODY = {
     },
     head(f, x, y, C, o) {
       face(f, x, y, C, { ...o, old: 1 });
+      if (o.fem) {
+        if (o.bare) return;
+        f.ell(x - 5, y - 9.4, 4.6, 4.2, C.hair, { b: 0.06 });
+        hairTop(f, x, y, C.hair, { parting: 1 });
+        f.cap(x - 8, y - 7.4, x - 2, y - 11.6, 0.9, 0.9, C.gold, { line: false });
+        return;
+      }
       if (!o.bare)
         f.poly(
           [
@@ -809,7 +888,7 @@ const BODY = {
     },
     head(f, x, y, C, o) {
       face(f, x, y, C, { ...o, old: 1, brow: C.beard });
-      beard(f, x, y, o.beard || C.beard, { long: 11, wide: 6.4 });
+      if (!o.fem) beard(f, x, y, o.beard || C.beard, { long: 11, wide: 6.4 });
       if (o.covered) return;
       const R = C.blue;
       f.poly(
@@ -860,11 +939,12 @@ const BODY = {
       collar(f, A, C.gold, 8.8, 4);
       belt(f, A, C.leather, C.gold);
     },
-    hairBack(f, x, y, C) {
-      hairBack(f, x, y, C.hair, { long: 15 });
+    hairBack(f, x, y, C, fem) {
+      hairBack(f, x, y, C.hair, { long: fem ? 15 : 5 });
     },
     head(f, x, y, C, o) {
       face(f, x, y, C, { ...o, iris: '#5a2a9a' });
+      if (!o.beard && !o.fem) goatee(f, x, y, C.hair);
       if (o.bare) return;
       hairTop(f, x, y, C.hair, { parting: 1 });
       f.poly(
@@ -909,6 +989,7 @@ const BODY = {
           { round: 0.8 },
         );
         f.dots(x - 5, y - 4, ['hhhh....hh'], { h: C.lock || C.leather[2] });
+        if (!o.beard && !o.fem) goatee(f, x, y, C.hair);
       }
     },
     over(f, A, C) {
@@ -1030,12 +1111,12 @@ const BODY = {
       );
       collar(f, A, C.white, 6, 3, { folds: 2 });
     },
-    hairBack(f, x, y, C) {
-      hairBack(f, x, y, C.hair, { long: 9 });
+    hairBack(f, x, y, C, fem) {
+      hairBack(f, x, y, C.hair, { long: fem ? 14 : 9, big: fem ? 1.1 : 1 });
     },
     head(f, x, y, C, o) {
       face(f, x, y, C, o);
-      if (!o.beard) f.dots(x - 3, y + 3, ['h..hh..h', '.hh..hh.', '........', '...hh...'], { h: C.hair[1] });
+      if (!o.beard && !o.fem) f.dots(x - 3, y + 3, ['h..hh..h', '.hh..hh.', '........', '...hh...'], { h: C.hair[1] });
       if (o.bare) return;
       f.ell(x - 0.6, y - 6.4, 7.4, 6, C.dark, { b: 0.1, clip: (X, Y) => Y < y - 4 });
       brim(f, x - 0.4, y - 4.6, C.dark, { wide: 13.4, up: 0.16 });
@@ -1127,20 +1208,51 @@ export function flameAt(f, x, y, s = 1, cold = 0) {
 
 /** What a look is usually painted with: the letters of the colours, for whatever the smith and the finds change. */
 export const isBody = k => !!BODY[k];
+/** Who is a woman if nothing else is known about them. All the others are men. */
+export const WOMEN = ['isaude', 'shield', 'orb', 'wren'];
 /** Pictures of people whose hair is out of sight. */
 const COVERED = ['brannoc', 'vigil', 'isaude', 'knives', 'wren'];
+/** What is seen of the hair of a woman in front of her, whatever she has on her head. Dwarf women have two long plaits with rings of gold. */
+function womansHair(f, x, y, A, C, spr, race) {
+  const R = spr === 'corvin' ? C.beard : C.hair,
+    { sh } = A,
+    low = sh + A.body * 0.62;
+  if (race === 'dwarf') {
+    for (const s of [-1, 1]) plait(f, x + s * 8.4, y + 2, A.x(s * 7), low + 1, R, C.gold, 2.7);
+    return;
+  }
+  if (spr === 'brannoc' || spr === 'axe') plait(f, x + 7.4, y + 4, A.x(5.4), low, R, C.gold);
+  if (spr === 'longbow') for (const s of [-1, 1]) plait(f, x + s * 7, y + 2, A.x(s * 6), low - 1, R, C.red, 2.1);
+  if (spr === 'knives') plait(f, x - 8, y + 2, A.x(-7), low + 1, R, C.red);
+  if (['vigil', 'corvin', 'wren'].includes(spr)) tresses(f, x, y, R, A.body + 5);
+  if (spr === 'isaude' && C.lock) tresses(f, x, y, R, 10);
+  if (spr === 'blades') {
+    f.cap(x - 9, y - 6, x - 13.4, y + 1, 2.6, 3.4, R);
+    f.cap(x - 13.4, y + 1, x - 12, y + 12, 3.4, 1, R);
+  }
+  if (spr === 'rapier')
+    for (const s of [-1, 1])
+      for (let i = 0; i < 4; i++) f.ell(x + s * (7.6 + (i % 2) * 0.8), y + 1 + i * 3.4, 2.5, 2.3, R, { b: s < 0 ? 0.06 : -0.06 });
+}
 /** Somebody who wears no finds, and has had nothing improved. */
 const PLAIN = { w: 0, a: 0, tone: {} };
 /**
  * Paints somebody. `spr` is how they are dressed, `P` the colour of every letter, and `wep` what they hold. `worn` names the find in each place,
  * with the smith's work on the weapon as `w` and on the armour as `a`, and the light of each find in `tone`. With `ear` they hold nothing, and have a
- * hand behind the ear on the right.
+ * hand behind the ear on the right. `sex` is 'f' or 'm', and both have a picture of their own in every way to be dressed.
  */
-export function build(spr, race, wep, P, { worn: W = PLAIN, dead = 0, ear: listens = false, ...o } = {}) {
+export function build(
+  spr,
+  race,
+  wep,
+  P,
+  { worn: W = PLAIN, dead = 0, ear: listens = false, sex = WOMEN.includes(spr) ? 'f' : 'm', ...o } = {},
+) {
   if (dead) P = rotten(P);
   if (listens) W = { ...W, offhand: null };
   const B = listens ? { ...BODY[spr], front: null, fire: null, orb: null } : BODY[spr],
-    A = stance(race),
+    fem = sex === 'f',
+    A = stance(race, { fem }),
     C = { ...colours(P), dead },
     f = new Model(80, 88),
     hx = MID,
@@ -1148,16 +1260,16 @@ export function build(spr, race, wep, P, { worn: W = PLAIN, dead = 0, ear: liste
     bare = race === 'halfling',
     robe = ['isaude', 'sunstaff', 'corvin', 'orb'].includes(spr);
   const ear = race === 'elf' ? 2 : race === 'halfelf' ? 1 : 0,
-    H = { beard: race === 'dwarf' ? C.hair : null },
+    H = { fem, beard: race === 'dwarf' && !fem ? C.hair : null },
     swing = DANGLES.includes(wep),
     hand = swing ? [A.hand[0], A.sh + 2] : A.hand,
     AA = roomFor(A, W, robe),
     r = robe ? 3.4 : 2.8;
   if (cloaked(W)) mantle(f, A, C, spr, W);
   else if (B.back) B.back(f, A, C);
-  if (B.hairBack) B.hairBack(f, hx, hy, C);
+  if (B.hairBack) B.hairBack(f, hx, hy, C, fem);
   // Under a helmet, a veil, a hood or a scarf, hair is only seen if a colour was chosen for it.
-  else if (C.lock && COVERED.includes(spr)) hairBack(f, hx, hy, C.hair, { long: 11, big: 1.12 });
+  else if (C.lock && COVERED.includes(spr)) hairBack(f, hx, hy, C.hair, fem ? { long: 11, big: 1.12 } : { long: 5 });
   if (W.head) locks(f, hx, hy, C, spr);
   B.legs(f, A, C, bare ? { bare: true } : {});
   legwear(f, A, C, W, bare);
@@ -1194,23 +1306,10 @@ export function build(spr, race, wep, P, { worn: W = PLAIN, dead = 0, ear: liste
   else own();
   if (ear) ears(f, hx, hy, C, ear);
   if (B.over && W.head !== 'hood' && !cloaked(W)) B.over(f, A, C);
-  if (C.lock && COVERED.includes(spr))
-    for (const [d, k] of [
-      [-1, 1],
-      [1, 0.8],
-    ])
-      f.poly(
-        [
-          [hx + d * 9.4, hy - 1],
-          [hx + d * 5.8, hy - 1],
-          [hx + d * 5.6, hy + 7 * k],
-          [hx + d * 7.4, hy + 14 * k],
-          [hx + d * 10.6, hy + 10 * k],
-        ],
-        C.hair,
-        { folds: 1 },
-      );
-  amulet(f, A, W, H.beard || spr === 'corvin' || spr === 'sunstaff');
+  if (fem) womansHair(f, hx, hy, A, C, spr, race);
+  // A man has short hair, and so only a little of it shows at the temples.
+  else if (C.lock && COVERED.includes(spr)) for (const d of [-1, 1]) f.box(hx + (d < 0 ? -6 : 5), hy - 3, 2, 5, C.hair[3]);
+  amulet(f, A, W, H.beard || (!fem && (spr === 'corvin' || spr === 'sunstaff')));
   if (listens) {
     const elbow = [A.x(14), A.sh + 6],
       palm = [hx + 11.5, hy + 3];
