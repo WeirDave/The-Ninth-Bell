@@ -1,10 +1,9 @@
-// The view from the bell tower that both versions open with: where the moon, the hill with the abbey and the roofs of Vessen are. Only the places
-// are here, on a screen of 480 by 270, so that the two titles show the same picture. Each version paints it in its own way.
+// The view from the bell tower on the title: where the moon, the hill with the abbey and the roofs of Vessen are, on a screen of 480 by 270. It is painted in
+// belfry.js.
 
 /** Where the picture ends and the buttons begin. */
 export const FOOT = 216;
-export const SKY = ['#070614', '#0d0a22', '#171034', '#271a4a', '#43265e', '#6a3468', '#984a68'];
-/** The brightness of the sky at a height, from 0 to 1 along `SKY`. */
+/** The brightness of the sky at a height, from 0 to 1 along the colours of the night. */
 export const glow = y => Math.min(1, (y / 196) ** 1.7);
 export const MOON = { x: 294, y: 98, r: 13, haze: 34 };
 /** Its dark spots, as [x, y, width], measured from its middle. */
@@ -18,26 +17,17 @@ export const STARS = Array.from({ length: 90 }, (_, i) => ({
   y: 30 + ((i * 67 + i * i * 3) % 110),
   bright: !(i % 5),
 }));
-/** The top of the hill at `x`. */
-export const hillAt = x => 176 - 26 * Math.exp(-(((x - 190) / 62) ** 2)) - 7 * Math.sin(x / 47) - 3 * Math.sin(x / 13);
-/** The abbey: its tower and its nave as [x, y, width, height], each with a roof as high as `up`, and its windows. */
-export const ABBEY = {
-  tower: [176, 126, 11, 40],
-  nave: [187, 136, 26, 30],
-  up: { tower: 12, nave: 6 },
-  windows: [
-    [180, 131, 3, 5],
-    [192, 141, 2, 6],
-    [199, 141, 2, 6],
-    [206, 141, 2, 6],
-  ],
-};
-/** The houses, from left to right: `top` is where the walls begin below the roof, and `lit` the colours of the two windows, if anybody is awake. */
+/** The top of the hill at `x`. It is broad enough for the abbey. */
+export const hillAt = x => 184 - 20 * Math.exp(-(((x - 204) / 95) ** 6)) - 4 * Math.sin(x / 47) * Math.min(1, Math.abs(x - 205) / 120);
+/** The abbey of abbey.js: the foot of its door, and how large it is from so far away. */
+export const ABBEY = { x: 200, y: 165, size: 0.33 };
+/** The houses, from left to right: `top` is where the walls begin below the roof, and `lit` the colours of the two windows, if anybody is awake. One of them is the chapel. */
 export const HOUSES = (() => {
   const L = [];
   for (let i = 0, x = 4; x < 480; i++) {
-    const w = 26 + ((i * 11) % 17);
-    L.push({ x, w, top: 196 - ((i * 7) % 12), lit: i % 3 !== 1 ? ['#ffb84a', i % 2 ? '#ffb84a' : '#c8702c'] : null });
+    const chapel = i === 4,
+      w = chapel ? 28 : 34 + ((i * 11) % 17);
+    L.push({ x, w, chapel, top: 196 - ((i * 7) % 12), lit: i % 3 !== 1 ? ['#ffb84a', i % 2 ? '#ffb84a' : '#c8702c'] : null });
     x += w - 2;
   }
   return L;

@@ -166,3 +166,25 @@ test('the line at the top lies beside the button for the menu, whatever it says 
     for (const q of L) assert.ok(q.x > end && q.x + q.w <= W, `${q.s} at ${q.x}`);
   }
 });
+test('the moon and the abbey stand clear of the words and of each other, and the roofs reach from side to side', async () => {
+  const { ABBEY, FOOT, HOUSES, MOON, hillAt } = await import('../pixel/vista.js'),
+    { afar } = await import('../pixel/abbey.js');
+  let [left, right, top] = [480, 0, 270];
+  afar(
+    (x, y, w) => {
+      left = Math.min(left, x);
+      right = Math.max(right, x + w);
+      top = Math.min(top, y);
+    },
+    ABBEY.x,
+    ABBEY.y,
+    ABBEY.size,
+  );
+  assert.ok(MOON.y + MOON.r < hillAt(MOON.x) && MOON.x - MOON.r > right);
+  assert.ok(top > 96);
+  // It stands on the hill from one end to the other, and the chapel is the only house with a point.
+  for (let x = left; x < right; x++) assert.ok(Math.abs(hillAt(x) - ABBEY.y) < 2.5, `the hill at ${x}`);
+  assert.equal(HOUSES.filter(h => h.chapel).length, 1);
+  assert.ok(HOUSES.every(h => h.top + 16 <= FOOT));
+  assert.ok(HOUSES.at(-1).x + HOUSES.at(-1).w >= 480);
+});

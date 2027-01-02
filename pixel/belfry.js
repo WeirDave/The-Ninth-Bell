@@ -2,7 +2,8 @@
 import { g, W, H, fine, rect, button, ui } from './draw.js';
 import { SFX } from './sound.js';
 import { motion } from './motion.js';
-import { ABBEY, FOOT, HOUSES, MOON, SEAS, SKY, STARS, glow, hillAt } from './vista.js';
+import { afar } from './abbey.js';
+import { ABBEY, FOOT, HOUSES, MOON, SEAS, STARS, glow, hillAt } from './vista.js';
 
 /** From the pull at the rope to the stroke of the clapper, in milliseconds. */
 export const PULL = 170;
@@ -177,8 +178,9 @@ function clapper(lean, ball) {
 }
 
 // ---------- what stands still
-const FAR = '#1c1434',
-  NEAR = '#0c0918';
+const NIGHT = ['#060a1c', '#0a1230', '#111c48', '#1a2860', '#283a78', '#3a4c8c'],
+  HILL = ['#2c3a70', '#44548c', '#6476b0', '#8c9cd0', '#b0bee6'],
+  NEAR = '#14162e';
 let still = null;
 /** The night, the moon, the hill with the abbey, the roofs of Vessen, and the stone and the beam of the tower. */
 function backdrop() {
@@ -189,7 +191,7 @@ function backdrop() {
       q.fillStyle = c;
       q.fillRect(x, y, w, h);
     };
-  for (let y = 0; y < FOOT; y++) for (let x = 0; x < W; x++) box(x, y, 1, 1, tone(SKY, glow(y), x, y));
+  for (let y = 0; y < FOOT; y++) for (let x = 0; x < W; x++) box(x, y, 1, 1, tone(NIGHT, glow(y), x, y));
   for (const s of STARS) box(s.x, s.y, 1, 1, s.bright ? '#e8e4ff' : '#6a62a0');
   // The moon in its haze.
   const { x: mx, y: my, r, haze } = MOON;
@@ -197,34 +199,76 @@ function backdrop() {
     for (let x = mx - haze; x < mx + haze; x++) {
       const d = Math.hypot(x + 0.5 - mx, y + 0.5 - my);
       if (d < r) box(x, y, 1, 1, Math.hypot(x - mx - 5, y - my + 4) > r + 1 - grain(x, y) * 4 ? '#b8b4d8' : '#f4f0e4');
-      else if (d < haze && (haze - d) / (haze - r) > grain(x, y) * 1.5) box(x, y, 1, 1, '#2c2450');
+      else if (d < haze && (haze - d) / (haze - r) > grain(x, y) * 1.5) box(x, y, 1, 1, '#223268');
     }
   for (const [x, y, w] of SEAS) box(mx + x, my + y, w, 2, '#d0cce0');
-  // The hill, and the abbey on it with a light that does not belong there.
+  // The hill in the snow, and the abbey on it, as it stands above the town.
   for (let x = 0; x < W; x++) {
     const y = Math.round(hillAt(x));
-    box(x, y, 1, FOOT - y, FAR);
-    box(x, y, 1, 1, '#7a6ca8');
+    for (let j = y; j < FOOT; j++)
+      box(x, j, 1, 1, j === y ? '#dfe8fc' : tone(HILL, 0.9 - (j - y) / 46 - 0.16 * Math.sin(x / 23 + j / 7), x, j));
   }
-  const [tx, ty, tw, th] = ABBEY.tower,
-    [nx, ny, nw, nh] = ABBEY.nave;
-  box(tx, ty, tw, th, FAR);
-  for (let i = 0; i * 2 < ABBEY.up.tower; i++) box(tx + i, ty - 1 - i * 2, tw - i * 2, 2, FAR);
-  box(nx, ny, nw, nh, FAR);
-  for (let i = 0; i < ABBEY.up.nave; i++) box(nx + i, ny - 1 - i, nw - i * 2, 1, i ? FAR : '#7a6ca8');
-  ABBEY.windows.forEach(([x, y, w, h], i) => box(x, y, w, h, i ? '#a868f0' : '#c890ff'));
-  // The roofs, with snow on them and a light here and there.
-  for (const { x, w, top, lit } of HOUSES) {
-    const half = w >> 1;
-    for (let j = 0; j <= half; j++) {
-      box(x + half - j - 1, top - half + 10 + j, j * 2 + 2, 1, NEAR);
-      if (j < half) for (const e of [x + half - j - 1, x + half + j - 1]) box(e, top - half + 9 + j, 2, 1, '#9a92c8');
+  afar(box, ABBEY.x, ABBEY.y, ABBEY.size);
+  // The roofs: broad ones with a ridge, as in the street below. Only the chapel has a point.
+  [...HOUSES.filter(h => !h.chapel), ...HOUSES.filter(h => h.chapel)].forEach(({ x, w, top, lit, chapel }, i) => {
+    const high = chapel ? 16 : 9 + ((i * 5) % 4),
+      slope = j => (chapel ? Math.round((j / high) * (w >> 1)) : Math.round((j / high) * 6)),
+      inset = chapel ? w >> 1 : 6,
+      foot = top + (chapel ? -3 : 6),
+      up = foot - high;
+    for (let j = foot; j < FOOT; j++)
+      for (let k = x + 1; k < x + w - 1; k++) box(k, j, 1, 1, tone([NEAR, '#232648', '#34365c'], 0.6 - (k - x) / w / 1.6, k, j));
+    if (!chapel) {
+      const c = i % 2 ? x + 8 : x + w - 12;
+      box(c, up - 6, 5, 10, NEAR);
+      box(c - 1, up - 7, 7, 2, '#b4bce4');
     }
-    box(x + 1, top + 10, w - 2, H, NEAR);
-    box(x + 5, top - 4, 4, 9, NEAR);
-    box(x + 4, top - 5, 6, 1, '#9a92c8');
-    if (lit) lit.forEach((c, i) => box(x + half + [-5, 2][i], top + 12, 3, 4, c));
-  }
+    for (let j = 0; j < high; j++) {
+      const a = x - 1 + inset - slope(j),
+        n = w + 2 - 2 * (inset - slope(j));
+      for (let k = 0; k < n; k++) {
+        if (chapel && k > 2 && k < n - 3) {
+          const d = Math.hypot(a + k + 0.5 - x - w / 2, j - 11);
+          box(
+            a + k,
+            up + j,
+            1,
+            1,
+            d < 3.2
+              ? ['#e86878', '#6c9cf0', '#f4c860', '#60c090'][
+                  (Math.floor((Math.atan2(j - 11, a + k + 0.5 - x - w / 2) / Math.PI) * 2) + 4) % 4
+                ]
+              : '#34365c',
+          );
+          continue;
+        }
+        // The snow has slid off in places near the edge.
+        const bare = j > high * 0.55 + 3 * Math.sin((a + k) / 3.1 + i * 2) + 2 * grain(a + k, up + j);
+        box(
+          a + k,
+          up + j,
+          1,
+          1,
+          j === 0
+            ? '#dfe4fa'
+            : bare
+              ? '#1c1732'
+              : tone(['#565a94', '#8088c0', '#b4bce4'], 0.95 - (k / n) * 0.75 - (j / high) * 0.2, a + k, up + j),
+        );
+      }
+    }
+    box(x - 1, foot, w + 2, 1, '#06040c');
+    if (chapel) {
+      box(x + inset - 1, up - 8, 2, 9, '#dfe4fa');
+      box(x + inset - 3, up - 6, 6, 2, '#dfe4fa');
+    }
+    if (lit)
+      lit.forEach((c, k) => {
+        const a = x + (w >> 1) + [-7, 3][k];
+        box(a, foot + 4, 4, 5, c);
+        box(a, foot + 6, 4, 1, '#3a2428');
+      });
+  });
   // The opening of the tower: stone on both sides, and the beam across the top.
   for (const [x, w] of [
     [0, 13],
