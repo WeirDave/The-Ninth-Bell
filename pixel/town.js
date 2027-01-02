@@ -1,5 +1,5 @@
 // Vessen: the view of the town at dusk, and the places in it. Prices and rules are in market.js.
-import { pulse } from './motion.js';
+import { motion, pulse } from './motion.js';
 import { ABILITIES, ABILITY_NAME, CLASSES, RACES, traitsOf, leaningOf } from './party.js';
 import { TALENTS } from './talents.js';
 import { CORES, CORE_COST, CHIME, coresOf } from './late.js';
@@ -652,8 +652,9 @@ const scene = () =>
     paintStreet(p);
     churchyard(p);
     well(p, 383, 206);
-    board(p, 230, 200);
+    // The lamps stand further back in the street than the notice board, and one of them is right behind it.
     for (const [x, y] of LAMPS) lampPost(p, x, y);
+    board(p, 230, 200);
   });
 const houseOf = k =>
   once('house' + k, HOUSES[k].w, HOUSES[k].h, (p, q) => {
@@ -702,8 +703,25 @@ function edge(key, S, x, y, col, a) {
   g.globalAlpha = 1;
 }
 
-/** Everything in the view that moves behind the houses. With `eight`, the sound comes from the bells in the tower, and not from the ninth under the hill. */
-function backLife(t, eight = false) {
+/** One ring of sound as a line of dots, whole or only its upper half. */
+function soundRing(x, y, r, a, odd = 0, whole = false) {
+  const n = whole ? 80 : 40,
+    turn = whole ? (Math.PI * 2) / n : Math.PI / (n - 1);
+  for (let i = odd % 2; i < n; i += 2) {
+    const q = Math.PI + i * turn;
+    rect(x + Math.cos(q) * r, y + Math.sin(q) * r * 0.8, 1, 1, '#c090ff', a);
+  }
+}
+/** One stroke of the eight bells in the tower, `ms` after it: three rings close together that go all the way out and are gone. */
+function strokeOf(ms) {
+  if (!motion.on) return;
+  for (let i = 0; i < 3; i++) {
+    const k = (ms - i * 220) / 2400;
+    if (k > 0 && k < 1) soundRing(260 + EAST, 33 + LOW, 8 + (1 - (1 - k) ** 1.6) * 130, (1 - k) * 0.8, i, true);
+  }
+}
+/** Everything in the view that moves behind the houses. `struck` is how long ago the bells in the tower rang, or null if it is the ninth under the hill that rings. */
+function backLife(t, struck = null) {
   for (let i = 0; i < 9; i++) if (Math.sin(t / 700 + i * 2.1) > 0.5) rect(noise(i * 5, 1) * W, noise(i * 5, 2) * 55, 1, 1, '#ffffff');
   // long thin clouds
   for (let i = 0; i < 6; i++) {
@@ -726,18 +744,13 @@ function backLife(t, eight = false) {
     [290, 52],
   ])
     rect(x + EAST, y + LOW, 2, 2, '#b880ff', 0.4 + 0.5 * ring);
-  // rings of sound: whole ones around the bells in the tower, or the upper half of those from under the hill
-  const [cx, cy, n, turn] = eight ? [260, 33, 80, (Math.PI * 2) / 80] : [290, 82, 40, Math.PI / 39];
-  for (let i = 0; i < 3; i++) {
-    const k = (t / 3200 + i / 3) % 1,
-      r = 14 + k * 70;
-    for (let a = 0; a < n; a++) {
-      const q = Math.PI + a * turn,
-        x = cx + EAST + Math.cos(q) * r,
-        y = cy + LOW + Math.sin(q) * r * 0.8;
-      if ((a + i) % 2) rect(x, y, 1, 1, '#c090ff', (1 - k) * 0.45);
+  if (struck === null) {
+    // rings of sound: the upper half of those from under the hill
+    for (let i = 0; i < 3; i++) {
+      const k = (t / 3200 + i / 3) % 1;
+      soundRing(290 + EAST, 82 + LOW, 14 + k * 70, (1 - k) * 0.45, i);
     }
-  }
+  } else strokeOf(struck);
   // a lantern going up the path
   const k = (t / 40000) % 1,
     q = PATH[Math.floor(k * PATH.length)];
@@ -926,12 +939,76 @@ export function drawFar(...a) {
   drawView(...a);
   ui.words = words;
 }
-function drawView(t = ui.now, S = null, eight = false) {
+function drawView(t = ui.now, S = null, struck = null) {
   g.drawImage(scene(), 0, 0);
-  backLife(t, eight);
+  backLife(t, struck);
   signText();
   for (const k in HOUSES) drawHouse(k);
   frontLife(t, S);
+}
+
+/** The top of the snow in front of the abbey, in the picture of drawAlone. */
+const bank = x => 116 - 20 * Math.exp(-(((x - 250) / 95) ** 2)) + Math.sin(x / 47) * 3 + Math.sin(x / 19 + 2) * 1.2;
+/**
+ * The abbey by itself, at twice its size and `low` high, with nothing but snow in front of it. Its own bells are silent. `ms` is how long ago the ninth rang
+ * for the first time: the light of it comes up from far down under the snow, and the snow jumps. After that only a faint light stays there.
+ */
+export function drawAlone(t, ms, low) {
+  const far = once('alone', W, BASE, p => {
+      paintSky(p);
+      paintAbbey(p);
+    }),
+    snow = once('bank', W, low, p => {
+      for (let x = 0; x < W; x += 0.5) {
+        const y0 = Math.round(bank(x) * 2) / 2;
+        for (let y = y0; y < low; y += 0.5) {
+          const deep = y - y0,
+            n = drift(x / 26, y / 7) * 0.7 + drift(x / 7, y / 3) * 0.3 + dither(x, y) * 0.12 + deep / 110;
+          p(
+            x,
+            y,
+            0.5,
+            0.5,
+            deep < 1 ? SNOW_LIT : deep < 2.5 ? SNOW : blend('#d8cce8', '#6c609c', Math.round(Math.min(1, Math.max(0, n)) * 9) / 9),
+          );
+        }
+      }
+    });
+  g.save();
+  g.translate(W / 2 - 606, low / 2 - 112);
+  g.scale(2, 2);
+  g.drawImage(far, 0, 0);
+  g.restore();
+  g.drawImage(snow, 0, 0);
+  const k = motion.on ? Math.max(0, ms) / 3200 : 1,
+    swell = k < 1 ? Math.sin(Math.PI * Math.min(1, k * 1.15) ** 0.45) : 0,
+    X = 250;
+  glow(X, low + 6, 62, '#8040e0', 0.3 + 0.7 * swell);
+  glow(X, low + 4, 30, '#c080ff', 0.2 + 0.8 * swell);
+  if (k < 1) {
+    for (let i = 0; i < 3; i++) {
+      const q = (ms - i * 260) / 2400;
+      if (q > 0 && q < 1) {
+        const r = 10 + q * 120;
+        // Only as far as the snow reaches: the sound is in the ground.
+        for (let a = i % 2; a < 70; a += 2) {
+          const z = Math.PI + (a * Math.PI) / 69,
+            x = X + Math.cos(z) * r * 1.5,
+            y = low + 4 + Math.sin(z) * r * 0.5;
+          if (y > bank(x) + 2) rect(x, y, 1, 1, '#7030d0', (1 - q) * 0.9);
+        }
+      }
+    }
+    // Loose snow is thrown up by the stroke and falls back.
+    for (let i = 0; i < 90; i++) {
+      const x = X + (noise(i, 31) - 0.5) * 330,
+        d = Math.abs(x - X) / 165,
+        u = (ms - 120 - d * 420) / (420 + noise(i, 32) * 380);
+      if (u > 0 && u < 1)
+        rect(x + (noise(i, 33) - 0.5) * 8 * u, bank(x) - 4 * u * (1 - u) * (1 - d * 0.7) * (5 + noise(i, 34) * 15), 1, 1, '#ffffff');
+    }
+  }
+  snowfall(t, 1.5, 0.15, low);
 }
 
 /** The town, or the place in it that is open. */

@@ -25,7 +25,7 @@ import {
   signature,
 } from './draw.js';
 import { SFX } from './sound.js';
-import { drawFar } from './town.js';
+import { drawAlone, drawFar } from './town.js';
 import { figure, folk, stand } from './talk.js';
 import { leaderOf } from './classes.js';
 
@@ -54,8 +54,8 @@ function finish() {
   page = null;
 }
 
-/** The town at twice its size, with (x, y) of the ordinary view in the middle. `extra` draws in the same places, and with `eight` the bells in the tower are the ones that ring. */
-function close(x, y, extra, eight = false) {
+/** The town at twice its size, with (x, y) of the ordinary view in the middle. `extra` draws in the same places, and `struck` is how long ago the bells in the tower rang. */
+function close(x, y, extra, struck = null) {
   g.save();
   g.beginPath();
   g.rect(0, 0, W, LOW);
@@ -63,7 +63,7 @@ function close(x, y, extra, eight = false) {
   // Steps of half a dot, which is one dot of the canvas. Whole dots of the town would be seen as jumps.
   g.translate(W / 2 - Math.round(x * 4) / 2, LOW / 2 - Math.round(y * 4) / 2);
   g.scale(2, 2);
-  drawFar(ui.now, null, eight);
+  drawFar(ui.now, null, struck);
   extra?.();
   g.restore();
 }
@@ -73,8 +73,17 @@ const ease = p => {
 };
 const walks = (k, x, y, n = 0) => stand(sprite(k), x, y - (Math.floor(ui.now / 420 + n) % 2));
 const PICTURES = [
-  () => close(302, 56, null, true),
-  t => close(320, 66 + 34 * ease(t / 9000)),
+  // The eight bells ring once, with the stroke that began the new game.
+  t => close(302, 56, null, t),
+  // Then they are silent, and the ninth rings once under the snow.
+  t => {
+    g.save();
+    g.beginPath();
+    g.rect(0, 0, W, LOW);
+    g.clip();
+    drawAlone(ui.now, t, LOW);
+    g.restore();
+  },
   () =>
     close(124, 128, () => {
       walks('skel', 104, 164);
