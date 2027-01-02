@@ -543,14 +543,7 @@ export const NPCS = {
         t: `I've learned that everyone is wrong about it. They all say that the bell raises the dead, but a bell can't lift anything. All a bell can do is call. Some part of the dead can still hear it, and they answer.\n\nWhat nobody ever asks is what it is calling them for. They walk, they knock, and they look past you into the room. I have written the word 'why' in the margin eleven times.`,
         o: [
           ['Come with me.', 'join'],
-          ['That is not very comforting.', 'join2'],
-        ],
-      },
-      join2: {
-        t: `No, I don't suppose it is. I did try to put it more cheerfully in my notes.`,
-        o: [
-          ['Come with me.', 'join'],
-          ['Keep up the good work.', null],
+          ['Keep asking why.', null],
         ],
       },
       join: {
@@ -828,7 +821,7 @@ Object.assign(NPCS, {
             `I'd sell you something if I could, but those apples are counted, and so are the turnips. Odile hands them out in the morning, the same amount to everyone, and that includes me.`,
           ],
         ],
-        drop: ['shelves', 'window', 'napkin', 'feet', 'lamp', 'jars', 'she', 'brew', 'half', 'root', 'purse'],
+        drop: ['shelves', 'window', 'napkin', 'feet', 'lamp', 'jars', 'brew', 'half', 'root', 'purse'],
         more: [['Why do you keep the stall open?', 'stall', { if: g => !g.flag('ended') }]],
       },
       {

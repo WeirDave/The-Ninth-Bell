@@ -577,7 +577,7 @@ test('Pell can be told who was fond of his supper, and asks until he has been', 
   assert.match(names()[0], /Prior Aldous/);
   pick('Prior Aldous');
   assert.match(textOf(at(), S), /supper is over/);
-  pick('It must have been');
+  pick('So the dead remember');
   assert.equal(textOf(at(), S), TALK.pell.again[0]);
   assert.ok(!names().some(n => /Aldous/.test(n)), 'he has been told');
   pick('Goodbye');
@@ -1114,4 +1114,27 @@ test('whoever has fallen in the 3D version is not asked to act', () => {
   assert.equal(St.actor({ need: { cls: 'thief' } }, S), null);
   S.party[1].hp = 5;
   assert.ok(St.check({ cls: 'thief', many: 1 }, S));
+});
+
+test('a game saved at a part of a conversation that is gone goes on in town', () => {
+  const S = Saga.newGame(
+    base,
+    makeMember({ id: 'm1', name: 'Ash', cls: 'thief', race: 'human', look: 0, ab: rollFor('thief', 'human', dice(base)).ab }),
+  );
+  Saga.speak(S, 'innkeeper');
+  const save = node => Saga.load(JSON.stringify({ ...S, talk: { ...S.talk, node } }));
+  assert.equal(save('pie').talk.node, 'pie');
+  assert.equal(save('bite').talk, null);
+  assert.equal(save('bite').stage, 'town');
+});
+
+test('nobody in town is answered with words that only close the box', () => {
+  for (const [id, T] of Object.entries(TALK))
+    for (const [k, N] of Object.entries(T.nodes))
+      for (const o of N.o)
+        assert.doesNotMatch(
+          o.n,
+          /^(I'll remember that|That's (good advice|sensible|nice)|I see|All right|OK|Okay|Yes|Thanks|Thank you|Continue)\.?$/i,
+          `${id}/${k}`,
+        );
 });

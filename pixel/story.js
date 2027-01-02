@@ -185,16 +185,16 @@ export const TALK = {
         ],
       },
       gate: {
-        t: `The dead knocked on it until the hinges broke. It took them one night. In the morning the carpenter hung it again, and he asked me not to lock it any more, because they get through it anyway.`,
-        o: [{ n: 'That sounds sensible.', to: 'a' }],
+        t: `The dead knocked on it until the hinges broke. It took them one night. The carpenter was standing right there with his hammer, and they walked past him as if he were a post, up the street to their own front doors. In the morning he hung the gate again, and he asked me not to lock it any more.`,
+        o: [{ n: 'So they only wanted to go home.', to: 'a' }],
       },
       count: {
-        t: `"I will," says Odile. She takes out her list and makes a small tick beside every name. "That's the best thing I have written all week," she says.`,
-        o: [{ n: "I'll try to keep it that way.", to: 'a' }],
+        t: `"I will," says Odile. She takes out her list and makes a small tick beside every name. "That's the best thing I have written all week," she says. "Come back up whenever somebody is hurt. Any stairs that you've found stay open, and a bell that has rung for forty nights can wait until you've slept."`,
+        o: [{ n: "I'll come up when I need to.", to: 'a' }],
       },
       deep: {
-        t: `"I've been cold since the first snow," says Odile. "But don't tell anybody else that it's warm down there. Some people are so cold that they'd go."`,
-        o: [{ n: 'It stays between us.', to: 'a' }],
+        t: `"I've been cold since the first snow," says Odile. "But don't tell anybody else that it's warm down there. Some people are so cold that they'd go. And talk to Bastien. He has smelled furnace smoke for weeks, and it isn't his."`,
+        o: [{ n: 'Then somebody has lit a fire down there.', to: 'a' }],
       },
       father: {
         t: `Odile looks out towards the abbey. "The dead have knocked at my door for forty nights, and I was afraid every time," she says. "And all that time the girl has been waiting for her father, and he never came. Go back down to her. Nobody should have to wait like that."`,
@@ -419,8 +419,8 @@ export const TALK = {
         ],
       },
       night: {
-        t: `We nail the doors shut, put out the lights, and sit together, so that nobody is alone when the knocking starts. Joss sings, to cover the noise. He's a terrible singer, and I've never been so grateful to anybody.`,
-        o: [{ n: 'I hope tonight is a quiet one.', to: 'a' }],
+        t: `We nail the doors shut, put out the lights, and sit together, so that nobody is alone when the knocking starts. Joss sings, to cover the noise. He's a terrible singer, and I've never been so grateful to anybody. And when the knocking stops, they stand there and wait, as if it were our turn to say something.`,
+        o: [{ n: 'Perhaps they want an answer.', to: 'a' }],
       },
       // Something to do with the gold of the last levels. It makes nobody stronger, and AFTER tells what became of it.
       needs: {
@@ -527,12 +527,12 @@ export const TALK = {
         ],
       },
       rooms: {
-        t: `"Well, I'm glad you're here," says Joss. "I'll go up and sweep now. There's one clean sheet left in this house, and I've been saving it for you."`,
-        o: [{ n: "I'm looking forward to it.", to: 'a' }],
+        t: `"Well, I'm glad you're here," says Joss. "I'll go up and sweep now. There's one clean sheet left in this house, and I've been saving it for you. Use it before you go down again. Nobody's spells come back without a night's sleep."`,
+        o: [{ n: "A night's sleep first, then. Thank you, Joss.", to: 'a' }],
       },
       hills: {
-        t: `They heard that there are twelve of you, that you're all seven feet tall, and that one of you breathes fire. I didn't tell them the truth. They'd already paid for two nights.`,
-        o: [{ n: "I'll try to look taller.", to: 'a' }],
+        t: `They heard that there are twelve of you, that you're all seven feet tall, and that one of you breathes fire. I didn't tell them the truth. They'd already paid for two nights. But they told me one thing that I don't like. They can hear the bell up there in the hills now, and a week ago they couldn't.`,
+        o: [{ n: "Then I'd better not take too long.", to: 'a' }],
       },
       them: {
         t: `All sorts. Some of them heard that there was money to be made here, and some only stopped for the night and got snowed in. Then they heard that bell. They'd like to do something about it, but nobody wants to go down there alone. So you need them, and they need you.`,
@@ -540,19 +540,15 @@ export const TALK = {
       },
       who: {
         t: `You want somebody strong in front, and a cleric who can heal the rest. If you're one of those yourself, so much the better. After that, take whoever you like. But don't take only thieves. Four of them went down together last month. Three came back with some candlesticks, and the fourth didn't come back at all.`,
-        o: [{ n: "That's good advice.", to: 'a' }],
+        o: [{ n: 'Somebody strong, and somebody who can heal.', to: 'a' }],
       },
       poor: {
         t: `Then hire one person, go down, and come back up when you have some gold. Nobody will think less of you for it. Any stairs that you've found stay open, so you won't have to start from the beginning again. And there will be new faces at these tables. Now have a pie before you go.`,
         o: [{ n: "What's in the pie?", to: 'pie' }],
       },
       pie: {
-        t: `He thinks about it for a little too long. "Turnip," he says. "It really is only turnip. You should see your face!"`,
-        o: [{ n: "Then I'll have one.", to: 'bite' }],
-      },
-      bite: {
-        t: `The pie is hot, and there really is nothing in it but turnip. Joss watches until the plate is empty. "There," he says. "You have some colour in your face again. Nobody should have to fight on an empty stomach."`,
-        o: [{ n: 'Thank you, Joss. I needed that.', to: 'a' }],
+        t: `He thinks about it for a little too long. "Turnip," he says. "It really is only turnip. You should see your face! Prior Aldous used to eat three of them, and then he put the crusts in his sleeve, for the ducks. If you meet him down there, I hope that he still remembers the ducks."`,
+        o: [{ n: "I'll have one, too. And I'll remember the ducks.", to: 'a' }],
       },
       gran: {
         t: `My gran may have known something. Every winter she put a pair of small shoes by the river gate, as her own gran had done. They were for a girl who drowned under the ice before the abbey was built. Nobody knew her name. Gran said that we must never talk about her near the bells. She wouldn't say why.`,
@@ -658,12 +654,12 @@ export const TALK = {
         ],
       },
       bones: {
-        t: `"Bones are hard on a blade," says Bastien. He runs his thumb along the edge. "It'll do. Bring it home in one piece, and come home the same way yourself."`,
-        o: [{ n: "I'll do my best.", to: 'a' }],
+        t: `"Bones are hard on a blade," says Bastien. He runs his thumb along the edge. "You can't cut what has no flesh on it. You have to break it. Give somebody a mace or a hammer, and hit them with that."`,
+        o: [{ n: 'Something heavy, then.', to: 'a' }],
       },
       crack: {
-        t: `I stood here and listened. It was so quiet that I could hear my own fire again. I listened until the iron was cold, and then I had to start the whole horseshoe again. It was worth it.`,
-        o: [{ n: 'I wish I could have seen your face.', to: 'a' }],
+        t: `I stood here and listened. It was so quiet that I could hear my own fire again. I listened until the iron was cold, and it was worth it. And there was a clatter, as if a whole crowd had sat down at once. So when a bell keeps calling them up, don't waste your strength on the bones. Strike the bell, three times.`,
+        o: [{ n: 'The bell first, and then the bones.', to: 'a' }],
       },
       metal: {
         t: `Bastien puts his tongs down slowly. "Halvard Morrow died long before my grandfather was born," he says. "So it's a dead man's smoke that comes up through the ground. I've wondered about it for weeks, and I was hoping for a simpler reason."`,
@@ -702,7 +698,7 @@ export const TALK = {
       },
       deaf: {
         t: `They all are, in the end. My grandfather made bells, and in his last years you had to stamp on the floor to get his attention. If you want to tell Morrow something, show it to him. Or write it down.`,
-        o: [{ n: "I'll remember that.", to: 'a' }],
+        o: [{ n: "Then I'll show it to him.", to: 'a' }],
       },
       boy: {
         t: `My nephew Tobin. He's fourteen. He went down on the third night to see how the furnace smoke could come up through solid rock. It was a good question, and I told him so. That's why he went.`,
@@ -803,28 +799,24 @@ export const TALK = {
         ],
       },
       feet: {
-        t: `The people who did come back. They put a dead friend's sword on the counter, and they don't argue about the price. I count out the money, and they look at it as if they didn't know what it was.`,
-        o: [{ n: 'I mean to come back again.', to: 'a' }],
+        t: `The people who did come back. They put a dead friend's sword on the counter, and they don't argue about the price. I count out the money, and they look at it as if they didn't know what it was. And they all tell me the same thing. They went down one flight of stairs more than they should have.`,
+        o: [{ n: "I'll turn round before that.", to: 'a' }],
       },
       napkin: {
         t: `Pell unfolds the napkin and folds it again. "The Prior used to buy honey here for his guests," he says. "That dead man must have been one of them. Now the supper is over, and he came here to say thank you."`,
-        o: [{ n: 'It must have been good honey.', to: 'a' }],
+        o: [{ n: 'So the dead remember who was kind to them.', to: 'a' }],
       },
       shelves: {
-        t: `"Please don't tell me what was on them," says Pell. "I have to look at my own shelves all day. Touch whatever you like in here. I'd be glad to see it."`,
-        o: [{ n: "Then I'll have a look round.", to: 'a' }],
+        t: `"Brother Anselm says that the monks kept every skull with its face to the wall," says Pell. "And now they all look at the stairs. So either somebody turned them round, or they did it themselves. I lie awake at night and wonder which would be worse."`,
+        o: [{ n: 'It looked as if they wanted to go up.', to: 'a' }],
       },
       window: {
         t: `They stop and look at it for a while, and then they go on down the street. Nobody has knocked hard since I put it there. Two of the neighbours have lamps in their windows now as well. I gave them away for nothing, but please don't tell anybody.`,
         o: [{ n: 'Your secret is safe.', to: 'a' }],
       },
       jars: {
-        t: `He looks at the shelf. "Somebody comes in after dark, when the bell rings," he says. "She does no harm. She never did." He does not want to say more, and he goes back to counting his corks.`,
-        o: [{ n: 'Who is she?', to: 'she' }],
-      },
-      she: {
-        t: `"Somebody who likes things to be tidy," says Pell. He counts the same cork twice. "I'm sorry. I'm not ready to talk about it."`,
-        o: [{ n: "Then let's talk about something else.", to: 'a' }],
+        t: `He looks at the shelf. "Somebody comes in after dark, when the bell rings," he says. "She looks behind the counter, and then under it. Then she turns my jars round, and goes. She does no harm. She never did." He counts the same cork twice, and he does not want to say who she is.`,
+        o: [{ n: "You don't have to tell me.", to: 'a' }],
       },
       lamp: {
         t: [
@@ -877,8 +869,8 @@ export const TALK = {
         o: [{ n: 'What is in them?', to: 'root' }],
       },
       root: {
-        t: `Honey, willow bark, and a red root that has to be dug up at night. There's one more thing in them, but you'll enjoy them more if I don't tell you what it is.`,
-        o: [{ n: "I'll drink them quickly, then.", to: 'a' }],
+        t: `Honey, willow bark, and a red root that has to be dug up at night. There's one more thing in them, but you'll enjoy them more if I don't tell you what it is. It burns very well, too. I spilled a drop on a cold wick once, and it gave light all night.`,
+        o: [{ n: "That's a useful thing to know.", to: 'a' }],
       },
       half: {
         t: `Because sooner or later somebody comes in and says, "That's my grandfather's sword." It has happened twice. I gave the swords back and took no money for them, so I lost what I had paid. Don't tell anybody, or they'll all say that.`,
@@ -1167,7 +1159,7 @@ export const TALK = {
       },
       acid: {
         t: `"Just as well as fire," says Miss CJ. "But acid is a mage's spell, and you can't buy it in a bottle. If nobody with you knows that spell, take oil."`,
-        o: [{ n: "I'll remember that.", to: 'a' }],
+        o: [{ n: 'Fire or acid, and no stopping.', to: 'a' }],
       },
       step: {
         t: `"I'm glad to hear it," says Miss CJ. "The last party left a jawbone on my step. In the morning it was gone. I hope that its owner came to fetch it."`,
@@ -1175,7 +1167,7 @@ export const TALK = {
       },
       use: {
         t: `"Then go slowly when you get there," says Miss CJ. "Children who have waited for a long time don't like to be hurried. And stand where she can see you. I learned that in my first week, and nobody had told me."`,
-        o: [{ n: "I'll remember that.", to: 'a' }],
+        o: [{ n: 'Slowly, and where she can see me.', to: 'a' }],
       },
       father: {
         t: `They say that he cast the finest bells in the valley, and that his wife was called Agnes. After the winter when the girl died there isn't one line about him: no grave, no debts, and no new master at the foundry. Somebody must have stopped writing about him on purpose.`,
@@ -1212,10 +1204,9 @@ export const TALK = {
         o: [{ n: 'So the eight bells covered a sound.', to: 'a' }],
       },
       want: {
-        t: `That's the right question, and nobody has asked me before. The dead come to the door and look past you, into the room. They seem to be waiting for an answer. They only become angry when nobody gives them one.`,
-        o: [{ n: 'Then what is the question?', to: 'quest' }],
+        t: `That's the right question, and nobody has asked me before. The dead come to the door and look past you, into the room. They seem to be waiting for an answer. They only become angry when nobody gives them one. If I knew what they were asking, my dear, I'd go outside and tell them.`,
+        o: [{ n: "Then I'll find out what they're asking.", to: 'a' }],
       },
-      quest: { t: `If I knew that, my dear, I'd go outside and answer it.`, o: [{ n: "I'll try to find out.", to: 'a' }] },
       how: {
         t: `Morrow must have written it somewhere. Look for his daybook on the fifth level, where he cast his bells. Look for anything of hers as well. A shoe, a toy, a spoon. Mothers mark things. Bring me a letter or two, and I'll do the rest.`,
         o: [
@@ -1351,7 +1342,10 @@ export const TALK = {
         t: `She lets go of the spade. "So that's why they look under the ice and behind my wheelbarrow," says Edda. "And I shouted at them for it." She tips the wheelbarrow on its side, so that they can see at once that there is no child behind it.`,
         o: [{ n: "You couldn't have known.", to: 'a' }],
       },
-      look: { t: `Something small, I think. They always look low down.`, o: [{ n: 'Thank you, Edda.', to: 'a' }] },
+      look: {
+        t: `Something small, I think. They always look low down, under things and behind them, where no grown man would ever fit.`,
+        o: [{ n: "Something small. I'll keep my eyes open.", to: 'a' }],
+      },
       ring: {
         t: [
           {
