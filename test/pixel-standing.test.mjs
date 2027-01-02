@@ -151,7 +151,7 @@ test('people in town and in the street show what they think, and so do the journ
 
 test('whoever took the ring from Tam is asked about it by Edda, and is given the same for the truth and for a lie', () => {
   for (const [says, fame] of [
-    [['We took it', 'We are sorry'], 1],
+    [['I took it', "I'm sorry"], 1],
     [['He gave it', 'Good night'], -1],
   ]) {
     const S = game();

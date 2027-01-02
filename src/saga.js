@@ -26,20 +26,32 @@ import { raised } from './pixfinds.js';
 /** Where the two versions are not built alike: the Foundry lies below a mine here. */
 export const ELSEWHERE = [
   ['He is in the Ossuary, on the fourth level.', 'He is in the Foundry, on the fifth level.'],
-  ['We need the key to the Ossuary stairs.', 'We need the key to the bronze door.'],
+  ['I need the key to the Ossuary stairs.', 'I need the key to the bronze door.'],
   ['the key to the lower stairs', 'the key to the bronze door'],
   ['Take the key to the Ossuary.', 'Take the key to the bronze door.'],
-  ['she will be on the third level, where the cells are', 'she will be in the Ossuary, where the cells are'],
+  ["she'll be on the third level, where the cells are", "she'll be in the Ossuary, where the cells are"],
   ['Go down to the Foundry.', 'Go down to the ninth bell.'],
   // Old Nan Tully keeps the custom here, and she is still alive.
   [
-    'I stopped doing it when Gran died. I think that I had better start again.',
-    'I stopped doing it when Gran died, and her sister Nan has done it alone ever since. I think that I had better go and help her.',
+    "I stopped doing it when Gran died. I think I'd better start again.",
+    "I stopped doing it when Gran died, and her sister Nan has done it alone ever since. I think I'd better go and help her.",
   ],
   // Tobin Orr is older here, and he swore himself to the bell.
   [
-    'My nephew Tobin. He is fourteen. He went down on the third night to see how the furnace smoke could come up through solid rock. It was a good question, and I told him so. That is why he went.',
-    'My nephew Tobin. He is eighteen. He heard that they were giving away red robes down there, and something to believe in. I told him that anything which is given away for nothing is worth exactly that. It was true, and I wish that I had not said it.',
+    "My nephew Tobin. He's fourteen. He went down on the third night to see how the furnace smoke could come up through solid rock. It was a good question, and I told him so. That's why he went.",
+    "My nephew Tobin. He's eighteen. He heard that they were giving away red robes down there, and something to believe in. I told him that anything they give away for nothing is worth exactly that. It was true, and I wish I hadn't said it.",
+  ],
+  // Joss stands outside his inn here.
+  ['Come in, and shut the door before the snow gets in! Welcome', 'Welcome'],
+  // Burning oil is rubbed on a weapon here, and the chapel sells it.
+  [
+    'throw burning oil at it. Pell sells it in his shop.',
+    'rub burning oil on a weapon before you fight it. Brother Anselm sells it at the chapel.',
+  ],
+  ["I'll pick up a few flasks from Pell.", "I'll pick up a few flasks from Brother Anselm."],
+  [
+    '"Somebody always misses. And give them to whoever throws best: a thief, a ranger or a mage."',
+    '"One flask only does for one weapon, and it burns out after a while. Keep it for whoever hits most often."',
   ],
   // Pell keeps a stall on the green here, and sells apples.
   ['She lived upstairs. On the third night', 'She lived in the room next to mine. On the third night'],

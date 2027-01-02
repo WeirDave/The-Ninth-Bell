@@ -475,7 +475,7 @@ test('a greeting is given once, and then a short line in its place', () => {
   Saga.speak(S, 'anselm');
   assert.match(textOf(at(), S), /eleven bandages/);
   pick('What sort of man');
-  pick('We will remember');
+  pick("I'll remember");
   assert.equal(textOf(at(), S), TALK.anselm.again[0]);
   assert.deepEqual(
     optionsOf(at(), S).map(o => o.asked),
@@ -552,7 +552,7 @@ test('Pell can be told who was fond of his supper, and asks until he has been', 
   Saga.speak(S, 'pell');
   assert.match(textOf(at(), S), /laid it on the counter/);
   assert.match(names()[0], /Prior Aldous/);
-  pick('Good evening');
+  pick('Goodbye');
   Saga.speak(S, 'pell');
   assert.match(textOf(at(), S), /I still have that napkin/);
   assert.match(names()[0], /Prior Aldous/);
@@ -561,7 +561,7 @@ test('Pell can be told who was fond of his supper, and asks until he has been', 
   pick('It must have been');
   assert.equal(textOf(at(), S), TALK.pell.again[0]);
   assert.ok(!names().some(n => /Aldous/.test(n)), 'he has been told');
-  pick('Good evening');
+  pick('Goodbye');
   Saga.speak(S, 'pell');
   assert.equal(textOf(at(), S), TALK.pell.back[0]);
 });
@@ -586,11 +586,11 @@ test('Pell speaks of his mother once the list has been read, and is told what sh
   const was = [S.gold, S.potions];
   pick('Who is the Mrs Pell');
   assert.match(textOf(at(), S), /My mother/);
-  pick('We are sorry');
+  pick("I'm sorry");
   assert.ok(has('Your mother') && !has('Who moves the jars'));
   pick('Your mother');
   assert.match(textOf(at(), S), /Of course she is/);
-  pick('She would');
+  pick("She'd be proud");
   assert.match(textOf(at(), S), /a cleric would have/);
   pick('Perhaps');
   assert.ok(!has('Your mother'));

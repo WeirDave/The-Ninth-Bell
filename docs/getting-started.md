@@ -127,7 +127,7 @@ That's how every conversation works: read, then click an answer. Nobody is timin
 You need some help before you go down. The gate only opens for two people or more.
 
 1. Click the **Inn**. The yellow arrow is over it now.
-2. Joss, the innkeeper, says hello. Click **"Nothing more, thank you."**
+2. Joss, the innkeeper, says hello. Click **"That's all for now. Thank you, Joss."**
 3. Click **"New to this? See a suggested party"**. You see the page in the picture below.
 4. Click **"Hire these three"**.
 5. Click **Back to town**.

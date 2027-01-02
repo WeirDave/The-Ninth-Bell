@@ -699,5 +699,10 @@ test('Miss CJ knows what to do about trolls in both versions, once the party has
   talk(g, 'perpetua');
   pick(g, /heals as fast/);
   assert.match(g.ui.at.t, /fire or acid/);
-  assert.match(g.ui.at.t, /burning oil/);
+  // Here the oil is rubbed on a weapon, and the chapel sells it.
+  assert.match(g.ui.at.t, /rub burning oil on a weapon.*Brother Anselm/);
+  assert.ok(!g.ui.at.o.some(o => /mage's fire/.test(label(g, o))), 'there is no mage in this party');
+  pick(g, /flasks from Brother Anselm/);
+  assert.match(g.ui.at.t, /hits most often/);
+  assert.doesNotMatch(g.ui.at.t, /throw/);
 });

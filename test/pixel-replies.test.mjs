@@ -16,7 +16,7 @@ const REPLIES = {
   'anselm/a': /thirty-six days|tongues|eight bells/,
   'perpetua/a': /Ysolde Morrow/,
   'edda/ring': /^Yes\./,
-  'edda/how': /^We took it|^He gave it/,
+  'edda/how': /^I took it|^He gave it/,
   'isaude/a': /^He did\./,
   'isaude/b': /^It is\./,
   'tomb/a': /"Your name\."/,
@@ -95,13 +95,14 @@ const can = (N, flags) =>
     .join(' | ');
 test('the answers follow what the party knows', () => {
   const { odile, pell, bastien, anselm, edda, perpetua, ysolde } = Object.fromEntries(Object.entries(TALK).map(([k, T]) => [k, T.nodes]));
-  assert.match(can(odile.child, 'corvane'), /We will find out/);
+  assert.match(can(odile.child, 'corvane'), /I'll find out/);
   assert.doesNotMatch(can(odile.child, 'corvane name'), /find out/);
   assert.match(can(odile.child, 'corvane name'), /Ysolde/);
-  assert.equal(can(odile.town, ''), 'Hold on a little longer.');
+  assert.equal(can(odile.town, ''), 'How do people get through the nights? | Hold on a little longer.');
+  assert.doesNotMatch(can(odile.town, 'prior corvane paid2'), /nights/);
   assert.doesNotMatch(can(odile.town, 'prior') + can(odile.town, 'prior corvane paid2'), /Hold on/);
   assert.doesNotMatch(can(pell.lamp, ''), /walk|next fight/);
-  assert.equal(can(pell.lamp, 'pellno'), 'We will ask again after the next fight.');
+  assert.equal(can(pell.lamp, 'pellno'), "I'll ask again after the next fight.");
   assert.doesNotMatch(can(pell.home, 'mrspell'), /child/);
   assert.match(can(pell.home, 'mrspell corvane'), /lost child/);
   assert.doesNotMatch(can(pell.home, 'mrspell corvane childtold'), /child/);
@@ -121,7 +122,7 @@ test('the answers follow what the party knows', () => {
     assert.doesNotMatch(can(N, f), /shoe/);
     assert.match(can(N, f + ' shoe'), /shoe/);
   }
-  assert.match(can(anselm.small, 'beds'), /We will tell him/);
+  assert.match(can(anselm.small, 'beds'), /I'll tell him/);
   assert.doesNotMatch(can(anselm.small, 'beds corvane'), /tell him/);
   assert.match(can(ysolde.home, 'name'), /not far/);
   assert.doesNotMatch(can(ysolde.home, 'name knew'), /not far/);
@@ -156,4 +157,19 @@ test('Odile sees whether somebody has come alone, and tells nobody who has compa
   openTalk(S, TALK.odile);
   assert.match(textOf(O.a, S), /^There you are\. So, how much do you already know/);
   assert.match(optionsOf(O.a, S)[0].n, /Only what was in your letter/);
+});
+
+test('Miss CJ has an answer to whatever is said about trolls, and a mage is only spoken of if there is one', () => {
+  const N = TALK.perpetua.nodes,
+    of = cls => optionsOf(N.troll, { ...state(''), party: [{ id: 'm1', name: 'Ash', cls, hp: 9 }] }).map(o => o.to);
+  assert.deepEqual(of('fighter'), ['flasks', 'acid', 'a']);
+  assert.deepEqual(of('mage'), ['spell', 'flasks', 'acid', 'a']);
+  assert.match(textOf(N.troll, state('')), /throw burning oil.*Pell sells it/);
+});
+
+test('nobody in town is answered with "we", because the player may be alone', () => {
+  for (const [id, T] of Object.entries(TALK))
+    for (const [k, N] of Object.entries(T.nodes))
+      // Odile's first words were written by the author, and what is said there later comes after the first boss.
+      if (`${id}/${k}` !== 'odile/a') for (const o of N.o) assert.doesNotMatch(o.n, /\b([Ww]e|[Oo]ur)\b/, `${id}/${k}`);
 });
