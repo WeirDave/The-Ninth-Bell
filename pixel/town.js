@@ -61,11 +61,26 @@ import {
 import { wish } from './tales.js';
 import { slumber } from './music.js';
 import { SFX } from './sound.js';
-import { BREWS } from './brews.js';
 import * as Shop from './market.js';
 import { figure, folk, stand, bust, blend, drawParty, raceName, className, briefly } from './talk.js';
 import { knownOf, aboutKnown, drawKnown } from './known.js';
-import { LEFT, SPOTS, held, mark, lookAt, turn, cell, picFor, shade as shadeOf, drawDoll, drawBox } from './doll.js';
+import {
+  LEFT,
+  CELL,
+  SPOTS,
+  held,
+  mark,
+  lookAt,
+  turn,
+  cell,
+  picFor,
+  shade as shadeOf,
+  drawDoll,
+  drawBox,
+  drawMany,
+  count,
+  isPlain,
+} from './doll.js';
 import { leaderOf } from './classes.js';
 import {
   dither,
@@ -904,6 +919,7 @@ export function openPlace(k = null) {
   place = k;
   picked = null;
   mark(null);
+  Object.assign(shelf, { page: 0, all: false });
   pouring = null;
   leaving = null;
   comparing = false;
@@ -1825,7 +1841,12 @@ function store(G, shop) {
     forge = shop === 'forge',
     m = Shop.member(S, held.who) || S.party[0],
     finds = Shop.findsAt(S, forge),
-    goods = [...(forge ? Shop.armsFor(S) : ['potion', ...Shop.brewsFor(S), 'camp']), ...finds],
+    // The finds come first at the forge, because there can be more weapons than one page holds.
+    all = forge ? [...finds, ...Shop.armsFor(S)] : ['potion', ...Shop.brewsFor(S), 'camp', ...finds],
+    itOf = k => (isPlain(k) || finds.includes(k) ? k : Shop.newArm(k)),
+    suits = k => isPlain(k) || Shop.suits(itOf(k), m),
+    more = all.filter(k => !suits(k)).length,
+    goods = all.filter(k => shelf.all || held.many || suits(k)),
     tip = ui.tip;
   held.who = m.id;
   // What was marked can be sold out, or handed on.
@@ -1844,83 +1865,132 @@ function store(G, shop) {
   top(
     G,
     forge ? "Bastien's forge" : "Pell's shop",
-    (!forge && whyPrice(S)) || 'Click a picture to see what it is. Only a button buys, sells or equips it.',
+    (!forge && Shop.threeForTwo(S) && 'Special offer: three healing potions for the price of two.') ||
+      (!forge && whyPrice(S)) ||
+      'Click a picture to see what it is. Only a button buys, sells or equips it.',
   );
   if (forge) keeper(G, 'bastien', 'Bastien', 'Pays half for what is sold.');
   else keeper(G, 'pell', 'Pell', 'Pays half for what is sold.');
-  // The forge has many weapons and shows them close together. Pell has fewer things, and room for their prices.
-  const n = forge ? 21 : 24,
-    cols = forge ? 10 : 6;
-  goods.forEach((k, i) => {
-    const x = LEFT.x + 4 + (i % cols) * (forge ? 22.6 : 37.6) + (forge ? 0 : 5),
-      X = Math.round(x),
-      y = 75 + Math.floor(i / cols) * (forge ? 23 : 35),
-      plain = k === 'potion' || k === 'camp' || !!BREWS[k],
-      it = plain || finds.includes(k) ? k : Shop.newArm(k),
-      cost = k === 'potion' ? Shop.potionCost(S) : k === 'camp' ? Shop.campCost(S) : BREWS[k] ? Shop.brewCost(S, k) : Shop.askedFor(S, it);
-    cell(X, y, n, plain ? k : picFor(it, m), {
-      plus: plain ? 0 : it.k ? it.plus : numberOf(it),
-      tone: plain ? [] : it.k ? shadeOf(it.plus) : shadeOf(numberOf(it), true),
-      on: held.sel?.good === k,
-      hot: tip?.good === k,
-      no: !plain && !!Shop.whyWear(it, m),
+  // Ten in a row at the forge, which has many weapons. Pell has fewer things.
+  const n = CELL,
+    cols = forge ? 10 : 6,
+    pages = Math.ceil(goods.length / (cols * 2)) || 1,
+    page = Math.min(shelf.page, pages - 1);
+  if (!held.many)
+    goods.slice(page * cols * 2, (page + 1) * cols * 2).forEach((k, i) => {
+      const X = Math.round(LEFT.x + 4 + (i % cols) * (forge ? 22.6 : 37.6) + (forge ? 0 : 6)),
+        y = 75 + Math.floor(i / cols) * 30,
+        plain = isPlain(k),
+        it = itOf(k),
+        cost = plain ? Shop.totalOf(S, k) : Shop.askedFor(S, it);
+      cell(X, y, n, plain ? k : picFor(it, m), {
+        plus: plain ? 0 : it.k ? it.plus : numberOf(it),
+        tone: plain ? [] : it.k ? shadeOf(it.plus) : shadeOf(numberOf(it), true),
+        on: held.sel?.good === k,
+        hot: tip?.good === k,
+        no: !suits(k),
+      });
+      mid(X + n / 2, y + n + 1, plain && !Shop.sells(S, k === 'camp' ? k : 'potion') ? 'None' : cost, cost > S.gold ? '#c07868' : OR);
+      button(
+        X,
+        y,
+        n,
+        n,
+        () => {
+          SFX.tick();
+          mark({ good: k });
+        },
+        { good: k },
+      );
+      cursorAt('start');
     });
-    if (!forge)
-      mid(X + n / 2, y + n + 2, plain && !Shop.sells(S, k === 'camp' ? k : 'potion') ? 'None' : cost, cost > S.gold ? '#c07868' : OR);
+  // What is left out, and how to see it.
+  const label = (x, w, s, fn, tipKey) => {
+    text(x, 136, s, inBox({ x: x - 2, y: 133, w: w + 4, h: 12 }) ? GOLD : OR);
     button(
-      X,
-      y,
-      n,
-      n,
+      x - 2,
+      133,
+      w + 4,
+      12,
       () => {
         SFX.tick();
-        mark({ good: k });
+        fn();
       },
-      { good: k },
+      tipKey,
     );
-    cursorAt('start');
-  });
+  };
+  if (!held.many) {
+    const s = shelf.all ? 'Show less' : `Show all (${more} more)`,
+      p = `More (${page + 1} of ${pages})`;
+    if (more)
+      label(
+        LEFT.x + 5,
+        tw(s),
+        s,
+        () => {
+          shelf.all = !shelf.all;
+          shelf.page = 0;
+        },
+        { showall: 1 },
+      );
+    if (pages > 1) label(LEFT.x + LEFT.w - 5 - tw(p), tw(p), p, () => (shelf.page = (page + 1) % pages), { shelf: 1 });
+  }
   drawDoll(G, m);
   const last = Shop.lastDeal(S);
-  main = drawBox(G, m, {
-    shop,
-    idle:
-      tip?.undo && last
-        ? { n: 'Undo', d: `This takes back: ${last.t}.`, note: last.by[0] > 0 ? `It needs ${last.by[0]} gold.` : '' }
-        : tip?.parts
-          ? {
-              n: Shop.partsOf(S).length > 1 ? `Trap parts (${Shop.partsOf(S).length})` : 'Trap parts',
-              d: 'Springs, blades and hooks from traps that were disarmed. They belong to the whole party.',
-              // Every set has its own value, and there may be more of them than there is room for.
-              note:
-                Shop.partsOf(S).length < 13
-                  ? `Worth ${Shop.partsOf(S)
-                      .map(q => q.n)
-                      .join(' + ')} gold.`
-                  : '',
-            }
-          : tip?.bronze
-            ? { n: 'Bell bronze', d: `Bronze from the lower foundry gives a weapon a power of its own, for ${CORE_COST} gold.` }
-            : {
-                n: `For ${m.name}`,
-                d: forge
-                  ? `Buy weapons and armour on the left, or choose the weapon or the armour that ${m.name} wears to improve it.${
-                      Shop.mayTrade(m) ? ` The ${WEAPONS[weaponOf(m)].n} can be exchanged once, for nothing.` : ''
-                    }`
-                  : `Whatever is bought goes into the bag of ${m.name}. The arrows beside the name show somebody else.`,
-                note: 'A red corner marks what cannot be used.',
-              },
-  });
+  main = held.many
+    ? drawMany(G, 75)
+    : drawBox(G, m, {
+        shop,
+        idle:
+          tip?.undo && last
+            ? { n: 'Undo', d: `This takes back: ${last.t}.`, note: last.by[0] > 0 ? `It needs ${last.by[0]} gold.` : '' }
+            : tip?.parts
+              ? {
+                  n: Shop.partsOf(S).length > 1 ? `Trap parts (${Shop.partsOf(S).length})` : 'Trap parts',
+                  d: 'Springs, blades and hooks from traps that were disarmed. They belong to the whole party.',
+                  // Every set has its own value, and there may be more of them than there is room for.
+                  note:
+                    Shop.partsOf(S).length < 13
+                      ? `Worth ${Shop.partsOf(S)
+                          .map(q => q.n)
+                          .join(' + ')} gold.`
+                      : '',
+                }
+              : tip?.showall
+                ? shelf.all
+                  ? { n: 'Show less', d: `Hides what ${m.name} can't use.` }
+                  : { n: 'Show all', d: `Also shows what ${m.name} can't use. Somebody else may want it.` }
+                : tip?.bronze
+                  ? { n: 'Bell bronze', d: `Bronze from the lower foundry gives a weapon a power of its own, for ${CORE_COST} gold.` }
+                  : {
+                      n: `For ${m.name}`,
+                      d: forge
+                        ? `Buy weapons and armour on the left, or choose the weapon or the armour that ${m.name} wears to improve it.${
+                            Shop.mayTrade(m) ? ` The ${WEAPONS[weaponOf(m)].n} can be swapped once, for free.` : ''
+                          }`
+                        : `What you buy here goes into ${m.name}'s bag. To buy for somebody else, use the arrows beside the name.`,
+                      note: Shop.packOf(m).some(it => !Shop.suits(it, m)) ? `${m.name} can't use the faded things in the bag.` : '',
+                    },
+      });
   drawParty(G, { on: m.id, quiet: 1, pick: q => lookAt(q.id) });
   keys = (d, across) => {
+    if (held.many) {
+      if (across) count(S, d);
+      else turn(S, d);
+      return;
+    }
     if (across) return turn(S, d);
     const s = held.sel,
       key = s && Object.keys(s)[0],
       L = key === 'pack' ? Shop.packOf(m).map((_, i) => i) : key === 'spot' ? SPOTS.map(o => o.i) : goods,
       i = s ? L.indexOf(s[key]) : d > 0 ? -1 : 0;
-    mark({ [key || 'good']: L[(i + d + L.length) % L.length] });
+    const to = (i + d + L.length) % L.length;
+    mark({ [key || 'good']: L[to] });
+    if (L === goods) shelf.page = Math.floor(to / (cols * 2));
   };
 }
+/** Which page of a shelf is shown, and whether also what the person who is shown cannot use. */
+const shelf = { page: 0, all: false };
 /** Moves the choice in a list with the arrow keys. */
 let keys = null,
   slept = -1e9;
@@ -1930,7 +2000,7 @@ const INSIDE = {
     const S = G.S;
     drawFar();
     rect(0, 0, W, 228, '#0a0818', 0.6);
-    top(G, 'The notice board', 'What Vessen has to say. It changes with what happens below.');
+    top(G, 'The notice board', 'News and notices');
     rect(8, 33, 464, 192, '#2c1a18');
     rect(10, 35, 460, 188, '#6a4636');
     for (let y = 58; y < 222; y += 24) rect(10, y, 460, 1, '#4a2e28');
@@ -2769,6 +2839,7 @@ export function townKey(G, e) {
     if (!wall && held.sel && ['forge', 'shop'].includes(place)) {
       SFX.tick();
       if (held.giving) held.giving = false;
+      else if (held.many) held.many = null;
       else mark(null);
     } else if (wall || comparing || suggesting) {
       SFX.tick();
@@ -2779,6 +2850,8 @@ export function townKey(G, e) {
     } else back();
     return true;
   }
+  const step = { '-': -1, '+': 1, '=': 1 }[e.key];
+  if (step && !wall && ['forge', 'shop'].includes(place) && count(G.S, step)) return true;
   const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
   if (d && keys && ['inn', 'shop', 'gate', 'forge'].includes(place)) {
     SFX.tick();

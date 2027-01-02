@@ -389,15 +389,18 @@ Bastien's forge and Pell's shop work the same way. On the left is the shopkeeper
 | Button | What it does |
 |---|---|
 | **"Buy"** | Puts it into the bag of the person on the right, even if they can't use it. It doesn't put it on. |
+| **"-"** and **"+"** | Beside "Buy" for potions, flasks and camping gear: how many you want. The button shows the total. The keys `-` and `+` do the same. |
+| **"Several..."** | At the forge, for weapons: choose how many each of your people gets, and pay for all of them at once. It says who can't use the weapon before you pay. |
 | **"Equip"** | Puts on something from the bag. What they had on goes into the bag. |
 | **"Take off"** | Puts something they're wearing into the bag. A weapon doesn't have this button: "Equip" another one instead. |
 | **"Give to..."** | Asks who should get it, and puts it into their bag. |
 | **"Sell"** | Sells something from the bag. Both shops buy everything. |
-| **"Undo"** | At the top, beside "Talk to". It takes back your last step, including an improvement or bronze. Press it again for the one before. It works until you go down to the abbey. |
+| **"Undo"** | At the top, beside "Talk to". It takes back your last step, including an improvement or bronze. Everything you bought with one press counts as one step. Press it again for the one before. It works until you go down to the abbey. |
 
 - **You get half the price back when you sell**, and half of what the improvements cost. Throwing Knives +2 bring 80 gold: 25 for the knives and 55 for the improvements.
 - **Green numbers** are better than what you have now, and **red** ones are worse.
-- A **red corner** means that the person on the right can't use it. They can still carry it for somebody else.
+- **The shelf shows what the person on the right can use,** and changes when you look at somebody else. "Show all" shows the rest as well, faded and in a grey frame. In the bag, too, faded things are ones that this person can't use. They can still carry them for somebody else.
+- **The colour of a frame** shows how good a thing is: blue for +1, purple for +2, orange for +3 or more, and green for a magic thing without a number. Ordinary things have a brown frame.
 - A **green frame** in the bag shows what fits the place you're pointing at.
 - A **green mark** on a portrait means that this person is carrying something better than what they're wearing.
 
@@ -423,7 +426,7 @@ Bastien makes your weapons and armour better. Click the weapon or the body armou
 
 **Magic weapons and armour** can be improved too, up to the same limit. A Short Bow +1 becomes a Short Bow +2 for the price of the second step. The only thing he can't improve is a find with a name of its own, such as The Old Guard +2.
 
-**A free swap.** Before their first trip, everybody can trade their weapon once for nothing. Click a weapon they can use, then "Exchange, for nothing". It has to be before you've improved the old one, and Bastien keeps that one.
+**A free swap.** Before their first trip, everybody can trade their weapon once for nothing. Click a weapon they can use, then "Swap: free". It has to be before you've improved the old one, and Bastien keeps that one.
 
 **Bell bronze.** Once you've reached the fifth level of the halls, you'll see **"Work with bell bronze"**. For 400 gold, Bastien gives somebody's weapon a power of its own. A second kind for the same person costs 600. The power follows that person to any other weapon they pick up. Choose carefully, because you can't change it once you've gone down.
 
@@ -449,7 +452,7 @@ It works for casters too: a mage's bronze hits the enemy that a spell hurts most
 
 The price is under each thing. See [Buying, selling and sharing](#buying-selling-and-sharing) for how the buttons work.
 
-- **Healing potions**, 25 gold each. Don't go down without a few.
+- **Healing potions**, 25 gold each. Don't go down without a few. Until your first trip down you get three for the price of two, if you buy them together.
 - **Six other potions**, for hard fights. They cost more, and one of each goes a long way. See [Potions](#potions).
 - **Camping gear**, 75 gold, and 20 more for each level you've reached. It lets you [rest](#resting) without walking home.
 - **Rings, necklaces and the Lantern of Small Hours**, when one of them is among the three [finds for sale](#the-forge). Often there's none. Weapons and armour are sold at the forge.

@@ -74,6 +74,24 @@ const spotOf = f => ui.hot.find(b => b.tipKey && f(b.tipKey)),
     assert.ok(b, `no button ${re}, only ${ui.hot.map(q => q.s).filter(Boolean)}`);
     b.fn();
   };
+/** Everything on the shelves of a shop, page by page, also what the person who is shown cannot use. `draw` shows the screen once more. */
+function wares(draw) {
+  const all = ui.hot.find(b => b.tipKey?.showall),
+    L = [];
+  if (all) {
+    all.fn();
+    draw();
+  }
+  for (;;) {
+    const page = ui.hot.filter(b => b.tipKey?.good);
+    if (L.some(b => b.tipKey.good === page[0].tipKey.good)) return L;
+    L.push(...page);
+    const next = ui.hot.find(b => b.tipKey?.shelf);
+    if (!next) return L;
+    next.fn();
+    draw();
+  }
+}
 function stageOf(S) {
   const G = {
     S,
@@ -321,11 +339,16 @@ test('weapons and armour are sold at the forge, and never in the shop of Pell', 
     [m] = S.party,
     G = stageOf(S),
     goods = place => {
+      const draw = () => {
+        words.length = 0;
+        frame(G, () => drawTown(G));
+        assertApart();
+      };
       openPlace(place);
-      words.length = 0;
-      frame(G, () => drawTown(G));
-      assertApart();
-      return ui.hot.filter(b => b.tipKey?.good).map(b => b.tipKey.good);
+      draw();
+      const L = wares(draw);
+      assert.ok(L.every(b => b.y + b.h <= 144 && b.x + b.w <= 236));
+      return L.map(b => b.tipKey.good);
     };
   over.length = 0;
   for (const id in GEAR) {
@@ -339,8 +362,7 @@ test('weapons and armour are sold at the forge, and never in the shop of Pell', 
   assert.equal(M.brewsFor(S).length, 5);
   for (let v = 0; v < 12; v++) {
     S.visit = S.made = v;
-    assert.deepEqual(goods('forge').slice(-3), S.stock);
-    assert.ok(ui.hot.filter(b => b.tipKey?.good).every(b => b.y + b.h <= 144 && b.x + b.w <= 236));
+    assert.deepEqual(goods('forge').slice(0, 3), S.stock);
   }
   spotOf(t => t.good === 'plate+2').fn();
   frame(G, () => drawTown(G));
@@ -547,6 +569,8 @@ test('in a shop somebody buys, equips, gives and sells with a button for each', 
   assert.deepEqual([S.gold, S.party[1].pack], [475, []]);
   assert.ok(townKey(G, { key: 'ArrowRight' }));
   assert.equal(held.who, m.id, 'the arrows turn to the next person');
+  assert.ok(!spotOf(t => t.good === 'halberd'), 'a thief is not shown what only others can use');
+  go(() => spotOf(t => t.showall).fn());
   go(() => spotOf(t => t.good === 'halberd').fn());
   assert.ok(texts.size);
   go(() => press(/Buy: 50 gold/));
@@ -1463,34 +1487,33 @@ test('what every weapon does fits the panel in a fight and the wall of the forge
       if (v > 2) m.trod = 1;
       openPlace('forge');
       draw();
-      const goods = ui.hot.filter(b => b.tipKey?.good);
+      const goods = wares(draw);
       assert.deepEqual(
         goods.map(b => b.tipKey.good),
-        [...M.armsFor(S), ...M.findsAt(S, true)],
+        [...M.findsAt(S, true), ...M.armsFor(S)],
       );
-      assert.ok(goods.every(b => b.y + b.h <= 144 && b.x + b.w <= 236));
       for (const k of M.armsFor(S)) {
-        spotOf(t => t.good === k).fn();
+        goods.find(b => b.tipKey.good === k).fn();
         draw();
         const said = [...texts.keys()].join(' ');
         for (const w of WEAPONS[k].d.split(' ')) assert.ok(said.includes(w), `${k}: ${w}`);
         assert.equal(/Damage/.test(said), !M.whyWear(M.newArm(k), m), k);
         assert.equal(
-          ui.hot.some(b => /Exchange/.test(b.s || '')),
+          ui.hot.some(b => /Swap/.test(b.s || '')),
           v < 3 && k !== own && CHOICE[cls].includes(k),
           k,
         );
       }
       const w = CHOICE[cls].at(-1);
-      spotOf(t => t.good === w).fn();
+      goods.find(b => b.tipKey.good === w).fn();
       draw();
       if (v < 3 && w !== own) {
-        press(/Exchange/);
+        press(/Swap/);
         assert.deepEqual([m.wep, m.traded, S.gold], [w, 1, 1000]);
         draw();
-        spotOf(t => t.good === own).fn();
+        goods.find(b => b.tipKey.good === own).fn();
         draw();
-        assert.ok(!ui.hot.some(b => /Exchange/.test(b.s || '')), 'for nothing only once');
+        assert.ok(!ui.hot.some(b => /Swap/.test(b.s || '')), 'for nothing only once');
       }
     }
   openPlace();
@@ -3227,7 +3250,7 @@ test("the goods in Pell's shop are marked with a click, and the keys go through 
     };
   over.length = 0;
   S.potions = 3;
-  S.stock = ['steady', 'plate+1', 'beads'];
+  S.stock = ['steady', 'plate+1', 'ring'];
   openPlace('shop');
   draw();
   spotOf(t => t.good === 'potion').fn();
@@ -3235,7 +3258,7 @@ test("the goods in Pell's shop are marked with a click, and the keys go through 
   press(/Buy: 25 gold/);
   assert.equal(S.potions, 4);
   draw();
-  for (const k of [...M.brewsFor(S), 'camp', 'steady', 'beads', 'potion']) {
+  for (const k of [...M.brewsFor(S), 'camp', 'steady', 'ring', 'potion']) {
     assert.ok(townKey(G, { key: 'ArrowDown' }));
     assert.equal(held.sel.good, k);
     draw();

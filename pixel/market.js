@@ -295,6 +295,8 @@ export const whyWear = (it, m) =>
         : GEAR[it].hand && isA(m, ...GEAR[it].cls)
           ? 'No hand is free'
           : 'Cannot use it';
+/** Whether this is a thing for somebody at all, also while they have one already or both hands are full. */
+export const suits = (it, m) => whyWear(it, m) !== 'Cannot use it';
 /** Puts something on that is not in a bag any more. What was there goes into the bag of the same person. */
 function don(it, m) {
   if (!isArm(it)) return wear(it, m);
@@ -433,34 +435,44 @@ export function buy(S, id, to) {
 /** An added rule can keep potions or camping gear out of the shop. */
 export const sells = (S, k) => !ruled(S, k);
 export const potionCost = S => asked(S, POTION);
-export function buyPotion(S) {
-  const c = potionCost(S);
-  if (S.gold < c || !sells(S, 'potion')) return false;
-  return deal(S, 'a healing potion', () => {
+/** Until the party goes down for the first time, every third healing potion of one purchase costs nothing. */
+export const threeForTwo = S => !S.deepest && sells(S, 'potion');
+/** What one piece costs of what Pell always has: 'potion', 'camp', or one of the other potions. */
+const eachOf = (S, k) => (k === 'potion' ? potionCost(S) : k === 'camp' ? campCost(S) : brewCost(S, k));
+/** How many of `n` cost nothing. */
+export const freeOf = (S, k, n) => (k === 'potion' && threeForTwo(S) ? Math.floor(n / 3) : 0);
+/** What `n` of them cost in one purchase. */
+export const totalOf = (S, k, n = 1) => eachOf(S, k) * (n - freeOf(S, k, n));
+const many = n => Number.isInteger(n) && n > 0;
+/** Buys healing potions for somebody. */
+export function buyPotion(S, id, n = 1) {
+  const c = totalOf(S, 'potion', n);
+  if (!many(n) || S.gold < c || !sells(S, 'potion')) return false;
+  return deal(S, n > 1 ? `${n} healing potions` : 'a healing potion', () => {
     pay(S, c);
-    S.potions++;
+    S.potions += n;
   });
 }
 
 /** The other potions that Pell has. An added rule keeps them out of the shop together with the first. */
 export const brewsFor = S => Object.keys(BREWS).filter(k => (S.deepest || 0) >= (BREWS[k].from || 0));
 export const brewCost = (S, k) => asked(S, BREWS[k].price);
-export function buyBrew(S, k) {
-  if (!brewsFor(S).includes(k) || !sells(S, 'potion') || S.gold < brewCost(S, k)) return false;
-  return deal(S, BREWS[k].n, () => {
-    pay(S, brewCost(S, k));
-    stow(S, { ...S.brews, [k]: (S.brews?.[k] || 0) + 1 });
+export function buyBrew(S, id, k, n = 1) {
+  if (!many(n) || !brewsFor(S).includes(k) || !sells(S, 'potion') || S.gold < totalOf(S, k, n)) return false;
+  return deal(S, n > 1 ? `${BREWS[k].n} (${n})` : BREWS[k].n, () => {
+    pay(S, totalOf(S, k, n));
+    stow(S, { ...S.brews, [k]: (S.brews?.[k] || 0) + n });
   });
 }
 
 /** Camping gear costs more with every new level reached, or it would be nothing to a party that comes back from the Foundry. */
 export const campCost = S => asked(S, 75 + 20 * (S.deepest || 0));
-export function buyCamp(S) {
-  const c = campCost(S);
-  if (S.gold < c || !sells(S, 'camp')) return false;
-  return deal(S, 'camping gear', () => {
+export function buyCamp(S, id, n = 1) {
+  const c = totalOf(S, 'camp', n);
+  if (!many(n) || S.gold < c || !sells(S, 'camp')) return false;
+  return deal(S, n > 1 ? `camping gear (${n})` : 'camping gear', () => {
     pay(S, c);
-    S.camps = (S.camps || 0) + 1;
+    S.camps = (S.camps || 0) + n;
   });
 }
 
@@ -551,16 +563,20 @@ export function rarities(S) {
 export const PLAIN = 50;
 /** The weapons without magic at the forge on this visit: every ordinary one, and the rarer ones that Bastien has now. */
 export const armsFor = S => [...Object.keys(WEAPONS).filter(k => !WEAPONS[k].cost), ...rarities(S)];
-/** Buys a weapon for somebody's bag. */
-export function buyWeapon(S, id, k) {
-  const m = member(S, id),
-    it = newArm(k);
-  if (!m || !armsFor(S).includes(k) || S.gold < costOf(it)) return false;
-  return deal(S, nameOf(it), () => {
-    pay(S, costOf(it));
-    packOf(m).push(it);
+/** Buys weapons of one kind for several people at once. `counts` says how many go into the bag of each, by id. */
+export function buyArms(S, k, counts) {
+  const L = Object.entries(counts).filter(q => q[1]),
+    n = L.reduce((a, q) => a + q[1], 0);
+  if (!L.length || !L.every(([id, i]) => member(S, id) && many(i)) || !armsFor(S).includes(k)) return false;
+  const c = n * costOf(newArm(k));
+  if (S.gold < c) return false;
+  return deal(S, nameOf(newArm(k)) + (n > 1 ? ` (${n})` : ''), () => {
+    pay(S, c);
+    for (const [id, i] of L) for (let j = 0; j < i; j++) packOf(member(S, id)).push(newArm(k));
   });
 }
+/** Buys a weapon for somebody's bag. */
+export const buyWeapon = (S, id, k, n = 1) => buyArms(S, k, { [id]: n });
 
 // ---------- the gate, and what to do next
 
