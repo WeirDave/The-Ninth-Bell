@@ -173,7 +173,7 @@ export function drawSpellbook(G, m, close, turn) {
     arrow(W / 2 - half - 16, -1, turn);
     arrow(W / 2 + half - 2, 1, turn);
   }
-  wideButton(W - 84, 1, 58, withKey('Esc', 'Back'), close, true, 14);
+  wideButton(W - 92, 1, 66, withKey('Esc', 'Back'), close, true, 14);
   // The cursor of the keys begins on it, because the arrows turn to other people and other spells anyway.
   Object.assign(ui.hot.at(-1), { start: true, away: false });
   if (q) {

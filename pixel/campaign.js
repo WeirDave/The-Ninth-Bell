@@ -530,7 +530,9 @@ const roomFor = m => {
 };
 const stateOf = L => L.map(m => m.id + Saga.openFor(m)).join();
 let warned = '',
-  leaf = 'harm';
+  leaf = 'harm',
+  /** Who has had their turn to choose since the party woke up in Vessen, by id. */
+  hadTurn = [];
 /** The pages for somebody: those of a mage, of a cleric, or of both. */
 const leavesOf = m => Object.keys(PAGES).filter(k => isA(m, PAGES[k].of)),
   leafOf = m => {
@@ -543,8 +545,16 @@ function turnLeaf(m, d) {
   leaf = L[(L.indexOf(leafOf(m)) + d + L.length) % L.length];
   SFX.tick();
 }
+/** In Vessen everybody who casts gets their turn, one after another: whoever comes next, or undefined. */
+const afterThem = S => (S.depth ? undefined : Saga.choosersOf(S).find(m => !hadTurn.includes(m.id)));
 /** Goes on once everybody has chosen. Until then, a click names whoever is short and shows their spells. */
 function rise(G) {
+  const after = afterThem(G.S);
+  if (after) {
+    SFX.tick();
+    showMage(after.id);
+    return;
+  }
   const L = Saga.lackingOf(G.S);
   if (L.length) {
     warned = stateOf(L);
@@ -555,11 +565,17 @@ function rise(G) {
     return;
   }
   warned = '';
+  hadTurn = [];
   SFX.tick();
   G.act(Saga.wake);
   if (G.S.stage === 'walk') G.halls();
 }
 function drawSpells(G) {
+  if (!G.S.depth) {
+    if (!hadTurn.length) showMage(Saga.choosersOf(G.S)[0].id);
+    const { m } = mages(G);
+    if (!hadTurn.includes(m.id)) hadTurn.push(m.id);
+  }
   const { S, m, M } = mages(G),
     max = Saga.slots(m),
     holy = Saga.praying(m),
@@ -696,7 +712,16 @@ function drawSpells(G) {
         : `${touch ? 'Tap' : 'Click'} to have it ready`
       : pick && spellHint(tip, m[key], most),
   );
-  wideButton(W / 2 - 55, 202, 110, keyed('Done'), () => rise(G), true, 22);
+  const then = afterThem(S);
+  wideButton(
+    W / 2 - (then ? 62 : 55),
+    202,
+    then ? 124 : 110,
+    keyed(then ? `Next: ${short(then.name, 72)}` : 'Done'),
+    () => rise(G),
+    true,
+    22,
+  );
   party(G);
 }
 /** What everybody has used up or is short of, or only who, if the whole list does not fit in two lines. */

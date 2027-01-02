@@ -646,7 +646,7 @@ const seen = s => ({
   hasItem: k => s.pack.some(i => i.key === k),
   repute: Renown.repute,
 });
-/** What Vessen thinks of the party, counted like `S.fame` of the pixel version. The scales are alike: 4 more than a stranger is trusted in both. */
+/** What Vessen thinks of the party, counted like `S.fame` of the pixel version. The scales are alike. */
 const fameOf = s => Renown.repute.call(seen(s)).reduce((n, r) => n + r[0], 0);
 /** What the party has done, by the names of the pixel version. */
 function flagsOf(s) {

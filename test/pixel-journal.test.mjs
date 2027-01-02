@@ -5,6 +5,7 @@ import { newGame, load, descend, toTown, meet } from '../pixel/saga.js';
 import { makeMember, rollFor } from '../pixel/party.js';
 import { rng, GEAR } from '../pixel/rules.js';
 import { EVENTS, NOTES, TALK, GOALS, FIRST, check, deal } from '../pixel/story.js';
+import { LIKED, WARY } from '../pixel/standing.js';
 
 // The whole game runs here on a canvas that only takes notes, with the listeners that the browser would call.
 const SEED = +(process.env.SEED || 3),
@@ -515,7 +516,7 @@ test('the button stands clear of the words in the street, in every house and on 
   toTown(S);
   openPlace();
   clear('street');
-  for (const k of ['inn', 'forge', 'shop', 'chapel', 'gate']) {
+  for (const k of ['inn', 'hire', 'school', 'forge', 'shop', 'chapel', 'gate']) {
     openPlace(k);
     clear(k);
     assert.equal(inPlace(), k);
@@ -524,7 +525,7 @@ test('the button stands clear of the words in the street, in every house and on 
     press('Escape');
     assert.equal(inPlace(), k, 'Escape closes only the journal');
     frame();
-    const more = ui.hot.find(b => b.tipKey?.swap || (k === 'inn' && b.w === 118 && b.h === 17));
+    const more = ui.hot.find(b => b.tipKey?.swap || (k === 'hire' && b.w === 118 && b.h === 17));
     if (more) {
       more.fn();
       clear(k + ', the list');
@@ -630,6 +631,6 @@ test('the journal says what Vessen thinks of the party', () => {
   const S = newGame(SEED, hero()),
     says = fame => J.deedsOf({ ...S, fame })[0].L[1];
   assert.equal(says(0), 'Vessen has not made up its mind about us.');
-  assert.equal(says(4), 'Vessen trusts us.');
-  assert.equal(says(-3), 'Vessen does not trust us.');
+  assert.equal(says(LIKED), 'Vessen trusts us.');
+  assert.equal(says(WARY), 'Vessen does not trust us.');
 });

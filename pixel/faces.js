@@ -857,31 +857,34 @@ function paintFace(o) {
         o.skin,
         { drop: [1, 2, 0.3] },
       );
-  if (o.style === 'tonsure' || o.style === 'bald') {
+  if (o.style === 'bald')
     for (const s of [-1, 1])
       layer(
         (x, y) => {
           const d = (x - cx) * s;
-          return (
-            y > top + 11 + hash(x) * 2 &&
-            y < ey + 5 + hash(x + 4) * 3 &&
-            d > half(y) - 3.6 - (o.style === 'tonsure' ? 1 : 0) &&
-            d < half(y, 3) + 1.4 * wave(y * 0.8)
-          );
+          return y > top + 11 + hash(x) * 2 && y < ey + 5 + hash(x + 4) * 3 && d > half(y) - 3.6 && d < half(y, 3) + 1.4 * wave(y * 0.8);
         },
         (x, y) => 6 * sqrt(max(0, 1 - ((x - cx - s * R) / 6) ** 2)),
         o.hair,
         { tex: strands((x, y) => y * 0.9 + x * 0.5) },
       );
-    if (o.style === 'tonsure')
-      for (let i = 0; i <= 26; i++) {
-        const a = PI + (i / 26) * PI,
-          x = cx + cos(a) * (R - 1),
-          y = top + 14 + sin(a) * 6,
-          h = 2 + hash(i) * 3;
-        for (let j = 0; j < h; j++) mix(x, y + j, tone(o.hair, 0.75 - i * 0.012 - j * 0.06), 0.75);
-      }
-  }
+  // A monk's wreath: one band of short hair all round the shaved crown, which goes down in front of the ears and covers neither them nor an eye.
+  if (o.style === 'tonsure')
+    layer(
+      (x, y) => {
+        const u = min(1, abs(x - cx) / R),
+          arch = sqrt(1 - u * u),
+          side = abs(x - cx) > half(y) - 2.4 && y < ey + 1 + hash(x) * 2;
+        return (
+          abs(x - cx) < half(y, 1.2) &&
+          y > top + 5.5 + 5 * arch + hash(x * 3) * 1.2 &&
+          (y < top + 11 + 5 * arch + hash(x * 5 + 2) * 2.4 || side)
+        );
+      },
+      (x, y) => skull(x, y, 1.5) + 2,
+      o.hair,
+      { tex: strands((x, y) => (x - cx) * (1 + (y - top) * 0.01) * 1.1), drop: [0, 2, 0.35] },
+    );
   if (o.style === 'veil') {
     // A band of linen round the face, and the veil over it
     layer(

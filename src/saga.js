@@ -422,7 +422,7 @@ export const Saga = {
     if (fx.xp) this.party_xp(fx.xp * 5 * D);
     if (fx.tale) this.taleStep(talk, fx.tale);
     // `kind` counts by itself: see renown.js.
-    if (this.px && fx.fame && fx.flag !== 'kind' && !this.flags.px?.[fx.flag]) this.townHears(fx.fame);
+    if (this.px && fx.fame && fx.flag !== 'kind' && !this.flags.px?.[fx.flag] && !this.flags.px?.[fx.mark]) this.townHears(fx.fame);
     if (fx.flag === 'ringback') this.set('tamHeard', 1);
     if (fx.mark && this.px) this.flags.px = { ...this.flags.px, [fx.mark]: 1 };
     if (fx.flag) this.note_(fx.flag);

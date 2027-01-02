@@ -151,14 +151,15 @@ const blade = (p, a, b, w, d = D) => {
   p.line([d(a + 1, w - 0.4), d(n, w - 0.4)], 0.45, M[5]);
 };
 /** Grip, cross-guard and pommel below a blade that begins at `a`. */
-const hilt = (p, a, w, d = D, R = LE) => {
+const hilt = (p, a, w, d = D, R = LE, G = GO) => {
   p.cap(...d(1.5), ...d(a), 1.25, 1.25, R);
-  p.cap(...d(a, w), ...d(a, -w), 1.2, 1.2, GO);
-  p.ell(...d(1), 1.8, 1.8, GO);
+  p.cap(...d(a, w), ...d(a, -w), 1.2, 1.2, G);
+  p.ell(...d(1), 1.8, 1.8, G);
 };
-const sword = (a, b, w, g, d) => p => {
+/** `R` is the colour of the grip and `G` that of the guard and the pommel, because swords of nearly the same length look alike when they are small. */
+const sword = (a, b, w, g, d, R, G) => p => {
   blade(p, a, b, w, d);
-  hilt(p, a, g, d);
+  hilt(p, a, g, d, R, G);
 };
 const shaft = (p, a, b, r = 1.45, R = WO) => p.cap(...D(a), ...D(b), r, r, R);
 const tip = (p, a, b, w) => {
@@ -256,10 +257,14 @@ const dart = (p, x, y, X, Y, n = 0.42) => {
 
 const WEAPONS = {
   sword: sword(9, 31, 1.7, 4.6),
-  broad: sword(8.5, 30, 2.7, 5),
-  short: sword(9, 23.5, 2, 4),
-  great: sword(11, 32.5, 2.3, 6),
-  bastard: sword(11.5, 32.5, 1.5, 4.8),
+  broad: sword(8.5, 29, 3.5, 5.4, D, RE, IRON),
+  short: sword(8, 21, 2.2, 3.4, slant(5, 21), WO),
+  great: p => {
+    sword(12, 33, 2.5, 6.6, D, RE)(p);
+    // the two hooks above the guard
+    p.cap(...D(16, 2), ...D(17.6, 4.4), 0.8, 0.5, IRON).cap(...D(16, -2), ...D(17.6, -4.4), 0.8, 0.5, IRON);
+  },
+  bastard: sword(12.5, 32.5, 1.6, 4.4, D, '#3a3644', IRON),
   dirk: sword(8, 21, 1.6, 3.4, slant(5, 21.5)),
   stiletto: sword(8, 27, 0.9, 2.8, slant(3.5, 22.5)),
   dagger: p => {

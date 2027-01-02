@@ -3,6 +3,7 @@ import { GEAR, placeOf, numberOf, diceOf, written } from './rules.js';
 import { WEAPONS, armed, armsOf, weaponOf } from './weapons.js';
 import { stats, wears } from './party.js';
 import { isA } from './classes.js';
+import { endless } from './feats.js';
 
 /** What each class wears before it finds anything better. */
 const WORN = {
@@ -84,12 +85,19 @@ export function handles(m, k = weaponOf(m)) {
     side = arms.near === k ? arms.far : arms.near;
   const [n, q, p] = diceOf(u, k),
     again = W.throws ? diceOf(u, k, null, true) : null,
-    half = ([a, b, c]) => (a * (b + 1)) / 2 + c;
+    half = ([a, b, c]) => (a * (b + 1)) / 2 + c,
+    mean = half([n, q, p]) + (again ? half(again) : 0),
+    fire = m.finds.some(f => GEAR[f].fire),
+    slow = !!W.cd && !endless(m);
   return {
     n: W.n,
     d: W.d,
     dmg: written([n, q, p]) + (again ? `, ${written(again)}` : ''),
-    mean: half([n, q, p]) + (again ? half(again) : 0),
+    mean,
+    fire,
+    slow,
+    // What it does in a round on the whole. Fire burns with every hit, so twice for what is thrown twice, and whoever has to load only shoots every second round.
+    round: (mean + (fire ? 3.5 * (again ? 2 : 1) : 0)) / (slow ? W.cd : 1),
     thac0: F.thac0 - F.hit - (W.hit || 0),
     ac: F.ac,
     mv: F.mv,

@@ -341,7 +341,7 @@ In a fight, the row shows [the portraits and your actions](#a-turn).
 
 <p align="center"><img src="images/town.png" width="720" alt="The street of Vessen"></p>
 
-Vessen is home. You hire, buy, heal and rest here, and nothing attacks you. The line at the top of the screen always says what to do next. An exclamation mark over a house or a person means that somebody there has something new to say.
+Vessen is home. You hire, buy, heal and rest here, and nothing attacks you. The line at the top of the screen always says what to do next. An exclamation mark over a house or a person means that somebody there has something new to say. In a new game there are none at first, only the arrow over Odile. After her, Joss gets one, then Pell, and then everybody else.
 
 You start with 160 gold, and two healing potions in your own character's bag.
 
@@ -361,10 +361,11 @@ The gold arrow is over the place that the line at the top is talking about. Pres
 
 ### The inn
 
-This is where you put your party together and where you sleep.
+This is where you put your party together and where you sleep. You come in at the bar, with Joss Tully behind it. From there you can hire somebody, spend the night, talk to Joss, or go back to town.
 
 **Hiring**
 
+- Click "Hire somebody" to see who is there. The first time, Joss tells you how it works. "To the bar" takes you back.
 - You can hire up to three people, in any mix. Eight are waiting, and new ones come each time you return from the abbey.
 - **If you're not sure who to take,** click "New to this? See a suggested party" at the top. It looks at four jobs (standing in front, healing, casting spells and sneaking), finds somebody for each one you're missing, and hires them all with one button. It never replaces anybody you already have. If you can't afford them all, Joss pays up to 40 gold. Somebody who fights in front goes to the head of the line. The button is only there before your first trip down, and only while a job is open.
 - **There's always a fighter, a cleric, a thief and a mage.** The other four are whatever the dice made of them. Each person gets the best of three rolls, so a paladin, a ranger or somebody with two classes is a lucky find. The same dice bring the same people to the inn of the [3D version](3d-version.md).
@@ -379,8 +380,8 @@ This is where you put your party together and where you sleep.
 
 **Sleeping**
 
-- **"Sleep"** brings back every spell, prayer, arrow and skill, and lets mages and clerics choose again. It costs 3 gold for each person, or nothing if you can't pay. **It doesn't heal anybody.** The chapel does that.
-- **"New spells"** is there instead when you haven't used anything and you have a mage or a cleric. They choose again, for free. Without either, the button says "Not tired".
+- **"Spend the night"** brings back every spell, prayer, arrow and skill. Then everybody who casts chooses spells or prayers for the next day, one after another. It costs 3 gold for each person, or nothing if you can't pay. If nobody is tired, you can't buy a night, because it wouldn't bring anything back. **It doesn't heal anybody.** The chapel does that.
+- **"New spells and prayers"** lets your mages and clerics choose again for free, as long as nobody is tired.
 
 ### Buying, selling and sharing
 
@@ -466,13 +467,15 @@ Potions and camping gear go into the bag of the person on the right, and Pell bu
 
 ### The schoolhouse
 
-Miss CJ knows the old stories and can look up names for you. If you have a mage, she'll also give a lesson for 30 gold, once before each fight. Every spell can then be cast one more time in that fight.
+Miss CJ stands in her schoolroom. "Talk to Miss CJ" is for the old stories, and she can look up names for you. If you have a mage, "A lesson in magic" costs 30 gold, once before each fight. Every spell can then be cast one more time in that fight. The blackboard has a hint for the next level you'll reach.
 
 ### In the street
 
-Odile Marrick runs the town (the word for that is **reeve**) and stands by the notice board. Edda Harrow, the gravedigger, is at the gate of the churchyard. The notices change as the story goes on, and people walking by will say something if you click them.
+Odile Marrick runs the town (the word for that is **reeve**) and stands by the notice board. Edda Harrow, the gravedigger, is at the gate of the churchyard. The notices change as the story goes on. The villagers and the watchman are just passing by. Now and then one of them says something, unless you've turned off "Shaking and flashing".
 
-Late in the game, once the abbot has fallen, you may have more gold than you know what to do with. Tell Odile "We have gold to spare. What does the town need?" and she has three ideas: a sound door for every house (250 gold), grain until the harvest (350), and a roof and a stove for the school (500). None of them makes you any stronger. The end of the story tells you what became of each.
+Your own party stands in the street too. Point at somebody to see who it is (your own character has "(you)" after the name), and click to open [the page about them](#the-page-about-a-person).
+
+Late in the game, once the abbot has fallen, you may have more gold than you know what to do with. Tell Odile "I have gold to spare. What does the town need?" and she has three ideas: a sound door for every house (250 gold), grain until the harvest (350), and a roof and a stove for the school (500). None of them makes you any stronger. The end of the story tells you what became of each.
 
 ### The abbey gate
 
@@ -626,7 +629,9 @@ A yellow line below the result lists what you got, for example "+60 experience, 
 
 ### What Vessen thinks of the party
 
-Word gets around. Your companions talk at the inn, so Vessen hears how you treat people, the living and the dead. An answer counts if you give something up, go to some trouble for somebody, or gain by hurting or cheating. It counts whether or not your roll works out. A line below the result tells you, such as "Vessen will think better of you."
+Word gets around. Your companions talk at the inn, so Vessen hears how you treat people, the living and the dead. If you rob, cheat, hurt or disturb anybody for your own gain, or break a promise, Vessen thinks worse of you, every time. If you give something up or go to some trouble for somebody, it thinks better of you, every time. Violence against the harmless weighs most, and a small lie least.
+
+You can always tell from the answer itself: one that steals says so. It counts whether or not your roll works out. Opening chests, fighting what attacks you, and taking what you're offered or what nobody has a claim to never count against you. A line below the result tells you, such as "Vessen will think better of you."
 
 "What we have done" in the journal says where you stand:
 
@@ -952,7 +957,7 @@ Enemies can lose heart. When half of them have fallen in a crypt, the game rolls
 - Potions you used are gone from the bag of whoever used them.
 - **Usually you can take one of three things.** In a guarded room, all three are [finds](#magic-weapons-armour-and-other-finds). Now and then you get "Take it all" and keep everything.
 
-Each card says who the find is for, or what Pell pays for it if nobody can use it. Below that, you see what would change for that person if they wore it. A weapon always shows "Damage", "Hit" and "Reach". Green is better than now, and red is worse. Click a card or press its number to mark it, and then "Take it" (`F`).
+Each card says who the find is for, or what Pell pays for it if nobody can use it. Below that, you see what would change for that person if they wore it. A weapon always shows "Damage", "Hit" and "Reach". Green is better than now, and red is worse. The colour of "Damage" is about a whole round: it counts the fire of a burning weapon, and that a crossbow has to be loaded, which is shown as "Reload 1". "Hit" and "Armour" are better when they're **lower**, so a smaller number there is green. Click a card or press its number to mark it, and then "Take it" (`F`).
 
 From the fifth level on, there are finds that change how somebody fights. One pair of boots steps past everything in between, for example, and one ring keeps the first spell of every fight.
 
@@ -971,7 +976,7 @@ If you set "When everybody falls" to "The game is over", you don't get those cho
 
 ## Resting
 
-Spells, prayers, "Lay on Hands", "Miracle", "Pillar of Light", and everything you shoot or throw run out. **A rest brings them all back.** The large picture in the row at the bottom warns you: "Out of spells" or "Out of prayers" when they're gone, and "Low on arrows" when you have a third or less left.
+Spells, prayers, "Lay on Hands", "Miracle", "Pillar of Light", and everything you shoot or throw run out. **A rest brings them all back.** The large picture in the row at the bottom warns you: "Out of spells" or "Out of prayers" when they're gone, and "Low on arrows" when the person shown has a third or less left.
 
 There are two ways to rest, and one difference that catches everybody out:
 
@@ -980,7 +985,7 @@ There are two ways to rest, and one difference that catches everybody out:
 | **Cost** | 3 gold for each person | One set of camping gear |
 | **Spells, prayers, arrows, skills** | All back | All back |
 | **Hit points** | **Not healed** | All healed |
-| **How** | "Sleep" at the inn | The campfire at the bottom, or `R` |
+| **How** | "Spend the night" at the inn | The campfire at the bottom, or `R` |
 
 **A night at the inn doesn't heal wounds.** For that, go to [the chapel](#the-chapel).
 

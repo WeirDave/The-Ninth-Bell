@@ -1,5 +1,5 @@
 // Vessen: the view of the town at dusk, and the places in it. Prices and rules are in market.js.
-import { pulse } from './motion.js';
+import { motion, pulse } from './motion.js';
 import { ABILITIES, ABILITY_NAME, CLASSES, RACES, traitsOf, leaningOf } from './party.js';
 import { TALENTS } from './talents.js';
 import { CORES, CORE_COST, CHIME, coresOf } from './late.js';
@@ -14,6 +14,7 @@ import {
   sleep,
   choose,
   mayChoose,
+  choosersOf,
   tired,
   nightCost,
   litOn,
@@ -53,6 +54,7 @@ import {
   enlarged,
   short,
   uses,
+  headFrom,
   keyed,
   menuButton,
   cursorAt,
@@ -825,11 +827,21 @@ function frontLife(t, S) {
 }
 /** What F does in the shop: the first button about the thing that is chosen. */
 let main = null;
-/** What somebody who walks by has just said, and until when it can be read. */
-let said = { i: -1, n: 0, s: '', end: 0 };
-/** People who go about their evening. With a game they can be spoken to. */
-function walkers(t, G) {
-  const L = [];
+/** What somebody who walks by says: who it is, the words, until when they can be read, and when the next one may speak. `seen` is when the street was last drawn. */
+const said = { i: -1, n: 0, s: '', end: 0, next: 0, seen: -1e9 };
+/** How long nobody in the street speaks: after the party has come out into it, and from one remark to the next. */
+const HUSH = [20000, 50000],
+  /** How long a remark stays, for each letter and at the least. */
+  READ = [90, 4000];
+/** People who go about their evening. They are part of the picture: nobody can point at them. Now and then one of them says something. With `quiet` nobody does, and while the player reads about something else nobody begins. */
+function walkers(t, S, quiet) {
+  const L = [],
+    now = ui.now;
+  if (now - said.seen > 1000 || now < said.seen) Object.assign(said, { i: -1, next: now + HUSH[0] });
+  said.seen = now;
+  // What moves by itself is switched off for some players, and then nobody starts to talk by themselves either.
+  if (quiet || !motion.on) said.i = -1;
+  if (quiet || !motion.on || ui.tip) said.next = Math.max(said.next, now + READ[1]);
   for (const [i, [who, y, speed, from]] of [
     ['villager', 194, 13, 0],
     ['watchman', 191, 17, 260],
@@ -838,31 +850,21 @@ function walkers(t, G) {
     const span = W + 60,
       x = (((((t / 1000) * speed + from) % span) + span) % span) - 30,
       step = Math.floor(t / 210) % 2;
+    // Only somebody who stays well inside the picture until the words have been read.
+    if (now > said.next && x > 110 && x < W - 110) {
+      const line = remark(S, who, said.n),
+        ms = Math.max(READ[1], line.length * READ[0]);
+      Object.assign(said, { i, n: said.n + 1, s: line, end: now + ms, next: now + ms + HUSH[1] });
+    }
     L.push({
       y,
       draw: () => {
         shadow(x, y);
-        const S = folk(who, speed < 0);
-        stand(S, x, y - step);
+        stand(folk(who, speed < 0), x, y - step);
         breath(x, y - 17, from, speed < 0);
         if (who === 'watchman') glow(x + (speed < 0 ? 5 : -5), y - 6, 11, '#ffb050', 0.6);
-        if (!G) return;
-        button(
-          x - 8,
-          y - 24,
-          16,
-          26,
-          () => {
-            SFX.tick();
-            said = { i, n: said.n + 1, s: remark(G.S, who, said.n + i), end: ui.now + 5000 };
-          },
-          { walker: i },
-        );
       },
-      late: () => {
-        if (said.i === i && ui.now < said.end && G) plate(x, y - 40, said.s, false, false);
-        else if (G && ui.tip?.walker === i) plate(x, y - 40, who === 'watchman' ? 'The watchman' : 'Somebody from Vessen', false, true);
-      },
+      late: () => said.i === i && now < said.end && plate(x, y - 40, said.s, false, false),
     });
   }
   return L;
@@ -913,7 +915,7 @@ let comparing = false,
   suggesting = false,
   /** The game (its seed) in which that page was put away or somebody was chosen, so that the cursor does not lead back to it. */
   declined = null;
-/** Which place is open: 'inn', 'forge', 'chapel', 'shop', 'gate', or null for the street. */
+/** Which place is open: 'inn', 'hire' (the people for hire there), 'forge', 'chapel', 'shop', 'school', 'gate', 'board', or null for the street. */
 export const inPlace = () => place;
 export function openPlace(k = null) {
   place = k;
@@ -924,6 +926,8 @@ export function openPlace(k = null) {
   leaving = null;
   comparing = false;
   suggesting = false;
+  slept = false;
+  taught = false;
 }
 
 /** Whoever is at the door of a house. Miss CJ can be seen in hers, so that nobody has to guess where to find her. */
@@ -1011,17 +1015,35 @@ export function drawTown(G) {
     rect(254, 172, 1, 19, '#ffffff');
   }
   const ready = wish(S),
-    L = walkers(t, G);
+    hero = leaderOf(S.party),
+    // Whoever is new here sees for a moment which of all these people they are.
+    fresh = isNew(S) && arrivedAt(S) < 8000,
+    L = walkers(t, S, fresh || isNew(S));
   for (const k in PERSONS) {
     const o = PERSONS[k];
     L.push({ y: o.y, draw: () => person(G, k, o, hot === k, next.place === k) });
   }
+  let tag = null;
   S.party.forEach((m, i) => {
     const x = 134 - i * 26,
       y = 207 - (i % 2) * 7;
     const word = ready?.m === m,
-      on = word && hot === 'word';
+      on = word ? hot === 'word' : ui.tip?.mate === m.id;
     if (word) button(x - 13, y - 36, 26, 40, () => hear(G, ready.id), { place: 'word' });
+    else
+      button(
+        x - 13,
+        y - 36,
+        26,
+        40,
+        () => {
+          SFX.tick();
+          G.character(m.id);
+        },
+        { mate: m.id },
+      );
+    if (on || (fresh && m === hero && !ui.tip))
+      tag = () => plate(x, y + 3, `${m.name}, ${className(m).toLowerCase()}${m === hero ? ' (you)' : ''}`, false, on);
     L.push({
       y,
       draw: () => {
@@ -1048,13 +1070,22 @@ export function drawTown(G) {
   }
   header(G, 'The town of Vessen, in the middle of winter', next.t);
   const o = PLACES[hot] || PERSONS[hot];
-  if (hot === 'word' && ready) footer(`${ready.m.name} would like a word with you.`);
+  // The name lies where that line would be.
+  if (tag) tag();
   else if (o) footer(`${o.n}: ${o.d}`);
   else {
     const goal = GOALS(S);
     if (goal !== next.t && Shop.goalPlace(goal) === next.place) footer(goal, '#ffe9a0');
   }
-  drawParty(G, { empty: () => enter(G, 'inn') });
+  drawParty(G, { empty: () => hiring(G) });
+}
+/** Whether nobody has explained anything to this party yet. */
+const isNew = S => !S.deepest && !S.flags.odile;
+/** How long ago the street of this game was first seen since the game was opened. */
+let arrival = { seed: null, at: 0 };
+function arrivedAt(S) {
+  if (arrival.seed !== S.seed) arrival = { seed: S.seed, at: ui.now };
+  return ui.now - arrival.at;
 }
 function person(G, k, o, hot, mark) {
   shadow(o.x, o.y);
@@ -1068,9 +1099,11 @@ function person(G, k, o, hot, mark) {
   else if (hasNews(G.S, k)) newsSign(o.x, o.y - 34);
   button(o.x - 24, o.y - 28, 48, 44, () => speak(G, k), { place: k });
 }
-/** Who is found in each house. In HOUSES only the school has somebody, because its door leads straight to her. */
+/** Who is found in each house. */
 const KEEPER = { forge: 'bastien', inn: 'innkeeper', shop: 'pell', school: 'perpetua', chapel: 'anselm' };
-const hasNews = (S, k) => !!k && tells(S, k);
+/** Who may have a sign at all. A new party is led from one person to the next: Odile, for whom the arrow is enough, then Joss, then Pell with his skeleton, and then everybody. */
+const mayCall = (S, k) => S.deepest > 0 || (!!S.flags.odile && (S.party.length < 2 ? k === 'innkeeper' : calls(S) ? k === 'pell' : true));
+const hasNews = (S, k) => !!k && mayCall(S, k) && tells(S, k);
 /** The small sign over somebody who may have something new to say. */
 function newsSign(x, y) {
   y += Math.round(pulse(ui.now / 400 + x));
@@ -1081,19 +1114,19 @@ function newsSign(x, y) {
   rect(x, y + 1, 1, 4, '#b83a40');
   rect(x, y + 6, 1, 1, '#b83a40');
 }
-/** Goes into a place from the street. The first time at the inn, Joss explains hiring before the people for hire are shown.
- *  At the school there is nothing to do but talk, so its door leads straight to Miss CJ. The inn stays open behind the conversation, so leaving it leads there and not back to the street. */
+/** Goes into a place from the street. */
 function enter(G, k) {
-  if (HOUSES[k].who) {
-    speak(G, HOUSES[k].who);
-    return;
-  }
   SFX.shop();
   openPlace(k);
   if (k === 'forge') G.act(Shop.sawForge);
-  if (k === 'inn' && !G.S.flags.spoke_innkeeper) speak(G, 'innkeeper');
   // Pell calls whoever comes in, once. After that the sign beside him shows that he still needs help.
   if (k === 'shop' && calls(G.S) && !G.S.heard?.[CALLED]) speak(G, 'pell');
+}
+/** To the people for hire. The first time Joss explains hiring before they are shown. The page stays open behind the conversation, so leaving it leads there. */
+function hiring(G) {
+  SFX.tick();
+  openPlace('hire');
+  if (!G.S.flags.spoke_innkeeper) speak(G, 'innkeeper');
 }
 function speak(G, k) {
   SFX.tick();
@@ -1110,9 +1143,14 @@ function hear(G, id) {
 function header(G, title, line) {
   rect(0, 0, W, 28, '#0a080e', 0.72);
   rect(0, 28, W, 1, '#0a080e', 0.4);
-  mid(W / 2, 4, title, GOLD);
-  mid(W / 2, 16, line, CR);
-  menuButton(G.menu);
+  const end = menuButton(G.menu);
+  // A long line moves to the right, so that it never lies under the button, and takes the place of the title if it needs two lines.
+  const room = W - end - 10,
+    L = wrap(line, room);
+  if (L.length < 2) mid(W / 2, 4, title, GOLD);
+  L.slice(0, 2).forEach((l, i) =>
+    text(L.length < 2 ? Math.max(end + 5, (W - tw(l)) >> 1) : end + 5 + ((room - 14 - tw(l)) >> 1), i || L.length < 2 ? 16 : 4, l, CR),
+  );
 }
 const footer = (s, c = CR) => {
   if (!s) return;
@@ -1136,6 +1174,11 @@ function top(G, title, line, s = 'Back to town', f = back) {
   mid(W / 2 + 40, 4, title, GOLD);
   mid(W / 2 + 40, 16, line, CR);
 }
+/** From the people for hire back to the bar. */
+function toBar() {
+  SFX.tick();
+  openPlace('inn');
+}
 function back() {
   SFX.tick();
   openPlace();
@@ -1145,9 +1188,11 @@ const talkButton = (G, x, y, w, k, s) => {
   ui.hot.at(-1).tipKey = { talk: k };
 };
 /** How much of the left side of the inn belongs to Joss and his counter. The people for hire stand to the right of it. */
-const COUNTER = 72;
+const COUNTER = 72,
+  /** And how long the same counter is at the bar. */
+  BAR = 150;
 /** Joss behind his counter, with a brass bell on it. He can be clicked as well as the button. */
-function innkeeper(G) {
+function innkeeper(G, wide = COUNTER) {
   const x = 32,
     y = 107,
     S = folk('keeper'),
@@ -1156,17 +1201,18 @@ function innkeeper(G) {
   if (hot) ring('keeper', S, x, y, '#ffffff');
   stand(S, x, y - (Math.floor(ui.now / 700) % 2), 2);
   g.drawImage(
-    once('counter', COUNTER, 38, p => {
-      p(1, 6, 68, 31, INK);
-      p(2, 11, 66, 25, '#5a3830');
-      for (let i = 2; i < 68; i += 11) {
+    once('counter' + wide, wide, 38, p => {
+      const w = wide - 4;
+      p(1, 6, w, 31, INK);
+      p(2, 11, w - 2, 25, '#5a3830');
+      for (let i = 2; i < w; i += 11) {
         p(i, 11, 1, 25, '#2a1820');
         p(i + 1, 11, 1, 25, '#7a4c38');
       }
-      p(0, 5, 70, 7, INK);
-      p(1, 6, 68, 5, '#8a5844');
-      p(1, 6, 68, 1, '#c89060');
-      p(1, 11, 68, 1, '#2a1820');
+      p(0, 5, w + 2, 7, INK);
+      p(1, 6, w, 5, '#8a5844');
+      p(1, 6, w, 1, '#c89060');
+      p(1, 11, w, 1, '#2a1820');
     }),
     0,
     94,
@@ -1185,42 +1231,31 @@ function innkeeper(G) {
   rect(bx + 3, by - 6, 2, 4, '#96602a');
   if (hasNews(G.S, 'innkeeper')) newsSign(x, 44);
   button(2, 34, 66, 98, () => speak(G, 'innkeeper'), { talk: 'innkeeper' });
-  talkButton(G, 1, 96, 68, 'innkeeper', 'Talk to Joss');
-  const c = nightCost(G.S),
-    idle = !tired(G.S);
-  if (mayChoose(G.S)) {
-    wideButton(
-      1,
-      115,
-      68,
-      'New spells',
-      () => {
-        SFX.tick();
-        G.act(choose);
-      },
-      true,
-      18,
-    );
-    ui.hot.at(-1).tipKey = { choose: 1 };
-    return;
-  }
-  wideButton(
-    1,
-    115,
-    68,
-    idle ? 'Not tired' : c ? `Sleep: ${c} g` : 'Sleep: free',
-    () => {
-      if (G.act(sleep) === false) return;
-      G.nightfall?.();
-      if (!slumber()) SFX.heal();
-      slept = ui.now;
-    },
-    !idle,
-    18,
-  );
-  if (idle) button(1, 115, 68, 18, () => SFX.no());
-  ui.hot.at(-1).tipKey = { sleep: 1 };
 }
+/** One thing to do in a room, as a wide button: a picture, what it is, and a line or two about it. `go` marks the one that the advice means, which F presses as well. */
+function choice(x, y, pic, n, d, ok, fn, { go = false, tip = {} } = {}) {
+  const b = { x, y, w: 226, h: 38 },
+    on = ok && inBox(b);
+  panel(b.x, b.y, b.w, b.h, on || (ok && go) ? GOLD : ok ? '#a88654' : '#5c4a46', on ? '#7a3040' : ok ? '#5a2430' : '#2a2030');
+  if (!ok) g.globalAlpha = 0.45;
+  if (typeof pic === 'string') icon(pic, x + 7, y + 11);
+  else headFrom(pic, x + 5, y + 9, 20);
+  g.globalAlpha = 1;
+  text(x + 30, y + 5, go ? keyed(n) : n, ok ? CR : DIM);
+  wrap(d, 190)
+    .slice(0, 2)
+    .forEach((l, i) => text(x + 30, y + 16 + i * 10, l, ok ? '#e0b8a8' : '#948aa2'));
+  button(x, y, b.w, b.h, ok ? fn : () => SFX.no(), tip);
+  Object.assign(ui.hot.at(-1), { s: n, main: go });
+  if (go) main = fn;
+}
+/** What a night at the inn costs, in words. */
+const bedOf = S => (nightCost(S) ? `${nightCost(S)} gold` : 'free');
+/** What those of the party who cast choose anew: spells, prayers, or both. */
+const castsOf = S => {
+  const L = choosersOf(S).flatMap(m => m.cls.split('+'));
+  return [L.includes('mage') && 'spells', L.includes('cleric') && 'prayers'].filter(Boolean).join(' and ');
+};
 /** A row of boards for a floor or a wall. */
 const boards = (p, x, y, w, h, base, size = 9) => {
   for (let j = 0; j < h; j += 0.5)
@@ -1288,7 +1323,9 @@ function outsideOf(t, x, y) {
   }
 }
 const INN_WINDOWS = [146, 186, 384, 424],
-  SCHOOL_WINDOWS = [332, 88];
+  SCHOOL_WINDOWS = [338, 88],
+  /** The dark part of the blackboard. */
+  BOARD = { x: 192, y: 32, w: 134, h: 46 };
 
 const ROOM = {
   inn: (p, q) => {
@@ -1594,31 +1631,15 @@ const ROOM = {
     for (let x = 0; x < W; x++) p(x, 70, 1, 18, x % 10 === 0 ? '#2a1c24' : x % 10 === 1 ? '#6a5a64' : '#4a4050');
     p(0, 68, W, 2, '#9a7a5c');
     p(0, 86, W, 2, '#2a1a22');
-    // the blackboard: rows of letters, a bell, and tallies
-    p(196, 28, 118, 38, '#a07048');
-    p(196, 28, 118, 1, '#d8a068');
-    p(199, 31, 112, 32, '#22382f');
-    for (let r = 0; r < 3; r++)
-      for (let i = 0; i < 9; i++) {
-        const x = 204 + i * 7,
-          y = 35 + r * 9,
-          n = noise(i, r);
-        p(x, y, 1, 5, '#c8d8c8');
-        if (n > 0.3) p(x, y, 4, 1, '#c8d8c8');
-        if (n > 0.55) p(x + 3, y, 1, 5, '#a8bcac');
-        if (n < 0.7) p(x, y + 2, 3, 1, '#a8bcac');
-      }
-    for (let i = 0; i < 12; i++) {
-      const r = i < 3 ? 2 + i : i < 9 ? 5 : 5 + (i - 8);
-      p(287 - r, 37 + i, 1, 1, '#f0f0e0');
-      p(287 + r, 37 + i, 1, 1, '#f0f0e0');
-    }
-    p(279, 49, 17, 1, '#f0f0e0');
-    p(286, 51, 3, 2, '#f0f0e0');
-    p(285, 36, 5, 1, '#f0f0e0');
-    p(204, 64, 5, 2, '#ffffff');
-    p(212, 64, 3, 2, '#f0a0a0');
-    p(290, 63, 10, 3, '#c0a890');
+    // the blackboard. What is written on it comes later: see chalk().
+    const { x: bx, y: by, w: bw, h: bh } = BOARD;
+    p(bx - 3, by - 3, bw + 6, bh + 6, '#a07048');
+    p(bx - 3, by - 3, bw + 6, 1, '#d8a068');
+    for (let y = 0; y < bh; y += 0.5)
+      for (let x = 0; x < bw; x += 0.5) p(bx + x, by + y, 0.5, 0.5, drift(x / 21, y / 9) > 0.62 ? '#2a4238' : '#22382f');
+    p(bx + 5, by + bh + 1, 5, 2, '#ffffff');
+    p(bx + 13, by + bh + 1, 3, 2, '#f0a0a0');
+    p(bx + bw - 21, by + bh, 10, 3, '#c0a890');
     // bookshelves
     for (const x0 of [120, 408]) {
       p(x0, 28, 64, 58, '#3a2428');
@@ -1663,14 +1684,14 @@ const ROOM = {
               i + j < -5 ? 0.25 : Math.max(0, (i + j) / 28),
             ),
           );
-    p(218, 80, 76, 4, '#b07c50');
-    p(218, 80, 76, 1, '#e0ac74');
-    p(222, 84, 68, 18, '#6a4434');
-    p(222, 84, 68, 1, '#2a1a22');
-    p(226, 76, 14, 4, '#a04840');
-    p(228, 73, 12, 3, '#4a6a90');
-    p(272, 72, 3, 8, '#f0e8d0');
-    p(269, 79, 9, 2, '#c08c38');
+    p(218, 92, 76, 4, '#b07c50');
+    p(218, 92, 76, 1, '#e0ac74');
+    p(222, 96, 68, 18, '#6a4434');
+    p(222, 96, 68, 1, '#2a1a22');
+    p(226, 88, 14, 4, '#a04840');
+    p(228, 85, 12, 3, '#4a6a90');
+    p(272, 84, 3, 8, '#f0e8d0');
+    p(269, 91, 9, 2, '#c08c38');
     for (const [y, w] of [
       [134, 96],
       [172, 116],
@@ -1728,8 +1749,8 @@ const LIFE = {
   },
   school(t) {
     for (const x of SCHOOL_WINDOWS) outsideOf(t, x, 36);
-    glow(273, 71, 34, '#ffb050', 0.6 + 0.08 * pulse(t / 130));
-    rect(273, 69 + (Math.floor(t / 150) % 2), 2, 3, '#ffe98a');
+    glow(273, 83, 34, '#ffb050', 0.6 + 0.08 * pulse(t / 130));
+    rect(273, 81 + (Math.floor(t / 150) % 2), 2, 3, '#ffe98a');
   },
 };
 const drawRoom = k => {
@@ -1737,6 +1758,26 @@ const drawRoom = k => {
   LIFE[k](ui.now);
 };
 
+/** What Miss CJ has written on the blackboard, by the level that the party reaches next. It helps with what waits there, and gives away nothing about the story. */
+const LESSONS = [
+  'Skeletons are dry bones. Hammers and maces break them.',
+  'A ghoul can paralyse you. An Antidote ends that.',
+  'The dead fear a cleric. Turn Undead makes them run.',
+  'Trolls heal fast. Only fire or acid stops that.',
+  'It is hot down there. Drink Fire Resistance first.',
+  'Sleep well, pack potions, and ask for a blessing.',
+];
+export const lessonOf = S => {
+  const d = Math.min(LESSONS.length, (S.deepest || 0) + 1);
+  return { n: `A hint for level ${d}`, t: LESSONS[d - 1] };
+};
+function chalk(S) {
+  const { n, t } = lessonOf(S),
+    c = BOARD.x + BOARD.w / 2;
+  mid(c, BOARD.y + 3, n, '#f0d890', false);
+  rect(c - (tw(n) >> 1), BOARD.y + 12, tw(n), 1, '#f0d890', 0.6);
+  wrap(t, BOARD.w - 8).forEach((l, i) => mid(c, BOARD.y + 15 + i * 10, l, '#dcead8', false));
+}
 /** The room that somebody is spoken to in, and for the people in the street, the part of it where they stand, twice as large: its left and its top. */
 const AT_HOME = {
     innkeeper: 'inn',
@@ -1752,8 +1793,16 @@ const AT_HOME = {
   OUTSIDE = { odile: [195, 12], edda: [240, 62] };
 /** What is behind a conversation in Vessen. False if that person has no place there. */
 export function drawBehind(S, id) {
-  if (AT_HOME[id]) drawRoom(AT_HOME[id]);
-  else if (OUTSIDE[id]) {
+  if (AT_HOME[id]) {
+    drawRoom(AT_HOME[id]);
+    if (id === 'perpetua') {
+      // Her words lie over a part of it, so it is not read out here.
+      const words = ui.words;
+      ui.words = null;
+      chalk(S);
+      ui.words = words;
+    }
+  } else if (OUTSIDE[id]) {
     const [x, y] = OUTSIDE[id];
     g.save();
     g.translate(-x * 2, -y * 2);
@@ -1993,7 +2042,9 @@ function store(G, shop) {
 const shelf = { page: 0, all: false };
 /** Moves the choice in a list with the arrow keys. */
 let keys = null,
-  slept = -1e9;
+  /** Whether the party has slept, or has had a lesson from Miss CJ, since it came in. */
+  slept = false,
+  taught = false;
 const INSIDE = {
   /** The notice board, close enough to read. */
   board(G) {
@@ -2020,7 +2071,98 @@ const INSIDE = {
     });
     drawParty(G);
   },
+  /** The bar, with Joss behind it and the party in front of it, and everything that can be done at the inn. */
   inn(G) {
+    const S = G.S,
+      t = ui.now,
+      weary = tired(S),
+      free = Shop.MOST - S.party.length,
+      casts = castsOf(S),
+      // Which of these the arrow in the street has led here for.
+      go = Shop.advice(S).place !== 'inn' ? '' : weary && !Shop.alone(S) ? 'night' : 'hire';
+    main = null;
+    drawRoom('inn');
+    top(
+      G,
+      'The inn',
+      slept
+        ? 'You have all slept well, and everybody is rested.'
+        : Shop.alone(S)
+          ? 'Nobody goes into the abbey alone. You can hire companions here.'
+          : weary
+            ? 'Some of you are tired. A night here brings back spells and arrows.'
+            : 'It is warm in here. What would you like to do?',
+    );
+    glow(190, 104, 60, '#ffb050', 0.25);
+    S.party.forEach((m, i) => {
+      const x = 184 + i * 50;
+      shadow(x, 126, 26);
+      stand(figure(m, true), x, 126 - (Math.floor(t / 620 + i * 0.7) % 2), 2);
+    });
+    innkeeper(G, BAR);
+    panel(5, 130, 470, 88, '#a88654', '#17121f');
+    choice(
+      11,
+      134,
+      figure(S.recruits[0] || S.party.at(-1)),
+      'Hire somebody',
+      free
+        ? `There is room for ${['', 'one', 'two', 'three'][free]} more in the party.`
+        : 'The party is full, but you can look, or let somebody go.',
+      true,
+      () => hiring(G),
+      { go: go === 'hire' },
+    );
+    choice(
+      243,
+      134,
+      'sleep',
+      `Spend the night: ${bedOf(S)}`,
+      !weary
+        ? 'Nobody is tired, so there is no need to pay for a bed.'
+        : nightCost(S)
+          ? '3 gold each. Brings back spells and arrows, but heals nobody.'
+          : 'You cannot pay, so Joss asks for nothing. Good night!',
+      weary,
+      () => {
+        if (G.act(sleep) === false) return;
+        G.nightfall?.();
+        if (!slumber()) SFX.heal();
+        slept = true;
+      },
+      { go: go === 'night', tip: { sleep: 1 } },
+    );
+    choice(
+      11,
+      176,
+      folk('keeper'),
+      'Talk to Joss',
+      'The innkeeper. He hears everything that people say in Vessen.',
+      true,
+      () => speak(G, 'innkeeper'),
+      {
+        tip: { talk: 'innkeeper' },
+      },
+    );
+    if (casts)
+      choice(
+        243,
+        176,
+        'memory',
+        `New ${casts}: free`,
+        mayChoose(S) ? 'Choose others for the next day.' : 'You choose them after a night here.',
+        mayChoose(S),
+        () => {
+          SFX.tick();
+          G.act(choose);
+        },
+        { tip: { choose: 1 } },
+      );
+    if (go) arrow(go === 'hire' ? 124 : 356, 134);
+    drawParty(G, { empty: () => hiring(G) });
+    keys = null;
+  },
+  hire(G) {
     const S = G.S,
       L = S.recruits,
       t = ui.now;
@@ -2046,20 +2188,14 @@ const INSIDE = {
       middle = (W - 4 + COUNTER) / 2;
     top(
       G,
-      'The inn',
+      'People for hire',
       ui.tip?.line
         ? 'In a fight, the first in line stands in front and has the first turn.'
-        : ui.tip?.choose
-          ? 'Nobody has to sleep. Choosing other spells and prayers costs nothing.'
-          : ui.tip?.sleep
-            ? tired(S)
-              ? 'A night brings back spells, prayers and arrows. The chapel heals wounds.'
-              : 'Nobody has used up a spell, a prayer or an arrow.'
-            : t - slept < 6000
-              ? 'Everybody has slept. Spells, prayers and quivers are ready again.'
-              : free
-                ? `Choose somebody, then "Hire". There is room for ${['', 'one', 'two', 'three'][free]} more.`
-                : 'The party is full. Choose somebody below to let them go.',
+        : free
+          ? `Choose somebody, then "Hire". There is room for ${['', 'one', 'two', 'three'][free]} more.`
+          : 'The party is full. Choose somebody below to let them go.',
+      'To the bar',
+      toBar,
     );
     if (leaving !== picked) leaving = null;
     L.forEach((q, i) => {
@@ -2115,6 +2251,7 @@ const INSIDE = {
       said.forEach((l, i) => mid(288, 33 + i * 10, l, '#e0c8a8'));
     }
     innkeeper(G);
+    talkButton(G, 1, 108, 68, 'innkeeper', 'Talk to Joss');
     sheet(G, m, mine, 134);
     drawParty(G, {
       on: mine ? picked : null,
@@ -2212,6 +2349,57 @@ const INSIDE = {
   },
   shop(G) {
     store(G, 'shop');
+  },
+  /** The schoolroom, with Miss CJ in front of her class. */
+  school(G) {
+    const S = G.S,
+      t = ui.now,
+      next = Shop.advice(S).place === 'school',
+      no = Shop.whyLesson(S),
+      x = 156,
+      y = 160;
+    main = null;
+    drawRoom('school');
+    chalk(S);
+    top(
+      G,
+      'The schoolhouse',
+      taught ? 'In the next fight, every spell can be cast one more time.' : 'There is a hint for you on the blackboard.',
+    );
+    glow(x, y - 40, 44, '#ffb050', 0.3);
+    shadow(x, y, 30);
+    if (ui.tip?.talk) ring('perpetua', folk('perpetua'), x, y, '#ffffff');
+    stand(folk('perpetua'), x, y - (Math.floor(t / 700) % 2), 2);
+    if (hasNews(S, 'perpetua')) newsSign(x, y - 68);
+    button(x - 24, y - 92, 48, 94, () => speak(G, 'perpetua'), { talk: 'perpetua' });
+    panel(5, 170, 470, 46, '#a88654', '#17121f');
+    choice(
+      11,
+      174,
+      folk('perpetua'),
+      'Talk to Miss CJ',
+      'The schoolmistress. She has read every book in this town.',
+      true,
+      () => speak(G, 'perpetua'),
+      { go: next, tip: { talk: 'perpetua' } },
+    );
+    choice(
+      243,
+      174,
+      'memory',
+      `A lesson in magic: ${Shop.LESSON} gold`,
+      no || 'In the next fight, every spell can be cast one more time.',
+      !no,
+      () => {
+        if (!G.act(Shop.lesson)) return;
+        SFX.heal();
+        taught = true;
+      },
+      { tip: { lesson: 1 } },
+    );
+    if (next) arrow(x, y - 94);
+    drawParty(G);
+    keys = null;
   },
   gate(G) {
     const S = G.S,
@@ -2639,7 +2827,7 @@ function suggested(G) {
       : Q.helps
         ? `Joss pays ${Q.helps} gold of it himself, because it is your first party.`
         : 'Every job is done by somebody. That is a good way to begin.',
-    'To the inn',
+    'To the others',
     close,
   );
   all.forEach(({ m, job, fee, mine }, i) => {
@@ -2683,7 +2871,7 @@ function compare(G) {
     G,
     'Everybody at the inn',
     whyPrice(G.S, true) || 'The best score of those for hire is green. Click somebody to see more.',
-    'To the inn',
+    'Back to hiring',
     () => {
       SFX.tick();
       comparing = false;
@@ -2847,13 +3035,14 @@ export function townKey(G, e) {
       pouring = null;
       comparing = false;
       suggesting = false;
-    } else back();
+    } else if (place === 'hire') toBar();
+    else back();
     return true;
   }
   const step = { '-': -1, '+': 1, '=': 1 }[e.key];
   if (step && !wall && ['forge', 'shop'].includes(place) && count(G.S, step)) return true;
   const d = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
-  if (d && keys && ['inn', 'shop', 'gate', 'forge'].includes(place)) {
+  if (d && keys && ['hire', 'shop', 'gate', 'forge'].includes(place)) {
     SFX.tick();
     keys(d, e.key === 'ArrowLeft' || e.key === 'ArrowRight');
     return true;
@@ -2869,16 +3058,16 @@ export function townKey(G, e) {
     hireSuggested(G);
     return true;
   }
-  if (place === 'inn' && unsure(G.S)) {
+  if (place === 'hire' && unsure(G.S)) {
     SFX.tick();
     suggesting = true;
     return true;
   }
-  if (place === 'inn' && G.S.recruits.some(m => m.id === picked && !Shop.whyHire(G.S, m.id))) {
+  if (place === 'hire' && G.S.recruits.some(m => m.id === picked && !Shop.whyHire(G.S, m.id))) {
     if (G.act(q => Shop.hire(q, picked))) SFX.heal();
     return true;
   }
-  if (place === 'shop' || place === 'forge') {
+  if (['shop', 'forge', 'inn', 'school'].includes(place)) {
     if (!main) return false;
     main();
     return true;

@@ -33,7 +33,8 @@
 //           fx: happens when the answer is chosen, without a word, so what it leads to must tell it. A price is a negative number in
 //           an effect, never taken by `need` itself.
 //           later: 1 on a way out means that the party can come back, so the thing in the hall is not used up. On `ok` or `bad` it counts for that end only.
-//           fx.fame: what Vessen will think of it, see standing.js. It counts once if the answer sets a flag as well.
+//           fx.fame: what Vessen will think of it, see standing.js. It counts once if the answer sets a flag or a mark as well, and has to have
+//           one if it can be given again.
 //           fx.mark: one more flag, for what somebody in town may ask about later. In the 3D version, games by its older rules have neither this nor fx.fame.
 //           fx.pool: only in the cistern, see saga.js.
 //           fx.past, only in past.js: the party gets what an earlier game has left.
@@ -54,7 +55,7 @@ export const INTRO = [
   `Odile Marrick, the reeve of Vessen, wrote five letters. Four of them asked for soldiers, and no soldiers came. The fifth asked for anybody at all. Now it is the middle of winter, and the river is frozen from bank to bank. This evening, one person came in through the gate, out of the snow, with that letter. Who was it?`,
 ];
 /** Told once there is somebody to tell it about. It accounts for the gold and the potions that a new game begins with. */
-export const ARRIVAL = `{hero} has carried the fifth letter through the snow for three days. It came in a parcel, with 160 gold pieces that were collected from door to door, and two healing potions from the chapel. "This is for hiring help," Odile Marrick had written. "If you have not run off with it, you are the person we need."`;
+export const ARRIVAL = `{hero} has carried the fifth letter through the snow for three days. It came in a parcel, with 160 gold pieces that were collected from door to door, and two healing potions from the chapel. "This is for hiring help," Odile Marrick had written. "If you haven't run off with it, you're the person we need."`;
 
 export const AREAS = {
   undercroft: { n: 'The Undercroft', d: 'Where the abbey buried its monks, its neighbours and its secrets.' },
@@ -104,24 +105,24 @@ export const TALK = {
         t: [
           {
             if: { flag: 'corvane', not: 'paid2' },
-            t: `The small bells stopped last night, but the big one is still ringing: two short strokes and a rest, all night long. Tell me what you found down there, and do not spare me.`,
-            b: `You still have not told me who is ringing it.`,
+            t: `The small bells stopped last night, but the big one is still ringing: two short strokes and a rest, all night long. Tell me what you found down there, and don't spare me.`,
+            b: `You still haven't told me who's ringing it.`,
           },
           {
             if: { flag: 'prior', not: 'paid1' },
-            t: `Sit down, all of you. There is soup. I can see by your faces that something has happened down there. Tell me who you had to fight.`,
+            t: `Sit down, there's soup. I can see by your face that something happened down there. Tell me who you had to fight.`,
             b: `You were going to tell me who you fought down there.`,
           },
           {
             re: 'father',
             k: 'f',
             if: { flag: 'founder' },
-            t: `The hammering under the ground has stopped. I only noticed it when it was gone. But the bell is still ringing, two short strokes and a rest. So the girl is still waiting for somebody, and I do not think that it is me.`,
+            t: `The hammering under the ground has stopped. I only noticed it when it was gone. But the bell is still ringing, two short strokes and a rest. So the girl is still waiting for somebody, and I don't think it's me.`,
           },
           {
             re: 'deep',
             if: { depth: 5 },
-            t: `Nobody has ever come back from as deep as that. I would like to ask you what it is like, but I am afraid of the answer.`,
+            t: `Nobody has ever come back from that deep. I'd like to ask what it's like, but I'm afraid of the answer.`,
           },
           {
             re: 'count',
@@ -131,7 +132,7 @@ export const TALK = {
           {
             re: 'gate',
             if: { flag: 'odile' },
-            t: `You have not gone yet, and I am not hurrying you. The abbey gate is open, by the way. We tried to lock it, but that did not help.`,
+            t: `Still here? I'm not hurrying you. The abbey gate is open, by the way. We tried locking it, but that didn't help.`,
           },
           // Whoever goes to the inn first does not come to her alone. It is the same greeting, so it is not said again to a party that has grown since.
           {
@@ -150,15 +151,15 @@ export const TALK = {
         o: [
           { re: 'what', n: 'Only what was in your letter.', to: 'what' },
           { re: 'what', n: 'The dead are walking, and a bell nobody can find is ringing.', to: 'task' },
-          { re: 'father', n: 'It is her father she is waiting for.', to: 'father' },
-          { re: 'deep', n: 'It is hot down there, and very loud.', to: 'deep' },
-          { re: 'count', n: 'Count us again tomorrow.', to: 'count' },
-          { re: 'gate', n: 'Why did locking the gate not help?', to: 'gate' },
-          { n: 'Prior Aldous has fallen. We have his key.', to: 'key', if: { flag: 'prior', not: 'paid1' } },
-          { n: 'It is a child who is ringing the bell.', to: 'child', if: { flag: 'corvane', not: 'paid2' } },
-          { n: 'We found your soldiers.', to: 'soldiers', if: { flag: 'soldiers', not: 'toldsoldiers' }, fx: { flag: 'toldsoldiers' } },
+          { re: 'father', n: "It's her father she's waiting for.", to: 'father' },
+          { re: 'deep', n: "It's hot down there, and very loud.", to: 'deep' },
+          { re: 'count', n: 'Count me again tomorrow.', to: 'count' },
+          { re: 'gate', n: "Why didn't locking it help?", to: 'gate' },
+          { n: 'Prior Aldous has fallen. I have his key.', to: 'key', if: { flag: 'prior', not: 'paid1' } },
+          { n: "It's a child who's ringing the bell.", to: 'child', if: { flag: 'corvane', not: 'paid2' } },
+          { n: 'I found your soldiers.', to: 'soldiers', if: { flag: 'soldiers', not: 'toldsoldiers' }, fx: { flag: 'toldsoldiers' } },
           {
-            n: 'Keep half for seed. We still mean it after what we saw.',
+            n: 'Keep half for seed. I still mean it, after what I saw.',
             to: 'still',
             if: { flag: ['founder', 'kind'], not: 'stillkind' },
             fx: { flag: 'stillkind' },
@@ -166,7 +167,7 @@ export const TALK = {
           { n: 'What needs to be done?', to: 'task', if: { not: 'odile' } },
           { n: 'What is happening here?', to: 'what', if: { not: 'corvane' } },
           { n: 'How is the town?', to: 'town', if: { flag: 'odile' } },
-          { n: 'We have gold to spare. What does the town need?', to: 'needs', if: { flag: 'corvane' } },
+          { n: 'I have gold to spare. What does the town need?', to: 'needs', if: { flag: 'corvane' } },
           { n: 'Goodbye for now.', to: null, later: 1 },
         ],
       },
@@ -372,7 +373,7 @@ export const TALK = {
             if: { flag: 'supper' },
             ok: {
               say: `Nobody mentions the purse. Odile thanks the party for the letters, and puts them away carefully.`,
-              fx: { fame: -1 },
+              fx: { fame: -2 },
             },
           },
         ],
@@ -857,11 +858,11 @@ export const TALK = {
             check: 'dex',
             ok: {
               say: `{who} pretends to look at a jar on the top shelf, and reads the back of the recipe. Put one drop of potion on the wick, and tell it about home. Then the lantern leads to the door of the inn, and the abbey gate leads back to every lantern that is lit.`,
-              fx: { flag: 'lanterns' },
+              fx: { flag: 'lanterns', mark: 'peeked', fame: -1 },
             },
             bad: {
               say: `Pell notices it and turns the recipe over. "My mother used to read over my shoulder, too," he says. "Win another fight down there, and then ask me again."`,
-              fx: { flag: 'pellno' },
+              fx: { flag: 'pellno', mark: 'peeked', fame: -1 },
             },
           },
           { n: '"Never mind. It can wait."', to: 'a', if: { not: 'pellno' } },
@@ -1136,6 +1137,7 @@ export const TALK = {
           },
         ],
         o: [
+          { n: 'What heals as fast as I can hurt it?', to: 'troll', if: { depth: 3 } },
           { re: 'father', n: 'What do the old books say about him?', to: 'father' },
           { re: 'use', n: "I'm going down to her now.", to: 'use' },
           { re: 'step', n: 'No bones this time.', to: 'step' },
@@ -1155,7 +1157,6 @@ export const TALK = {
           { n: 'What do the old books say about a bell?', to: 'rec', if: { not: 'name' } },
           { n: 'Who would take the tongues out of eight bells?', to: 'loud', if: { flag: 'prior', not: 'corvane' } },
           { n: 'What do the dead want?', to: 'want', if: { not: 'corvane' } },
-          { n: 'What heals as fast as I can hurt it?', to: 'troll', if: { depth: 3 } },
           { n: "She's Halvard Morrow's child. How can I learn her name?", to: 'how', if: { flag: 'corvane', not: 'name' } },
           {
             n: 'Pay 30 gold for a lesson: one more cast of every spell.',
@@ -1561,7 +1562,7 @@ export const BOSS = {
       start: 'a',
       nodes: {
         a: {
-          t: `A long table is laid for fifty-two people, and all the plates are empty. Prior Aldous sits at the head of it with a napkin in his collar. "Supper is at the eighth bell," he says. "But the eighth bell does not ring any more, and so I never know whether I have eaten. I am always hungry."`,
+          t: `A long table is laid for fifty-two people, and all the plates are empty. Prior Aldous sits at the head of it with a napkin in his collar. "Supper is at the eighth bell," he says. "But it doesn't ring any more, so I never know whether I've eaten. I'm always hungry."`,
           o: [
             { n: 'I need the key to the Ossuary stairs.', to: 'key' },
             { n: 'Your mother called you Wat.', to: 'wat', need: { flag: 'wat' } },
@@ -1569,18 +1570,18 @@ export const BOSS = {
           ],
         },
         key: {
-          t: `"Father Abbot gave it to me," he says, and he touches the cord around his neck. "Nobody is to follow him. He will send for me when he has found the children. I did let some soldiers pass, but they would not stay for supper." He looks at the party as if they were food. "Do sit down," he says.`,
+          t: `"Father Abbot gave it to me," he says, and he touches the cord around his neck. "Nobody is to follow him. He'll send for me when he's found the children. I let some soldiers through, but they wouldn't stay for supper." He looks at the party as if they were food. "Do sit down," he says.`,
           o: [
             { n: 'Ask him why the eight bells stopped.', to: 'why' },
             { n: 'Fight.', to: null },
           ],
         },
         why: {
-          t: `"He told me not to say." He licks his fingers, although there is nothing on them. "When the eight bells stopped, it was quiet. Then I heard the other one, and ever since then I have been so hungry." He gets up, and he means to eat the party. "I shall say grace first," says the Prior.`,
+          t: `"He told me not to say." He licks his fingers, although there is nothing on them. "When the eight bells stopped, it was quiet. Then I heard the other one, and I've been so hungry ever since." He gets up, and he means to eat the party. "I'll say grace first," says the Prior.`,
           o: [{ n: 'Fight.', to: null }],
         },
         wat: {
-          t: `For a moment his face changes, and he is himself again: a carter's son, a long way from home. "She made a very good pie," he whispers. "Please be quick. There is something in me that wants to eat you, and I cannot hold it back for long." The next fight begins with Bless.`,
+          t: `For a moment his face changes, and he is himself again: a carter's son, a long way from home. "She made a very good pie," he whispers. "Please be quick. There's something in me that wants to eat you, and I can't hold it back for long." The next fight begins with Bless.`,
           o: [
             {
               n: "I'll be quick.",
@@ -1597,7 +1598,7 @@ export const BOSS = {
       start: 'a',
       nodes: {
         a: {
-          t: `Prior Aldous lies where he fell. He is dying, and this time he will not get up again. He is not hungry any more. "I took the tongues out of the eight bells," he whispers. "Father Abbot told me to do it, so that he could hear the other one. I thought that he was only grieving."`,
+          t: `Prior Aldous lies where he fell. He is dying, and this time he will not get up again. He is not hungry any more. "I took the tongues out of the eight bells," he whispers. "Father Abbot told me to, so that he could hear the other one. I thought he was only grieving."`,
           o: [{ n: 'Take the key to the Ossuary.', to: 'b' }],
         },
         b: {
@@ -1617,7 +1618,7 @@ export const BOSS = {
       start: 'a',
       nodes: {
         a: {
-          t: `The old man finishes his prayer before he turns round. He is tired and polite, and he is not mad. "Thirty-one children died," he says. "The youngest was four. I told their mothers that it was the will of heaven. Then I read about a bell which the dead can hear, and I wanted to call them back."`,
+          t: `The old man finishes his prayer before he turns round. He is tired and polite, and he is not mad. "Thirty-one children died," he says. "The youngest was four. I told their mothers that it was the will of heaven. Then I read about a bell that the dead can hear, and I wanted to call them back."`,
           o: [
             { n: "The children did come. I've seen them.", to: 'beds', need: { flag: 'beds' } },
             { n: 'Your bells are killing the living.', to: 'cost' },
@@ -1626,23 +1627,23 @@ export const BOSS = {
           ],
         },
         cost: {
-          t: `"I know. I write down everybody who dies." He shows the party a long list, in beautiful writing. "I hung the small bells so that the sound would reach every grave. I thought that if it were only loud enough, one of my children would come to me."`,
+          t: `"I know. I write down everybody who dies." He shows the party a long list, in beautiful writing. "I hung the small bells so that the sound would reach every grave. I thought that if it was only loud enough, one of my children would come to me."`,
           o: [
             { n: "The children did come. I've seen them.", to: 'beds', need: { flag: 'beds' } },
-            { n: 'Nobody else is going to pay for that.', to: 'stop' },
+            { n: 'Nobody else is going to die for that.', to: 'stop' },
             { n: 'Fight.', to: null },
           ],
         },
         stop: {
-          t: `"If I stop now, then they all died for nothing," says the abbot. "You must see that. I am sorry, but I cannot let you go back up." He adds the party to the bottom of his list of the dead.`,
+          t: `"If I stop now, they'll all have died for nothing," says the abbot. "You must see that. I'm sorry, but I can't let you go back up." He adds the party to the bottom of his list of the dead.`,
           o: [{ n: 'Fight.', to: null }],
         },
         beds: {
-          t: `"They went home," {hero} tells the abbot. "To their own beds. They waited there for somebody to say good night." The abbot cannot speak. Behind him his followers look at one another. He had searched every grave in the valley, but he had never looked in the children's beds.`,
-          o: [{ n: 'It is not too late to stop.', to: 'late' }],
+          t: `"They went home," {hero} tells the abbot. "They were in their own beds, waiting for somebody to say good night." The abbot cannot speak. Behind him his followers look at one another. He had searched every grave in the valley, but he had never looked in the children's beds.`,
+          o: [{ n: "It's not too late to stop.", to: 'late' }],
         },
         late: {
-          t: `"It is too late," he says gently. "I have done this for forty nights, and people have died because of it. If I stop now, I shall have to think about that." His hand shakes as he raises the staff. The next fight begins with Bless, and every spell can be cast one more time.`,
+          t: `"It's too late," he says gently. "I've done this for forty nights, and people have died because of it. If I stop, I'll have to think about that." His hand shakes as he raises the staff. The next fight begins with Bless, and every spell can be cast one more time.`,
           o: [{ n: 'Fight.', to: null, ok: { say: `"Thank you for telling me," says Abbot Corvane.`, fx: { blessed: 1, casts: 1 } } }],
         },
       },
@@ -1653,15 +1654,15 @@ export const BOSS = {
       start: 'a',
       nodes: {
         a: {
-          t: `The small bells stop, one after another, but the great one goes on: two short strokes, and a rest. Abbot Corvane is dying. "You thought that it was me," he says. "I only silenced the eight bells, so that I could hear the ninth. Listen to how weakly it is rung. Those are very small hands."`,
-          o: [{ n: 'Who is ringing it?', to: 'b' }],
+          t: `The small bells stop, one after another, but the great one goes on: two short strokes, and a rest. Abbot Corvane is dying. "You thought it was me," he says. "I only silenced the eight bells, so that I could hear the ninth. Listen to how weakly it's rung. Those are very small hands."`,
+          o: [{ n: "Who's ringing it?", to: 'b' }],
         },
         b: {
-          t: `"A child. She is lost, and she is ringing for somebody to come. The dead heard her, and they got up to help. They went from door to door to ask whether anybody had seen her. They were never coming home. They were out looking for her, and I did not understand it."`,
+          t: `"A child. She's lost, and she's ringing for somebody to come. The dead heard her, and they got up to help. They went from door to door to ask whether anybody had seen her. They were never coming home. They were out looking for her, and I didn't understand it."`,
           o: [{ n: 'Whose child is she?', to: 'c' }],
         },
         c: {
-          t: `"Halvard Morrow's. He is below, on the sixth level, and he is casting a tenth bell. It will call the living as well as the dead. Stop him. Then go to the girl. But find out what she is called first. She will not go with a stranger. I ought to have asked her," he says, and then he is dead.`,
+          t: `"Halvard Morrow's. He's below, on the sixth level, and he's casting a tenth bell. It'll call the living as well as the dead. Stop him. Then go to the girl. But find out what she's called first. She won't go with a stranger. I should have asked her," he says, and then he is dead.`,
           o: [{ n: 'Go down to the Foundry.', to: null, fx: { flag: 'corvane' } }],
         },
       },
@@ -1686,7 +1687,7 @@ export const BOSS = {
           ],
         },
         shout: {
-          t: `He sees their mouths move, and shakes his head. "NINE BELLS," he says. "SHE HAS NOT HEARD ONE OF THEM. THE TENTH WILL BE LOUD ENOUGH." Behind him the ninth bell rings, twice and a rest. He does not notice it. He has not heard anything for three hundred years.`,
+          t: `He sees that somebody is shouting, and shakes his head. "NINE BELLS," he says. "SHE HAS NOT HEARD ONE OF THEM. THE TENTH WILL BE LOUD ENOUGH." Behind him the ninth bell rings, twice and a rest. He does not notice it. He has not heard anything for three hundred years.`,
           o: [{ n: 'Fight.', to: null }],
         },
         shoe: {
@@ -1698,7 +1699,7 @@ export const BOSS = {
           o: [{ n: 'Point at the bell behind him.', to: 'turn', fx: { flag: 'knew', casts: 1 } }],
         },
         turn: {
-          t: `He will not look. "It is nearly finished," he says. "I only need another hour, and then she will hear me." He has worked on this for three hundred years, and he cannot stop now. He picks up his hammer, and he is crying.`,
+          t: `He will not look. "It's nearly finished," he says. "I only need another hour, and then she'll hear me." He has worked on this for three hundred years, and he cannot stop now. He picks up his hammer, and he is crying.`,
           o: [{ n: 'Fight.', to: null }],
         },
       },
@@ -1709,7 +1710,7 @@ export const BOSS = {
       start: 'a',
       nodes: {
         a: {
-          t: `The mould of the tenth bell breaks, and the metal runs away down the drains. Halvard Morrow lies on the floor. The ninth bell rings. He cannot hear it, but now he feels it in the stone under his hand. "What is that?" he says. "How long has that been going on?"`,
+          t: `The mould of the tenth bell breaks, and the metal runs away down the drains. Halvard Morrow lies on the floor. The ninth bell rings. He cannot hear it, but now he feels it in the stone under his hand. "What's that?" he says. "How long has that been going on?"`,
           o: [{ n: 'Tap it out for him: two, and a rest.', to: 'b' }],
         },
         b: {
@@ -1719,7 +1720,7 @@ export const BOSS = {
               t: `He knows it at once, because he taught it to her. He looks at the bell, only a few steps from his own bench, and he sees who is holding the rope. He cannot stand up, but he begins to crawl towards her. Somebody will have to reach her first, and say the right thing.`,
             },
             {
-              t: `He lies very still. "That is what I taught her," he says. "She was to do it if she was ever lost." He tries to say her name, but he has forgotten it, as he has forgotten everything except his work. He closes his eyes. The girl is still pulling the rope.`,
+              t: `He lies very still. "That's what I taught her," he says. "In case she was ever lost." He tries to say her name, but he has forgotten it, as he has forgotten everything except his work. He closes his eyes. The girl is still pulling the rope.`,
             },
           ],
           o: [
@@ -1756,11 +1757,11 @@ export const EVENTS = {
         o: [
           { n: 'Take the shoe along.', to: 'b', fx: { flag: 'shoe' } },
           {
-            n: '{who} takes it, and feels under the lining',
+            n: '{who} takes it, and steals a coin from the lining',
             need: { cls: 'thief' },
             ok: {
               say: `Two letters are stitched under the lining, a Y and an M, and there is an old silver coin worth 25 gold. Miss CJ at the schoolhouse might know whose letters they are. {who} wraps the shoe up, and the party takes it along.`,
-              fx: { flag: 'shoe', gold: 25 },
+              fx: { flag: 'shoe', gold: 25, fame: -2 },
             },
           },
           {
@@ -1768,7 +1769,7 @@ export const EVENTS = {
             need: { cls: 'cleric' },
             if: { not: 'prayed' },
             to: 'c',
-            fx: { flag: 'prayed', blessed: 1 },
+            fx: { flag: 'prayed', blessed: 1, fame: 1 },
           },
           { n: 'Leave it where it is.', to: null, later: 1 },
         ],
@@ -1806,7 +1807,7 @@ export const EVENTS = {
           },
         ],
         o: [
-          { n: '"Edda says to come in now. It is late."', to: 'b', need: { flag: 'edda' }, fx: { flag: 'called' } },
+          { n: '"Edda says to come in now. It\'s late."', to: 'b', need: { flag: 'edda' }, fx: { flag: 'called' } },
           {
             n: '{who} picks up a second spade',
             need: { cls: 'fighter' },
@@ -1816,17 +1817,17 @@ export const EVENTS = {
             },
           },
           {
-            n: '{who} slips the ring off his finger, unnoticed',
+            n: '{who} steals the ring from his finger, unnoticed',
             need: { cls: 'thief' },
             p: 70,
             check: 'dex',
             ok: {
               say: `{who} shakes the dead man's hand and slips the ring off at the same time. The dead man looks at his bare finger, puts down the spade, and lies down in the grave. The ring says "Edda and Tam" inside.`,
-              fx: { flag: 'tam', mark: 'ringtaken', xp: 60 },
+              fx: { flag: 'tam', mark: 'ringtaken', xp: 60, fame: -2 },
             },
             bad: {
               say: `The ring sticks, and the dead man notices. He hits {who} with the flat of his spade before the ring comes off. It says "Edda and Tam" inside.`,
-              fx: { flag: 'tam', mark: 'ringtaken', hp: -6 },
+              fx: { flag: 'tam', mark: 'ringtaken', hp: -6, fame: -2 },
             },
           },
           {
@@ -1835,11 +1836,11 @@ export const EVENTS = {
             check: 'str',
             ok: {
               say: `He looks at his bare finger. Then he sits down slowly, as if he has remembered something, and does not get up again. The ring says "Edda and Tam" inside.`,
-              fx: { flag: 'tam', mark: 'ringtaken', fame: -2 },
+              fx: { flag: 'tam', mark: 'ringtaken', fame: -3 },
             },
             bad: {
               say: `He fights to keep the ring, and he is strong after twenty-six years of digging graves. Everybody loses 5 hit points before it comes off. It says "Edda and Tam" inside.`,
-              fx: { flag: 'tam', mark: 'ringtaken', all: -5, fame: -2 },
+              fx: { flag: 'tam', mark: 'ringtaken', all: -5, fame: -3 },
             },
           },
         ],
@@ -1874,7 +1875,7 @@ export const EVENTS = {
         t: `An iron box for gifts to the poor is bolted to a pillar. The words "For the Poor" are on its lid. Under them somebody has scratched, "Brother Odo, this means you too. Pay up." Something rattles inside the box.`,
         o: [
           {
-            n: '{who} picks the lock',
+            n: '{who} picks the lock and steals the money',
             need: { cls: 'thief' },
             p: 65,
             check: 'dex',
@@ -1885,7 +1886,7 @@ export const EVENTS = {
             bad: { say: `The lock is a trap. It snaps shut on {who}'s thumb, and {who} loses 7 hit points.`, fx: { hp: -7, fame: -2 } },
           },
           {
-            n: '{who} pulls it off the pillar',
+            n: '{who} breaks it open and steals the money',
             need: { cls: 'fighter' },
             ok: {
               say: `The box comes off, together with a piece of the pillar that hits {who}. {who} loses 3 hit points, and the party finds 35 gold in the box.`,
@@ -1927,7 +1928,7 @@ export const EVENTS = {
             need: { cls: 'cleric' },
             ok: {
               say: `{who} sings the missing line, the five monks join in, and they finish the hymn at last. They bow to {who}, fold their hands, and lie down to rest. The next fight begins with Bless.`,
-              fx: { blessed: 1, xp: 60 },
+              fx: { blessed: 1, xp: 60, fame: 1 },
             },
           },
           {
@@ -1936,12 +1937,12 @@ export const EVENTS = {
             p: 75,
             check: 'int',
             ok: {
-              say: `{who} sings badly, but the words are right, and the monks can finish their hymn. They lie down to rest. There are 30 gold pieces in the collection plate.`,
-              fx: { gold: 30, xp: 60 },
+              say: `{who} sings badly, but the words are right, and the monks can finish their hymn. They lie down to rest. They give {who} the 30 gold pieces in their collection plate.`,
+              fx: { gold: 30, xp: 60, fame: 1 },
             },
             bad: {
               say: `{who} reads out the wrong page. The monks are so angry that they scream, and everybody loses 4 hit points.`,
-              fx: { all: -4 },
+              fx: { all: -4, fame: 1 },
             },
           },
           {
@@ -1950,9 +1951,9 @@ export const EVENTS = {
             check: 'cha',
             ok: {
               say: `The tune is close enough, and the monks can finish their hymn. The oldest of them pats {who} on the shoulder, and all five lie down to rest.`,
-              fx: { blessed: 1 },
+              fx: { blessed: 1, fame: 1 },
             },
-            bad: { say: `The tune is wrong. The monks scream at {who}, and everybody loses 5 hit points.`, fx: { all: -5 } },
+            bad: { say: `The tune is wrong. The monks scream at {who}, and everybody loses 5 hit points.`, fx: { all: -5, fame: 1 } },
           },
           { n: 'Leave them to their singing.', to: null, later: 1 },
         ],
@@ -1980,7 +1981,7 @@ export const EVENTS = {
             need: { cls: 'ranger' },
             ok: {
               say: `{who} tells them about a bear that finds its way home. By the end, all thirty-one children are asleep. They had only wanted somebody to say good night to them. Abbot Corvane was looking for them and ought to know. Everybody heals 6 hit points.`,
-              fx: { flag: 'beds', all: 6, xp: 60 },
+              fx: { flag: 'beds', all: 6, xp: 60, fame: 1 },
             },
           },
           {
@@ -1988,7 +1989,7 @@ export const EVENTS = {
             need: { cls: 'paladin' },
             ok: {
               say: `{who} tucks in all thirty-one children, and they fall asleep. They had only wanted somebody to say good night to them. Abbot Corvane was looking for them and ought to know. The next fight begins with Bless.`,
-              fx: { flag: 'beds', blessed: 1, xp: 60 },
+              fx: { flag: 'beds', blessed: 1, xp: 60, fame: 1 },
             },
           },
           { n: 'Close the door quietly.', to: null, later: 1 },
@@ -2000,7 +2001,7 @@ export const EVENTS = {
           {
             n: 'Go out on tiptoe.',
             to: null,
-            ok: { say: `Behind the door a child giggles, and another one says "Hush."`, fx: { flag: 'beds', xp: 60 } },
+            ok: { say: `Behind the door a child giggles, and another one says "Hush."`, fx: { flag: 'beds', xp: 60, fame: 1 } },
           },
         ],
       },
@@ -2018,14 +2019,14 @@ export const EVENTS = {
     ],
     nodes: {
       a: {
-        t: `Somebody is knocking inside a coffin. A dead man and a dead woman stand guard beside it. "Is anybody there?" asks a boy. "I am Jem Wick, and I am alive. Those are my mother and father. I came down here to see them again, and now they will not let me go."`,
+        t: `Somebody is knocking inside a coffin. A dead man and a dead woman stand guard beside it. "Is anybody there?" asks a boy. "I'm Jem Wick, and I'm alive. Those are my mother and father. I came down here to see them again, and now they won't let me go."`,
         o: [
           {
             n: '{who} promises to see the boy home',
             need: { cls: 'paladin' },
             ok: {
               say: `{who} promises to bring Jem home safely. The dead woman looks at {who} for a long time. Then she straightens her son's collar and lets him go. His parents walk away hand in hand, and Jem runs for the stairs.`,
-              fx: { flag: 'jem', xp: 60 },
+              fx: { flag: 'jem', xp: 60, fame: 2 },
             },
           },
           {
@@ -2035,24 +2036,24 @@ export const EVENTS = {
             check: 'dex',
             ok: {
               say: `One board at the end of the coffin is loose, and {who} pulls Jem out there. When his parents lift the lid, he is already halfway up the stairs. His mother looks relieved.`,
-              fx: { flag: 'jem' },
+              fx: { flag: 'jem', fame: 2 },
             },
             bad: {
               say: `One board at the end of the coffin is loose, but it squeaks. The parents attack, and {who} loses 8 hit points holding them off while Jem runs up the stairs.`,
-              fx: { flag: 'jem', hp: -8 },
+              fx: { flag: 'jem', hp: -8, fame: 2 },
             },
           },
           {
-            n: 'Tell his parents that it is past his bedtime.',
+            n: "Tell his parents that it's past his bedtime.",
             p: 50,
             check: 'cha',
             ok: {
               say: `The dead man thinks about it and agrees. He lifts the lid and points at the stairs, and Jem goes home to bed.`,
-              fx: { flag: 'jem' },
+              fx: { flag: 'jem', fame: 2 },
             },
             bad: {
               say: `His parents do not want a stranger to tell them what to do, and they attack. Everybody loses 4 hit points before Jem gets out and runs away.`,
-              fx: { flag: 'jem', all: -4 },
+              fx: { flag: 'jem', all: -4, fame: 2 },
             },
           },
           { n: 'Leave them alone for now.', to: null, later: 1 },
@@ -2199,11 +2200,11 @@ export const EVENTS = {
             check: 'str',
             ok: {
               say: `Brother Pim watches with his arms folded and nods, because it is good work. He fetches a healing potion from behind the flour bin and gives it to {who} as thanks.`,
-              fx: { potion: 1, xp: 40 },
+              fx: { potion: 1, xp: 40, fame: 1 },
             },
             bad: {
               say: `{who} does it so badly that Brother Pim uses the rolling pin on {who}. He is sorry afterwards, and gives the next loaf a face that looks like {who}.`,
-              fx: { hp: -6 },
+              fx: { hp: -6, fame: 1 },
             },
           },
           {
@@ -2211,7 +2212,7 @@ export const EVENTS = {
             need: { cls: 'cleric' },
             ok: {
               say: `Nobody has said grace in this kitchen for a very long time. For a moment it smells of real bread, and everybody feels better.`,
-              fx: { blessed: 1, xp: 40 },
+              fx: { blessed: 1, xp: 40, fame: 1 },
             },
           },
           {
@@ -2242,20 +2243,20 @@ export const EVENTS = {
     ],
     nodes: {
       a: {
-        t: `A dead porter sits behind the counter of the lost property office. The shelves are full of gloves, umbrellas and boots that people lost over three hundred years, and each has a label. He opens a thick ledger. "What have you lost?" he asks. "Please describe it."`,
+        t: `A dead porter sits behind the counter of the lost property office. The shelves are full of gloves, umbrellas and boots that people lost over three hundred years, and each has a label. He opens a thick ledger. "What have you lost?" he asks. "Describe it, please."`,
         o: [
           {
-            n: '{who} claims a purse from the shelf',
+            n: "{who} claims somebody else's purse",
             need: { cls: 'thief' },
             p: 70,
             check: 'cha',
             ok: {
               say: `{who} can read the label on a purse from here and describes it exactly. The porter believes it and hands over the purse. There are 45 gold pieces in it.`,
-              fx: { gold: 45, fame: -1 },
+              fx: { gold: 45, fame: -2 },
             },
             bad: {
-              say: `"That is my own purse," says the porter. He takes a long ruler from under the counter and hits {who} with it.`,
-              fx: { hp: -7, fame: -1 },
+              say: `"That's my own purse," says the porter. He takes a long ruler from under the counter and hits {who} with it.`,
+              fx: { hp: -7, fame: -2 },
             },
           },
           {
@@ -2305,31 +2306,31 @@ export const EVENTS = {
             need: { cls: 'cleric' },
             ok: {
               say: `{who} knocks three times on each hive and tells the bees that their keeper has died. The humming stops for a moment and then goes on more quietly. The dead monk takes off his veil. He is free to rest now.`,
-              fx: { blessed: 1, xp: 60 },
+              fx: { blessed: 1, xp: 60, fame: 1 },
             },
           },
           {
-            n: '{who} looks for something hidden in a hive',
+            n: '{who} robs the hives',
             need: { cls: 'thief' },
             p: 70,
             check: 'dex',
             ok: {
               say: `{who} lifts out a honeycomb very slowly, and the bees do not wake. Behind it is a healing potion that the monk had hidden there.`,
-              fx: { potion: 1 },
+              fx: { potion: 1, fame: -2 },
             },
-            bad: { say: `One of the bees wakes up, and then all of them do. {who} is stung many times.`, fx: { hp: -6 } },
+            bad: { say: `One of the bees wakes up, and then all of them do. {who} is stung many times.`, fx: { hp: -6, fame: -2 } },
           },
           {
             n: 'Tell the bees that their keeper has died.',
             p: 60,
             check: 'cha',
             ok: {
-              say: `"Your keeper has died," says {who}. "We are sorry." The bees seem to understand. One of them lands on {who}'s hand and leaves a little honey there. There is enough in the hive to do everybody good.`,
-              fx: { all: 6 },
+              say: `"Your keeper has died," says {who}. "We're sorry." The bees seem to understand. One of them lands on {who}'s hand and leaves a little honey there. There is enough in the hive to do everybody good.`,
+              fx: { all: 6, fame: 1 },
             },
             bad: {
               say: `{who} has to sneeze in the middle of the sentence. The bees take it as an insult and sting everybody.`,
-              fx: { all: -4 },
+              fx: { all: -4, fame: 1 },
             },
           },
           { n: 'Leave the bees alone.', to: null, later: 1 },
@@ -2359,18 +2360,18 @@ export const EVENTS = {
             check: 'int',
             ok: {
               say: `{who} writes in a small "not" that looks just like the monk's own writing. Now he knows how to correct the other copies. He shakes {who}'s hand, and gets ink all over it.`,
-              fx: { casts: 1, xp: 40 },
+              fx: { casts: 1, xp: 40, fame: 1 },
             },
             bad: {
               say: `{who} puts the "not" into the wrong line. Now the rules say that brothers must not pray. The dead monk bangs the lid of his desk in despair, and it hits {who}.`,
-              fx: { hp: -4 },
+              fx: { hp: -4, fame: 1 },
             },
           },
           {
             n: '{who} says that nobody would have obeyed it',
             need: { cls: 'paladin' },
             ok: {
-              say: `"They were monks," says {who}. "They knew that it was a mistake." The dead monk thinks about that, and then he laughs for the first time in sixty years. Everybody laughs with him.`,
+              say: `"They were monks," says {who}. "They'll have known it was a mistake." The dead monk thinks about that, and then he laughs for the first time in sixty years. Everybody laughs with him.`,
               fx: { all: 6, xp: 40 },
             },
           },
@@ -2379,12 +2380,23 @@ export const EVENTS = {
         ],
       },
       b: {
-        t: `"One abbey did," he whispers. "They wrote that stealing was hard for them, but that they had done their best to obey. They sent me what they had stolen, as proof." He opens the desk. There are eleven silver spoons in it, and nine of them were stolen from this abbey.`,
+        t: `"One abbey did," he whispers. "They wrote that stealing came hard to them, but they'd done their best. They even sent me what they'd stolen, as proof." He opens the desk. There are eleven silver spoons in it, and nine of them were stolen from this abbey.`,
         o: [
           {
-            n: 'Take the silver spoons.',
+            n: 'Offer to take the spoons back.',
             to: null,
-            ok: { say: `The dead monk is glad to be rid of them. The spoons are worth 40 gold pieces.`, fx: { gold: 40 } },
+            ok: {
+              say: `There is a drawer for spoons in the abbey kitchen, with nine empty places in it. The other two can go home when the roads are clear. When the party comes back, the monk is writing forty letters to say sorry.`,
+              fx: { xp: 40, fame: 1 },
+            },
+          },
+          {
+            n: 'Steal the silver spoons.',
+            to: null,
+            ok: {
+              say: `The dead monk had hoped that somebody would take them back to their owners. He looks into the empty desk, and says nothing. The spoons are worth 40 gold pieces.`,
+              fx: { gold: 40, fame: -2 },
+            },
           },
         ],
       },
@@ -2406,17 +2418,17 @@ export const EVENTS = {
         t: `Forty-three pairs of sandals stand on a rack beside a low door. They are covered with thick dust. A notice says, "Brothers are asleep. Take off your shoes." Behind the door, dead monks are snoring.`,
         o: [
           {
-            n: '{who} sneaks in without shoes',
+            n: '{who} sneaks in to rob the sleeping monks',
             need: { cls: 'thief' },
             p: 80,
             check: 'dex',
             ok: {
               say: `Forty-three dead monks are asleep in two rows. One of them has a purse for a pillow. {who} swaps it for a rolled-up sock and gets out again without waking anybody.`,
-              fx: { gold: 50, fame: -1 },
+              fx: { gold: 50, fame: -2 },
             },
             bad: {
               say: `A floorboard creaks. All forty-three dead monks sit up and say "Shh!" so loudly that it knocks {who} down.`,
-              fx: { hp: -7, fame: -1 },
+              fx: { hp: -7, fame: -2 },
             },
           },
           {
@@ -2465,7 +2477,7 @@ export const EVENTS = {
             need: { cls: 'fighter' },
             ok: {
               say: `{who} puts an old cooking pot on its head. The dead men step back to look and are delighted. One of them shakes hands with everybody and gives the party 30 gold pieces.`,
-              fx: { gold: 30 },
+              fx: { gold: 30, fame: 1 },
             },
           },
           {
@@ -2475,9 +2487,9 @@ export const EVENTS = {
             check: 'int',
             ok: {
               say: `The spell works, and the snowman will still be here in the summer. {who} has learned something from it, too.`,
-              fx: { casts: 1, xp: 40 },
+              fx: { casts: 1, xp: 40, fame: 1 },
             },
-            bad: { say: `The snowman will never melt now, but the spell has frozen {who}'s foot as well.`, fx: { hp: -5 } },
+            bad: { say: `The snowman will never melt now, but the spell has frozen {who}'s foot as well.`, fx: { hp: -5, fame: 1 } },
           },
           { n: 'Give them two buttons for the eyes.', to: 'b' },
           { n: 'Leave them to their snowman.', to: null, later: 1 },
@@ -2491,7 +2503,7 @@ export const EVENTS = {
             to: null,
             ok: {
               say: `The party is still smiling at the next corner. It has done everybody good.`,
-              fx: { all: 6 },
+              fx: { all: 6, fame: 1 },
             },
           },
         ],
@@ -2508,34 +2520,34 @@ export const EVENTS = {
     start: 'a',
     back: [
       `"You again," says Sister Isaude through the bars of the cell door. "Did Brother Anselm get the others out or not?"`,
-      `Sister Isaude is still locked in her cell. "I have not gone anywhere," she says. "Have you decided something?"`,
+      `Sister Isaude is still locked in her cell. "I haven't gone anywhere," she says. "Well? Have you made up your mind?"`,
     ],
     nodes: {
       a: {
-        t: `A cell with an iron door is blocked from the outside with thigh bones. A living woman with a mace looks out through the bars. The scratches on the wall say that she has been in here for thirty-six days. "You are breathing," she says. "Good. Did Brother Anselm get the others out?"`,
+        t: `A cell with an iron door is blocked from the outside with thigh bones. A living woman with a mace looks out through the bars. The scratches on the wall say that she has been in here for thirty-six days. "You're breathing," she says. "Good. Did Brother Anselm get the others out?"`,
         o: [
-          { n: 'He did. Would you like to go home, too?', to: 'b' },
+          { n: 'He did. Would you like to go home too?', to: 'b' },
           {
             n: '{who} takes the bones away quietly',
             need: { cls: 'thief' },
             ok: {
               say: `{who} does it without a sound. "Very quiet. I like that," says Sister Isaude. She gives {who} two healing potions from her bag and goes up to the chapel to help Brother Anselm.`,
-              fx: { flag: 'isaude', potion: 2, xp: 60 },
+              fx: { flag: 'isaude', potion: 2, xp: 60, fame: 2 },
             },
           },
           {
             n: '{who} blesses her through the bars',
             need: { cls: 'cleric' },
             ok: {
-              say: `She blesses {who} in return. Then she kicks the door open from inside. "I could have done that at any time," says Sister Isaude. "But I had to know that it was safe outside." The next fight begins with Bless.`,
-              fx: { flag: 'isaude', blessed: 1, xp: 60 },
+              say: `She blesses {who} in return. Then she kicks the door open from inside. "I could have done that any time," says Sister Isaude. "I just had to know it was safe out there." The next fight begins with Bless.`,
+              fx: { flag: 'isaude', blessed: 1, xp: 60, fame: 2 },
             },
           },
           { n: 'Come back for her later.', to: null, later: 1 },
         ],
       },
       b: {
-        t: `"Very much," she says. "And I have found something out. The dead tried this door every night for a week. Then they looked in, saw that I was not the person they wanted, and left me alone. They are looking for somebody." She takes her lamp. "Is the way up to the chapel clear?"`,
+        t: `"Very much," she says. "And I've found something out. The dead tried this door every night for a week. Then they looked in, saw I wasn't who they wanted, and left me alone. They're looking for somebody." She takes her lamp. "Is the way up to the chapel clear?"`,
         o: [
           {
             n: 'It is. Brother Anselm has kept the lamp lit for you.',
@@ -2543,7 +2555,7 @@ export const EVENTS = {
             if: { flag: 'lamp' },
             ok: {
               say: `"Has he?" says Sister Isaude. She is touched, and tries not to show it. She binds up everybody's wounds before she goes up to him.`,
-              fx: { flag: 'isaude', all: 8, xp: 80 },
+              fx: { flag: 'isaude', all: 8, xp: 80, fame: 2 },
             },
           },
           {
@@ -2552,7 +2564,7 @@ export const EVENTS = {
             if: { not: 'lamp' },
             ok: {
               say: `She binds up everybody's wounds first, and then she goes up to the chapel by herself.`,
-              fx: { flag: 'isaude', all: 8, xp: 60 },
+              fx: { flag: 'isaude', all: 8, xp: 60, fame: 2 },
             },
           },
         ],
@@ -2623,7 +2635,7 @@ export const EVENTS = {
     ],
     nodes: {
       a: {
-        t: `A ghoul is folding a burial sheet. "Please do not shout," he says. "It brings the others. I am Brother Odo, and I looked after the kitchen stores here. I am a ghoul now, but I only eat people who are already dead, and I tidy up afterwards."`,
+        t: `A ghoul is folding a burial sheet. "Please don't shout," he says. "It brings the others. I'm Brother Odo. I used to look after the kitchen stores. I'm a ghoul now, but I only eat people who are already dead, and I tidy up afterwards."`,
         o: [
           { n: 'What should we look out for down here?', to: 'b', fx: { flag: 'word' } },
           {
@@ -2631,14 +2643,14 @@ export const EVENTS = {
             need: { cls: 'cleric' },
             ok: {
               say: `Brother Odo confesses for an hour, and makes no excuses. Then he gives {who} the last two healing potions from his stores. "The old guard on the next floor will let you pass if you say 'Compline'," he says. He wraps himself in the sheet and lies down to rest.`,
-              fx: { flag: 'word', potion: 2, xp: 60 },
+              fx: { flag: 'word', potion: 2, xp: 60, fame: 1 },
             },
           },
           {
             n: '{who} asks what the Prior was like',
             need: { cls: 'thief' },
             ok: {
-              say: `"Always hungry," says Odo. "His mother called him Wat, and he missed her badly. I saved 40 gold for his birthday. You can have it now. And when you meet the old guard on the next floor, say 'Compline'. That is the password."`,
+              say: `"Always hungry," says Odo. "His mother called him Wat, and he missed her badly. I saved 40 gold for his birthday. You can have it now. And when you meet the old guard on the next floor, say 'Compline'. That's the password."`,
               fx: { flag: 'word', gold: 40 },
             },
           },
@@ -2646,14 +2658,14 @@ export const EVENTS = {
         ],
       },
       b: {
-        t: `"The old guard," says Odo. "There are four of them on the next floor, and they let nobody pass without the password. It is 'Compline'. That is the last prayer of the day, and after it everybody may go to bed. Nobody has ever said it to them. Nobody has said it to me either."`,
+        t: `"The old guard," says Odo. "There are four of them on the next floor, and they let nobody pass without the password. It's 'Compline'. That's the last prayer of the day, and after it everybody can go to bed. Nobody's ever said it to them. Nobody's said it to me either."`,
         o: [
           {
             n: '"Compline, Brother Odo."',
             to: null,
             ok: {
               say: `"Is it really time for bed?" asks Odo. He puts the last sheet on the pile and straightens it. Then he lies down on a shelf, pulls a sheet up to his chin, and is at rest.`,
-              fx: { xp: 60 },
+              fx: { xp: 60, fame: 1 },
             },
           },
           { n: 'Good night, Brother Odo.', to: null },
@@ -2804,7 +2816,7 @@ export const EVENTS = {
             p: 75,
             check: 'wis',
             ok: {
-              say: `Nine soldiers marched down the passage, and none came back. {who} finds the place where they left their packs, and one good piece of equipment. The party takes the letters for Odile.`,
+              say: `Nine soldiers marched down the passage, and none came back. {who} finds the packs that they left, with one good piece of equipment, and a note: "For whoever comes next." The party takes the letters for Odile.`,
               fx: { flag: 'soldiers', better: 'any' },
             },
             bad: {
@@ -2813,11 +2825,11 @@ export const EVENTS = {
             },
           },
           {
-            n: '{who} takes the letters and the supplies',
+            n: '{who} takes the letters, and loots the camp',
             need: { cls: 'fighter' },
             ok: {
-              say: `{who} salutes the empty camp. The soldiers would want their supplies to be used. There are two healing potions, and the party takes the letters for Odile.`,
-              fx: { flag: 'soldiers', potion: 2 },
+              say: `{who} goes through the soldiers' beds and packs, and takes the two healing potions that they had saved. The party takes the letters for Odile.`,
+              fx: { flag: 'soldiers', potion: 2, fame: -1 },
             },
           },
           { n: 'Leave the camp as it is.', to: null, later: 1 },
@@ -2833,7 +2845,7 @@ export const EVENTS = {
     start: 'a',
     back: [
       `The skull of Brother Leofric is still facing the wall and counting. He has lost his place and started again.`,
-      `"Nine hundred and twelve," says the skull. "Nine hundred and thirteen. Please do not interrupt me."`,
+      `"Nine hundred and twelve," says the skull. "Nine hundred and thirteen. Please don't interrupt me."`,
     ],
     nodes: {
       a: {
@@ -2845,12 +2857,12 @@ export const EVENTS = {
             p: 75,
             check: 'int',
             ok: {
-              say: `"There are 4,112," says {who}, who has seen the number on the door. "Oh, thank heaven," says the skull. He can stop counting at last. Every spell can be cast one more time in the next fight.`,
-              fx: { casts: 1, xp: 40 },
+              say: `"It's 4,112," says {who}, who has seen the number on the door. "Oh, thank heaven," says the skull. He can stop counting at last. Every spell can be cast one more time in the next fight.`,
+              fx: { casts: 1, xp: 40, fame: 1 },
             },
             bad: {
               say: `{who} gets the number wrong. The skull is furious, because he has lost his place and must start again. He bites {who}, who loses 6 hit points.`,
-              fx: { hp: -6 },
+              fx: { hp: -6, fame: 1 },
             },
           },
           {
@@ -2866,15 +2878,15 @@ export const EVENTS = {
             p: 50,
             check: 'dex',
             ok: {
-              say: `"Ah," says the skull. "That is a much better view." He stops counting and thanks {who}. That cheers everybody up, and everybody heals 5 hit points.`,
-              fx: { all: 5 },
+              say: `"Ah," says the skull. "That's a much better view." He stops counting and thanks {who}. That cheers everybody up, and everybody heals 5 hit points.`,
+              fx: { all: 5, fame: 1 },
             },
             bad: {
               say: `The skull loses count and groans, and all the other skulls groan with him. It can be heard far away. The next fight will be harder.`,
-              fx: { dread: 1 },
+              fx: { dread: 1, fame: 1 },
             },
           },
-          { n: 'Do not interrupt him.', to: null, later: 1 },
+          { n: "Don't interrupt him.", to: null, later: 1 },
         ],
       },
     },
@@ -2922,11 +2934,11 @@ export const EVENTS = {
             check: 'dex',
             ok: {
               say: `The book flaps round the room like a bird and flies out of the door. It leaves behind a bookmark of gold thread, worth 35 gold.`,
-              fx: { gold: 35 },
+              fx: { gold: 35, fame: 1 },
             },
             bad: {
               say: `The book flies round the room and bumps into everybody. It is heavy, and its corners are made of metal.`,
-              fx: { all: -4 },
+              fx: { all: -4, fame: 1 },
             },
           },
           { n: 'Leave the book alone.', to: null, later: 1 },
@@ -2991,31 +3003,31 @@ export const EVENTS = {
     since: 2,
     start: 'a',
     back: [
-      `"We are still sitting here," says the tall skeleton. "We still have the wrong legs," says the short one.`,
+      `"We're still sitting here," says the tall skeleton. "We still have the wrong legs," says the short one.`,
       `The two skeletons have tried to walk again. Their footprints go round in a circle and back to the bench.`,
     ],
     nodes: {
       a: {
-        t: `A tall skeleton and a short one sit on a bench. Each of them has one long leg and one short one. "We were buried on the same day," says the tall one, "and somebody mixed up our legs." The short one is angry. "For two hundred years I have only been able to walk in circles," he says.`,
+        t: `A tall skeleton and a short one sit on a bench. Each of them has one long leg and one short one. "They buried us on the same day," says the tall one, "and somebody mixed up our legs." The short one is angry. "Two hundred years," he says, "and all I can do is walk in circles!"`,
         o: [
           {
             n: '{who} gives each of them the right legs',
             need: { cls: 'cleric' },
             ok: {
               say: `{who} swaps the two legs with care. The skeletons get up and walk to the end of the passage and back in a straight line. They are so happy that they bless the whole party.`,
-              fx: { blessed: 1, xp: 60 },
+              fx: { blessed: 1, xp: 60, fame: 1 },
             },
           },
           {
-            n: '{who} pulls the wrong legs off by force',
+            n: '{who} swaps the legs with one good pull',
             need: { cls: 'fighter' },
             p: 75,
             check: 'str',
             ok: {
-              say: `Two legs come off with a loud click, and {who} puts each on the right skeleton. "Oh, that is nice," says the short one. They insist on paying for it.`,
-              fx: { gold: 45 },
+              say: `Two legs come off with a loud click, and {who} puts each on the right skeleton. "Oh, that's nice," says the short one. They insist on paying for it.`,
+              fx: { gold: 45, fame: 1 },
             },
-            bad: { say: `The legs do not move, but {who}'s back gives a loud crack.`, fx: { hp: -6 } },
+            bad: { say: `The legs do not move, but {who}'s back gives a loud crack.`, fx: { hp: -6, fame: 1 } },
           },
           {
             n: 'Suggest that they walk arm in arm.',
@@ -3023,14 +3035,14 @@ export const EVENTS = {
             check: 'wis',
             ok: {
               say: `They link arms, and it works. It looks more like dancing than walking, but they are going straight ahead. The short one hums a tune, and everybody feels better for it.`,
-              fx: { all: 6 },
+              fx: { all: 6, fame: 1 },
             },
             bad: {
               say: `They try it at once, but now they go round in an even bigger circle and knock everybody over.`,
-              fx: { all: -4 },
+              fx: { all: -4, fame: 1 },
             },
           },
-          { n: 'Say that you can hardly see it, and go.', to: null, later: 1 },
+          { n: 'Say that it hardly shows, and go.', to: null, later: 1 },
         ],
       },
     },
@@ -3055,7 +3067,7 @@ export const EVENTS = {
             need: { cls: 'paladin' },
             ok: {
               say: `They choose the twelve skulls at the very back, where nobody ever goes, and {who} reads their names aloud. The novice lights a candle for each of them. He is very grateful.`,
-              fx: { blessed: 1, xp: 60 },
+              fx: { blessed: 1, xp: 60, fame: 1 },
             },
           },
           {
@@ -3065,23 +3077,23 @@ export const EVENTS = {
             check: 'int',
             ok: {
               say: `A small magic light appears in front of every one of the 4,112 skulls. They only last for a moment, but the novice has done what he was told to do. He is speechless with joy.`,
-              fx: { casts: 1, xp: 40 },
+              fx: { casts: 1, xp: 40, fame: 1 },
             },
-            bad: { say: `The spell goes wrong and sets fire to the box, and {who} is burned.`, fx: { hp: -7 } },
+            bad: { say: `The spell goes wrong and sets fire to the box, and {who} is burned.`, fx: { hp: -7, fame: 1 } },
           },
           { n: 'Cut the candles into smaller ones.', to: 'b' },
           { n: 'Wish him luck with it.', to: null, later: 1 },
         ],
       },
       b: {
-        t: `They cut the candles into 144 small pieces. "It is still not enough," says the novice, "but it is a lot more than twelve." He puts the first one down in front of a skull, and this time he leaves it there.`,
+        t: `They cut the candles into 144 small pieces. "It's still not enough," says the novice, "but it's a lot more than twelve." He puts the first one down in front of a skull, and this time he leaves it there.`,
         o: [
           {
             n: 'Light the first row for him.',
             to: null,
             ok: {
               say: `In the light of the candles a purse can be seen behind one of the skulls. The novice says that the party should have it.`,
-              fx: { gold: 35, xp: 40 },
+              fx: { gold: 35, xp: 40, fame: 1 },
             },
           },
         ],
@@ -3101,9 +3113,9 @@ export const EVENTS = {
     ],
     nodes: {
       a: {
-        t: `A dead mason has carved a gravestone for Brother Anselm, who is still alive, up in the chapel. "He was kind," it says, "and he was late for everything." Only the date of his death is missing. "I did not like to ask him when it will be," says the mason. "Is he well?"`,
+        t: `A dead mason has carved a gravestone for Brother Anselm, who is still alive, up in the chapel. "He was kind," it says, "and he was late for everything." Only the date of his death is missing. "I didn't like to ask him when it would be," says the mason. "Is he well?"`,
         o: [
-          { n: '"He is quite well. It will be years."', to: 'b' },
+          { n: '"He\'s quite well. It\'ll be years."', to: 'b' },
           {
             n: '{who} hides the gravestone at the back',
             need: { cls: 'fighter' },
@@ -3117,14 +3129,14 @@ export const EVENTS = {
             need: { cls: 'cleric' },
             ok: {
               say: `A grave nearby has only a number and no stone. {who} finds out the name of the dead person. The mason starts on the new stone at once, and he is happy to have work.`,
-              fx: { blessed: 1, xp: 60 },
+              fx: { blessed: 1, xp: 60, fame: 1 },
             },
           },
-          { n: 'Say that you will ask.', to: null, later: 1 },
+          { n: "Say that you'll ask.", to: null, later: 1 },
         ],
       },
       b: {
-        t: `"Years," says the mason. He puts the chisel down and is very relieved. "He used to bring me soup," he says. "I am glad that he does not need this yet. I will polish the edges again. There is no hurry."`,
+        t: `"Years," says the mason. He puts the chisel down and is very relieved. "He used to bring me soup," he says. "I'm glad he doesn't need this yet. I'll polish the edges again. There's no hurry."`,
         o: [
           {
             n: 'Leave him to his work.',
@@ -3146,12 +3158,12 @@ export const EVENTS = {
     since: 2,
     start: 'a',
     back: [
-      `The dead woman still has the wrong skull in her lap. "I have told you all my secrets," she says to it.`,
+      `The dead woman still has the wrong skull in her lap. "I've told you all my secrets," she says to it.`,
       `"Brother Cuthbert," reads the dead woman again. She still cannot believe that it is not her husband.`,
     ],
     nodes: {
       a: {
-        t: `A dead woman has a skull in her lap. For fifty years she has cleaned it every Sunday and talked to it, because its label said "Walter", like her husband. Tonight the label came off, and there was another name under it: "Brother Cuthbert". "I have told all my secrets to a stranger," she says.`,
+        t: `A dead woman has a skull in her lap. For fifty years she has cleaned it every Sunday and talked to it, because its label said "Walter", like her husband. Tonight the label came off, and there was another name under it: "Brother Cuthbert". "I've been telling all my secrets to a stranger," she says.`,
         o: [
           {
             n: '{who} looks for the skull of her husband',
@@ -3160,11 +3172,11 @@ export const EVENTS = {
             check: 'wis',
             ok: {
               say: `{who} finds Walter a few shelves away. She knows him at once by his chipped tooth, and she tells him the whole story. She keeps Brother Cuthbert beside her as well, so that he is not lonely.`,
-              fx: { all: 7, xp: 60 },
+              fx: { all: 7, xp: 60, fame: 1 },
             },
             bad: {
               say: `{who} finds Walter, but his skull was holding up a shelf. When it is pulled out, the shelf falls on everybody.`,
-              fx: { all: -4 },
+              fx: { all: -4, fame: 1 },
             },
           },
           {
@@ -3264,14 +3276,14 @@ export const EVENTS = {
     ],
     nodes: {
       a: {
-        t: `A living boy of about fourteen is pumping a huge bellows, black with soot. "Do not stop me!" he says. "If the fire goes down, the master will notice. I am Tobin Orr. I only came to see where the smoke was coming from, and now I cannot get away."`,
+        t: `A living boy of about fourteen is pumping a huge bellows, black with soot. "Don't stop me!" he says. "If the fire goes down, the master will notice. I'm Tobin Orr. I only wanted to see where the smoke was coming from, and now I can't get away."`,
         o: [
           {
             n: '{who} makes the bellows work by itself',
             need: { cls: 'thief' },
             ok: {
               say: `{who} fixes the bellows with a wedge, a bootlace and a kettle lid, and it goes on pumping by itself. Tobin runs for the stairs and home. He leaves behind his wages of 35 gold pieces.`,
-              fx: { flag: 'tobin', gold: 35, xp: 60 },
+              fx: { flag: 'tobin', gold: 35, xp: 60, fame: 2 },
             },
           },
           {
@@ -3279,7 +3291,7 @@ export const EVENTS = {
             need: { cls: 'ranger' },
             ok: {
               say: `{who} finds the way out through the drains by the smell of the river, and Tobin climbs up into the open air. On the way back {who} finds a healing potion in a workman's locker.`,
-              fx: { flag: 'tobin', potion: 1, xp: 60 },
+              fx: { flag: 'tobin', potion: 1, xp: 60, fame: 2 },
             },
           },
           {
@@ -3288,11 +3300,11 @@ export const EVENTS = {
             check: 'con',
             ok: {
               say: `It is hot work, but nobody notices that somebody else is pumping. When Tobin has reached the stairs, the party lets go of the bellows and slips away.`,
-              fx: { flag: 'tobin', xp: 60 },
+              fx: { flag: 'tobin', xp: 60, fame: 2 },
             },
             bad: {
               say: `The party pumps too slowly, and the fire flares out of the furnace. Everybody loses 6 hit points, but Tobin gets away.`,
-              fx: { flag: 'tobin', all: -6, xp: 60 },
+              fx: { flag: 'tobin', all: -6, xp: 60, fame: 2 },
             },
           },
           { n: 'Tell him to hold on a little longer.', to: null, later: 1 },
@@ -3312,7 +3324,7 @@ export const EVENTS = {
     ],
     nodes: {
       a: {
-        t: `A dead clerk sits behind a crate with a ledger and a cash box. "I have to pay forty workmen," he says, "and two have not come for their wages. They are Davin Pike and his brother Col. They were in the lower tunnel when the water came in. I expect that they are only late."`,
+        t: `A dead clerk sits behind a crate with a ledger and a cash box. "Forty workmen to pay," he says, "and two haven't come for their wages. Davin Pike, and his brother Col. They were in the lower tunnel when the water came in. I expect they're just late."`,
         o: [
           {
             n: '{who} signs, and promises to tell the family',
@@ -3323,7 +3335,7 @@ export const EVENTS = {
             },
           },
           {
-            n: 'Pretend to be Col Pike.',
+            n: 'Pretend to be Col Pike, and take his wages.',
             p: 45,
             check: 'cha',
             ok: {
@@ -3341,12 +3353,12 @@ export const EVENTS = {
             p: 80,
             check: 'int',
             ok: {
-              say: `{who} finds a mistake: one man was paid twice. "I knew that something was wrong!" cries the clerk. He is so grateful that he gives {who} the difference, 45 gold pieces.`,
-              fx: { gold: 45, xp: 40 },
+              say: `{who} finds a mistake: one man was paid twice. "I knew there was something wrong!" cries the clerk. He is so grateful that he gives {who} the difference, 45 gold pieces.`,
+              fx: { gold: 45, xp: 40, fame: 1 },
             },
             bad: {
               say: `There are no mistakes in the ledger. The clerk is insulted and throws an inkwell at {who}, who loses 5 hit points.`,
-              fx: { hp: -5 },
+              fx: { hp: -5, fame: 1 },
             },
           },
           { n: 'Leave him to wait.', to: null, later: 1 },
@@ -3436,7 +3448,7 @@ export const EVENTS = {
         t: `A pair of scales stands here, as tall as a door. In one pan lie gold rings, spoons and buckles that people gave for the great bell. The other pan is empty. On a slate the bell founder has written, "How much gold is my daughter worth?" and below it, "NOT ENOUGH. NOT ENOUGH."`,
         o: [
           {
-            n: '{who} takes some, and swaps in a brick',
+            n: '{who} steals some gold, and swaps in a brick',
             need: { cls: 'thief' },
             p: 70,
             check: 'dex',
@@ -3455,7 +3467,7 @@ export const EVENTS = {
             need: { cls: 'cleric' },
             ok: {
               say: `People gave their gold because a neighbour had lost his child. {who} says a blessing for their kindness. The room feels lighter, and everybody heals 10 hit points.`,
-              fx: { all: 10 },
+              fx: { all: 10, fame: 1 },
             },
           },
           { n: 'Leave the scales alone.', to: null, later: 1 },
@@ -3488,7 +3500,7 @@ export const EVENTS = {
             n: '{who} follows them to the end',
             need: { cls: 'ranger' },
             ok: {
-              say: `They end at a drain. Through it {who} can see the great bell far below, and a child's hand on the rope. She pulls twice and rests, and nobody else is ringing it. In the drain lie 40 gold pieces that people threw in to make a wish.`,
+              say: `They end at a drain. Through it {who} can see the great bell far below, and a child's hand on the rope. She pulls twice and rests, and nobody else is ringing it. The water has washed 40 gold pieces into the drain.`,
               fx: { gold: 40, xp: 60 },
             },
           },
@@ -3497,7 +3509,7 @@ export const EVENTS = {
             need: { cls: 'paladin' },
             ok: {
               say: `New footprints appear beside {who}, step by step. Then a small cold hand that nobody can see takes hold of {who}'s finger. It lets go at the last door. Everybody heals 8 hit points.`,
-              fx: { all: 8, xp: 60 },
+              fx: { all: 8, xp: 60, fame: 1 },
             },
           },
           { n: 'Leave a light burning for her.', to: 'b' },
@@ -3556,7 +3568,7 @@ export const EVENTS = {
               fx: { all: -5 },
             },
           },
-          { n: 'Go on while it is still singing.', to: null, later: 1 },
+          { n: "Go on while it's still singing.", to: null, later: 1 },
         ],
       },
     },
@@ -3579,23 +3591,23 @@ export const EVENTS = {
             check: 'wis',
             ok: {
               say: `"The balance is right," says {who}, "and the edge will hold." It is true, and it is what the dead man has waited to hear. He gives the weapon to {who}.`,
-              fx: { better: 'w', xp: 40 },
+              fx: { better: 'w', xp: 40, fame: 1 },
             },
             bad: {
-              say: `{who} swings the weapon carelessly and hits the bench, the wall and one knee. "It is sharp," says {who}. The dead man is not satisfied with that answer.`,
-              fx: { hp: -8, xp: 40 },
+              say: `{who} swings the weapon carelessly and hits the bench, the wall and one knee. "It's sharp," says {who}. The dead man is not satisfied with that answer.`,
+              fx: { hp: -8, xp: 40, fame: 1 },
             },
           },
           {
-            n: '{who} says that he has passed, as a master would',
+            n: "{who} says that he's passed, as a master would",
             need: { cls: 'paladin' },
             ok: {
               say: `{who} shakes his hand and tells him that he has passed. The dead man takes off his apron, folds it, and walks out. After three hundred years he may go home.`,
-              fx: { blessed: 1, xp: 80 },
+              fx: { blessed: 1, xp: 80, fame: 1 },
             },
           },
           {
-            n: 'Tell him that it is very good work.',
+            n: "Tell him that it's very good work.",
             p: 60,
             check: 'cha',
             ok: {
@@ -3607,18 +3619,18 @@ export const EVENTS = {
               fx: { hp: -6 },
             },
           },
-          { n: 'Say that the master is on his way.', to: 'b' },
+          { n: 'Lie, and say that the master is on his way.', to: 'b' },
         ],
       },
       b: {
-        t: `It is a lie, but the dead man believes it. He stands up straighter and polishes his work once more for the master, who will never come. Everybody in the party feels bad about it.`,
+        t: `It is a lie, but the dead man believes it. He stands up straighter and polishes his work once more for the master, who will never come. Nobody feels good about it.`,
         o: [
           {
             n: 'Go on.',
             to: null,
             ok: {
-              say: `Some money for his dinner lies on another bench further on. The dead do not eat, so the party takes it.`,
-              fx: { gold: 20, fame: -1 },
+              say: `The money for his dinner lies on another bench further on. He is looking the other way, and the party takes it.`,
+              fx: { gold: 20, fame: -2 },
             },
           },
         ],
@@ -3646,7 +3658,7 @@ export const EVENTS = {
             p: 75,
             check: 'str',
             ok: {
-              say: `With {who} the stamp is so strong that a shelf falls off the wall. "That is more like it," says the oldest workman. Something useful was on the shelf, and the party may keep it.`,
+              say: `With {who} the stamp is so strong that a shelf falls off the wall. "That's more like it," says the oldest workman. Something useful was on the shelf, and the party may keep it.`,
               fx: { better: 'any' },
             },
             bad: {
@@ -3659,7 +3671,7 @@ export const EVENTS = {
             need: { cls: 'cleric' },
             ok: {
               say: `Nobody had ever told them. They sit down, take off their boots and stretch their toes. They are so grateful that they collect 40 gold pieces for {who}.`,
-              fx: { gold: 40, xp: 40 },
+              fx: { gold: 40, xp: 40, fame: 1 },
             },
           },
           {
@@ -3697,15 +3709,15 @@ export const EVENTS = {
             need: { cls: 'ranger' },
             ok: {
               say: `The moths have made many holes, and {who} mends every one. The others sit down and help. It is a peaceful hour, and everybody feels better for it.`,
-              fx: { all: 8, xp: 60 },
+              fx: { all: 8, xp: 60, fame: 1 },
             },
           },
           {
-            n: '{who} goes through the pockets',
+            n: '{who} steals from the pockets',
             need: { cls: 'thief' },
             ok: {
               say: `There is a gold piece for luck in the pocket of each coat. {who} takes ten of them, and puts the one from the smallest coat back.`,
-              fx: { gold: 10, xp: 60 },
+              fx: { gold: 10, xp: 60, fame: -2 },
             },
           },
           { n: 'Look at the labels in the collars.', to: 'b' },
@@ -3740,22 +3752,22 @@ export const EVENTS = {
         t: `Forty workmen left their dinner pails on this shelf, each with a name on the lid. Thirty-eight came back to eat. The pails of Davin and Col Pike are still full, because the two brothers drowned at their work. Somebody still lays a clean cloth over them, with a note: "Keep warm. The brothers are always late."`,
         o: [
           {
-            n: '{who} tastes the food',
+            n: "{who} eats the brothers' dinner",
             need: { cls: 'fighter' },
             p: 70,
             check: 'con',
             ok: {
               say: `It is a meat pie. It is three hundred years old, but it is still good, and there is enough for everybody.`,
-              fx: { all: 9 },
+              fx: { all: 9, fame: -1 },
             },
-            bad: { say: `It was a meat pie three hundred years ago. Now it makes {who} very sick.`, fx: { hp: -7 } },
+            bad: { say: `It was a meat pie three hundred years ago. Now it makes {who} very sick.`, fx: { hp: -7, fame: -1 } },
           },
           {
-            n: '{who} looks for a hiding place in the pails',
+            n: '{who} searches the pails for money to steal',
             need: { cls: 'thief' },
             ok: {
               say: `Davin Pike's pail has a false bottom. He had hidden 40 gold pieces there, with a list of what he was saving for. The first thing on it is "Boots for Col".`,
-              fx: { gold: 40 },
+              fx: { gold: 40, fame: -2 },
             },
           },
           {
@@ -3763,7 +3775,7 @@ export const EVENTS = {
             need: { cls: 'cleric' },
             ok: {
               say: `{who} says a short prayer over the two dinners. When {who} looks up, the food is warm again, and steam comes from under the cloth.`,
-              fx: { blessed: 1, xp: 60 },
+              fx: { blessed: 1, xp: 60, fame: 1 },
             },
           },
           { n: 'Leave their dinner on the shelf.', to: null, later: 1 },
@@ -3779,20 +3791,20 @@ export const EVENTS = {
     since: 2,
     start: 'a',
     back: [
-      `The whistle in the speaking tube blows again. "It is only us," says Davin Pike. "Is the shift over yet?"`,
+      `The whistle in the speaking tube blows again. "It's only us," says Davin Pike. "Is the shift over yet?"`,
       `Water can be heard in the speaking tube. Davin and Col Pike are still waiting down there for somebody to say that they may go.`,
     ],
     nodes: {
       a: {
-        t: `A brass tube for talking to the workers below goes down to a tunnel that was flooded long ago. Its whistle blows. "This is Davin Pike, at the bottom," says a dead man. "My brother Col and I would like to know whether the shift is over. Nobody has told us that we may go."`,
+        t: `A brass tube for talking to the workers below goes down to a tunnel that was flooded long ago. Its whistle blows. "This is Davin Pike, at the bottom," says a dead man. "My brother Col and I would like to know if the shift is over. Nobody's told us we can go."`,
         o: [
-          { n: '"It is over. Come up, both of you."', to: 'b' },
+          { n: '"It\'s over. Come up, both of you."', to: 'b' },
           {
             n: '{who} tells them the way out',
             need: { cls: 'ranger' },
             ok: {
               say: `{who} describes the way: left at the pump, and then towards the fresh air. After a while two very wet dead men come past. They are on their way home at last, and they give {who} what they had saved.`,
-              fx: { gold: 35, xp: 60 },
+              fx: { gold: 35, xp: 60, fame: 1 },
             },
           },
           {
@@ -3802,22 +3814,22 @@ export const EVENTS = {
             check: 'str',
             ok: {
               say: `The water runs out of the tunnel. "Oh," says the voice in the tube. "Look, Col! There were stairs here." The brothers can go home now. A healing potion hangs behind the valve, for accidents.`,
-              fx: { potion: 1, xp: 60 },
+              fx: { potion: 1, xp: 60, fame: 1 },
             },
-            bad: { say: `The valve breaks off, and a rush of water knocks {who} over.`, fx: { hp: -8 } },
+            bad: { say: `The valve breaks off, and a rush of water knocks {who} over.`, fx: { hp: -8, fame: 1 } },
           },
-          { n: 'Do not answer for now.', to: null, later: 1 },
+          { n: "Don't answer for now.", to: null, later: 1 },
         ],
       },
       b: {
-        t: `For a moment there is only the sound of water. "I told you so hours ago," says his brother. Then two people climb out of the water. "Thank you very much," says Davin Pike. "We did not want to leave without asking."`,
+        t: `For a moment there is only the sound of water. "I told you so hours ago," says his brother. Then two people climb out of the water. "Thank you very much," says Davin Pike. "We didn't want to leave without asking."`,
         o: [
           {
             n: 'Put the whistle back.',
             to: null,
             ok: {
               say: `Later the party finds wet footprints of two pairs of boots on the stairs. They lead up. The brothers are going home.`,
-              fx: { blessed: 1, xp: 40 },
+              fx: { blessed: 1, xp: 40, fame: 1 },
             },
           },
         ],
@@ -3833,32 +3845,32 @@ export const EVENTS = {
     start: 'a',
     back: [
       `The dead man strikes the bells again, one after another. At the nineteenth he shuts his eyes, because it still sounds wrong.`,
-      `"One of these sounds wrong," says the dead man in spectacles. "I still cannot find out why."`,
+      `"One of these sounds wrong," says the dead man in spectacles. "I still can't work out why."`,
     ],
     nodes: {
       a: {
-        t: `Twenty-four hand bells stand in a row. A dead man in spectacles strikes them one after another with a little hammer and listens. At the nineteenth he stops. "Something is out of tune here," he says. "I noticed it three hundred years ago, and I have never dared to tell the master."`,
+        t: `Twenty-four hand bells stand in a row. A dead man in spectacles strikes them one after another with a little hammer and listens. At the nineteenth he stops. "Something's out of tune here," he says. "I noticed it three hundred years ago, and I've never dared tell the master."`,
         o: [
           {
-            n: '{who} finds the bell that is out of tune',
+            n: "{who} finds the bell that's out of tune",
             need: { cls: 'mage' },
             p: 80,
             check: 'int',
             ok: {
               say: `It is not the nineteenth bell but the eighteenth, which makes the next one sound wrong. The dead man is very relieved, because now he can put it right. {who} has learned something from it, too.`,
-              fx: { casts: 1, xp: 40 },
+              fx: { casts: 1, xp: 40, fame: 1 },
             },
             bad: {
               say: `{who} points to the wrong bell. To prove it, the dead man rings it loudly, right beside {who}'s ear.`,
-              fx: { hp: -5 },
+              fx: { hp: -5, fame: 1 },
             },
           },
           {
-            n: '{who} secretly takes the bad one away',
+            n: '{who} secretly steals the bad one',
             need: { cls: 'thief' },
             ok: {
               say: `The dead man strikes them all again, and now every one of them sounds right. He is happy and does not notice that one is missing. The bell is worth 45 gold.`,
-              fx: { gold: 45 },
+              fx: { gold: 45, fame: -1 },
             },
           },
           {
@@ -3874,7 +3886,7 @@ export const EVENTS = {
               fx: { all: -4 },
             },
           },
-          { n: 'Say that you do not hear anything wrong, and go.', to: null, later: 1 },
+          { n: "Say that you can't hear anything wrong, and go.", to: null, later: 1 },
         ],
       },
     },
@@ -3898,7 +3910,7 @@ export const EVENTS = {
             n: '{who} asks it for directions',
             need: { cls: 'ranger' },
             ok: {
-              say: `The cat walks ahead and stops beside a dead man's purse. There are 30 gold pieces in it. {who} thanks it with a piece of bacon.`,
+              say: `The cat walks ahead and stops beside an old purse that somebody lost long ago. There are 30 gold pieces in it. {who} thanks it with a piece of bacon.`,
               fx: { gold: 30 },
             },
           },
@@ -3951,17 +3963,17 @@ export const EVENTS = {
             },
           },
           {
-            n: '{who} offers them a pair of loaded dice',
+            n: '{who} cheats them with a pair of loaded dice',
             need: { cls: 'thief' },
             p: 80,
             check: 'dex',
             ok: {
               say: `The skeletons are delighted to have dice with spots again. They do not notice that the dice are loaded, and {who} wins 50 gold from them.`,
-              fx: { gold: 50, fame: -1 },
+              fx: { gold: 50, fame: -2 },
             },
             bad: {
               say: `The skeletons notice that the dice are loaded, and they hit {who} for cheating. {who} loses 7 hit points.`,
-              fx: { hp: -7, fame: -1 },
+              fx: { hp: -7, fame: -2 },
             },
           },
           {
@@ -4000,16 +4012,16 @@ export const EVENTS = {
             check: 'dex',
             ok: {
               say: `{who} opens the lock, and the door swings open. The dead man walks through it proudly, as if he had come home. He leaves 35 gold pieces behind as thanks.`,
-              fx: { gold: 35 },
+              fx: { gold: 35, fame: 1 },
             },
-            bad: { say: `The door is made of heavy oak. It swings open suddenly and hits {who}.`, fx: { hp: -6 } },
+            bad: { say: `The door is made of heavy oak. It swings open suddenly and hits {who}.`, fx: { hp: -6, fame: 1 } },
           },
           {
             n: '{who} carries the door for him for a while',
             need: { cls: 'fighter' },
             ok: {
               say: `The door is very heavy, and the dead man is glad to rest his arms. At the next corner he takes it back and bows to say thank you.`,
-              fx: { blessed: 1, xp: 60 },
+              fx: { blessed: 1, xp: 60, fame: 1 },
             },
           },
           { n: 'Leave him to wait.', to: null, later: 1 },
@@ -4023,7 +4035,7 @@ export const EVENTS = {
             to: null,
             ok: {
               say: `He puts the door on his back again and walks on. Much later there is a knock, far away. He is still looking.`,
-              fx: { xp: 60 },
+              fx: { xp: 60, fame: 1 },
             },
           },
         ],
@@ -4040,7 +4052,7 @@ export const EVENTS = {
       a: {
         t: `Seven dead people come round a corner and stop. They carry lanterns that are not lit, and they do not attack. The first of them holds his hand out flat, at the height of a child, and looks at the party. He seems to be asking whether anybody has seen somebody of that size.`,
         o: [
-          { n: 'Shake your heads, and let them pass.', to: 'b' },
+          { n: 'Say no, and let them pass.', to: 'b' },
           {
             n: '{who} lights their lanterns',
             need: { cls: 'paladin' },
@@ -4053,12 +4065,12 @@ export const EVENTS = {
             n: '{who} draws a question mark on the floor',
             need: { cls: 'mage' },
             ok: {
-              say: `The dead man understands. He draws an answer beside it: a small girl in a skirt. That is who they are looking for. Then they go on. He has dropped 25 gold pieces and does not come back for them.`,
+              say: `The dead man understands. He draws an answer beside it: a small girl in a skirt. That is who they are looking for. Then they go on. He leaves 25 gold pieces beside the drawing, to say thank you.`,
               fx: { gold: 25, xp: 40 },
             },
           },
           {
-            n: 'Attack them while they are standing there.',
+            n: "Attack them while they're standing there.",
             p: 60,
             check: 'str',
             ok: {
@@ -4286,60 +4298,60 @@ export const LINES = {
   hire: {
     cls: {
       fighter: [
-        '"I stand in front and take the blows. That is hard work, so I am not cheap."',
-        '"I have fought in three wars. A few walking dead do not worry me."',
-        '"I wanted to retire, but everything has become so expensive. I need the work."',
+        '"I stand in front and take the blows. That\'s hard work, so I\'m not cheap."',
+        '"I\'ve fought in three wars. A few walking dead don\'t worry me."',
+        '"I wanted to retire, but everything\'s so expensive now. I need the work."',
       ],
       paladin: [
-        '"I took a vow to help people in need. This town needs help, so I will come."',
-        '"I do not drink, I do not lie, and I do not run away from a fight."',
+        '"I took a vow to help people in need. This town needs it, so I\'ll come."',
+        "\"I don't drink, I don't lie, and I don't run away from a fight.\"",
         '"People are still alive down there, and they need help. I want to go."',
       ],
       ranger: [
         '"I can follow a deer over bare rock. I can probably find some stairs."',
-        '"I do not like being underground. I will come with you all the same."',
-        '"I hunted alone for years, and I was lonely. I would like some company."',
+        '"I don\'t like being underground. I\'ll come with you all the same."',
+        '"I hunted alone for years, and I was lonely. I\'d like some company."',
       ],
       cleric: [
-        '"I can heal your wounds. Come to me early, before it is too late."',
-        '"I will pray for you and heal you, but I would like my money first."',
-        '"The dead ought to rest in their graves. I want to help them do that."',
+        '"I can heal your wounds. Come to me early, before it\'s too late."',
+        '"I\'ll pray for you and heal you, but I\'d like my money first."',
+        '"The dead should be resting in their graves. I want to help them do that."',
       ],
       thief: [
-        '"I can open any lock. If something is waiting behind the door, you go first."',
+        '"I can open any lock. If there\'s something behind the door, you go first."',
         '"I used to steal for a living. I promise not to steal from you."',
-        '"I do not fight fairly. I go round behind them and stab them in the back."',
+        '"I don\'t fight fairly. I go round behind them and stab them in the back."',
       ],
       mage: [
         '"I have spells, but no armour. Please stand in front of me."',
-        '"When I shout \'get down\', do it at once. It means that I am throwing fire."',
-        '"The college sent me away, because I set fire to a part of it by mistake."',
+        "\"When I shout 'get down', do it at once. It means I'm throwing fire.\"",
+        '"The college threw me out. I set fire to part of it, but only by mistake."',
       ],
     },
     race: {
       human: [
         '"My dead grandmother knocked at our door last week. I was afraid, and I hid."',
-        '"I am here for the money. I have debts to pay."',
+        '"I\'m here for the money. I have debts to pay."',
       ],
       elf: [
         '"I have two hundred years left to live. I can spare a few days for this."',
         '"My mother remembers when that abbey was built. She never liked the place."',
       ],
       halfelf: [
-        '"I think that this is a bad idea, but I have packed my things anyway."',
-        '"I have never really had a home, so I go wherever there is work."',
+        '"I think this is a bad idea, but I\'ve packed my things anyway."',
+        '"I\'ve never really had a home, so I go wherever there\'s work."',
       ],
       dwarf: [
         '"I know about stone. I can tell you when a ceiling is about to fall."',
         '"Somebody is running a forge under that hill, and running it badly."',
       ],
       gnome: [
-        '"I want to know how a bell can ring with nobody near it. That is all."',
-        '"I bring my own lamp and my own rope, and I have packed enough food."',
+        '"I just want to know how a bell can ring with nobody near it."',
+        '"I bring my own lamp and my own rope, and I\'ve packed enough food."',
       ],
       halfling: [
-        '"I am small, I am quiet, and I expect to be back in time for supper."',
-        '"I am so small that nobody notices me. That is very useful in my work."',
+        '"I\'m small, I\'m quiet, and I expect to be back in time for supper."',
+        '"I\'m so small nobody notices me. That\'s very useful in my work."',
       ],
     },
   },
@@ -4351,95 +4363,95 @@ export const LINES = {
         'There are four good places for an ambush here. Watch the corners.',
       ],
       paladin: [
-        'Some of these dead do not want to fight. They only seem to be lost.',
-        'Let me go first. It is my duty to protect you.',
+        "Some of these dead don't want to fight. They only seem to be lost.",
+        "Let me go first. It's my duty to protect you.",
         'People are buried here. We should try not to break anything.',
       ],
       ranger: [
-        'These footprints stop at every door. I think they are looking for somebody.',
-        'There is a bad smell from the left. Something dead has been there.',
-        'I do not like it down here. I miss the sky and the wind.',
+        "These footprints stop at every door. I think they're looking for somebody.",
+        "There's a bad smell from the left. Something dead has been there.",
+        "I don't like it down here. I miss the sky and the wind.",
       ],
       cleric: [
-        'The dead do not sound angry to me. They sound worried.',
-        'There are so many graves here. I wish that I could pray at every one.',
+        "The dead don't sound angry to me. They sound worried.",
+        'There are so many graves here. I wish I could pray at every one.',
         'If anybody is hurt, please tell me now, and not later.',
       ],
       thief: [
         'Look out for loose stones in the floor. There may be a trap under them.',
-        'I have robbed tombs before, but the dead in those did not walk about.',
-        'Somebody has already searched these bodies. We are not the first.',
+        "I've robbed tombs before, but the dead in those didn't walk about.",
+        "Somebody's already searched these bodies. We're not the first.",
       ],
       mage: [
-        'The bell rings twice and then rests. That is no spell. Somebody is ringing it.',
+        "The bell rings twice and then rests. That's no spell. Somebody's ringing it.",
         'I could light up this whole passage, but then everything would see us.',
-        'There is old magic in this wall. Do not touch it, and keep walking.',
+        "There's old magic in this wall. Don't touch it, and keep walking.",
       ],
     },
     race: {
       human: [
-        'I heard stories about this place as a child. It is worse than the stories.',
+        "I heard stories about this place as a child. It's worse than the stories.",
         before('corvane', 'Is it just me, or does it seem to be ringing for somebody?'),
       ],
       elf: [
         'Listen. When the bell stops for a moment, I can hear a small voice.',
-        'For an elf, three hundred years is not long. You can still miss somebody.',
+        "For an elf, three hundred years isn't long. You can still miss somebody.",
       ],
       halfelf: [
-        'I think that somebody is counting along with the bell. One, two, rest.',
-        'Elves and humans both lie here. I want to be respectful to all of them.',
+        'I think somebody is counting along with the bell. One, two, rest.',
+        "Elves and humans both lie here. I'd like to be respectful to all of them.",
       ],
       dwarf: [
         'This wall is older than the abbey. There was another building here before it.',
-        'That bell has iron in it, and it is a kind of iron that I do not know.',
+        "That bell has iron in it, and it's a kind of iron that I don't know.",
       ],
       gnome: [
         'The small bells pass the sound on from room to room. We should break them.',
-        'Be careful where you stand. I think there is a trap in this floor.',
+        "Be careful where you stand. I think there's a trap in this floor.",
       ],
-      halfling: ['It is past supper time, and I am hungry.', 'The dead keep looking under things, as if they had lost something small.'],
+      halfling: ["It's past supper time, and I'm hungry.", 'The dead keep looking under things, as if they had lost something small.'],
     },
     area: {
       undercroft: [
         'These candles are new. One of the dead must still be changing them.',
         'That grave is empty. Whoever was in it has got up and left it tidy.',
         'All these urns have been moved. The dead have been looking behind them.',
-        'Mind the steps. They are worn, and it is dark.',
+        "Mind the steps. They're worn, and it's dark.",
         'These are the names of people from Vessen. Their families still live there.',
-        'It is even colder in here than it was outside in the snow.',
+        "It's even colder in here than it was outside in the snow.",
         'I smell onions. Who cooks down here?',
-        'Somebody has lifted these stones and put them back, and not long ago.',
+        "Somebody's lifted these stones and put them back, and not long ago.",
       ],
       ossuary: [
-        'Somebody has turned all the skulls to face the stairs.',
-        before('corvane', 'I can hear the abbot praying. He does not sound mad at all.'),
-        after('corvane', 'It is quiet now that the abbot has stopped praying.'),
+        "Somebody's turned all the skulls to face the stairs.",
+        before('corvane', "I can hear the abbot praying. He doesn't sound mad at all."),
+        after('corvane', "It's quiet now that the abbot has stopped praying."),
         'There must be the bones of four thousand people in here.',
         'The monks have sorted all the bones by size. That must have taken years.',
-        'If one of these skulls moves, please do not scream.',
-        'I keep saying "excuse me" to the bones. I cannot help it.',
+        "If one of these skulls moves, please don't scream.",
+        'I keep saying "excuse me" to the bones. I can\'t help it.',
         'The wax on the floor is still soft. Somebody was here a moment ago.',
-        'If I die, please bury me whole, and do not sort my bones like this.',
+        "If I die, please bury me whole, and don't sort my bones like this.",
       ],
       foundry: [
         before('founder', 'That hammer never stops. Does the bell founder never rest?'),
-        before('founder', 'The bell rings, and he goes on hammering. I think that he cannot hear it.'),
+        before('founder', "The bell rings, and he goes on hammering. I think he can't hear it."),
         after('founder', 'I can hear the bell clearly without the hammer. The girl must be very tired.'),
         after('founder', 'The fires are going out, now that nobody looks after them.'),
-        'It is much too hot in here. I can hardly breathe.',
+        "It's far too hot in here. I can hardly breathe.",
         'My boots are smoking. Is anybody else smoking?',
         'This was all cast in one piece. Whoever made it was a master.',
-        "There is a child's coat on that hook. Somebody still keeps it clean.",
-        'Do not touch the rails or the walls. They are hot enough to burn you.',
+        "There's a child's coat on that hook. Somebody still keeps it clean.",
+        "Don't touch the rails or the walls. They're hot enough to burn you.",
         'The bell is so loud down here that I can feel it in my teeth.',
       ],
     },
   },
   low: [
-    'I am badly hurt. I cannot take many more blows.',
+    "I'm badly hurt. I can't take many more blows.",
     'I could use a potion, if anybody is asking.',
-    'I am in a bad way. Can somebody heal me?',
-    'If I sit down now, I shall not get up again.',
+    "I'm in a bad way. Can somebody heal me?",
+    "If I sit down now, I won't get up again.",
   ],
 };
 

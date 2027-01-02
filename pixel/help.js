@@ -287,6 +287,10 @@ const PAGES = [
         'Checks',
         'What somebody tries at a door or in a conversation needs a roll as well. A high score in the right ability, such as Charisma, helps.',
       ],
+      [
+        'Your name',
+        'Rob, cheat or hurt anybody, living or dead, and Vessen thinks worse of you, whether or not the roll succeeds. Help them, or give something up, and it thinks better of you. Prices follow.',
+      ],
       ['Saving throws', 'A roll to escape the worst of a spell, an explosion or a paralysing touch.'],
     ],
   ],
@@ -311,11 +315,11 @@ const PAGES = [
   [
     'Vessen',
     () => [
-      ['Inn', 'Hire companions, and sleep to get spells and prayers back.'],
+      ['Inn', 'Hire companions, or sleep to get spells and prayers back.'],
       ['Forge', 'Buy and improve weapons and armour. Before the first trip, everybody can exchange their weapon for free.'],
-      ["Pell's", 'Buy potions and camping gear, and sell what you find. Before the first trip, every third healing potion is free.'],
+      ["Pell's", 'Buy potions and camping gear, and sell what you find.'],
       ['Chapel', 'Have wounds healed. A night at the inn does not do that.'],
-      ['School', 'Ask about the old stories.'],
+      ['School', 'Ask about the old stories, and read the hint on the blackboard.'],
       ['Abbey Gate', 'The way down. It opens for two people or more.'],
       [
         'Growing',
@@ -323,7 +327,7 @@ const PAGES = [
       ],
       [
         'Falling',
-        'Somebody without hit points falls. A potion or "Cure Wounds" gets them up again. If everybody falls, you can try the fight again, unless you chose otherwise in "Game setup".',
+        'Somebody without hit points falls. A potion or "Cure Wounds" gets them up again. If everybody falls, "Game setup" decides whether you can try again.',
       ],
     ],
   ],

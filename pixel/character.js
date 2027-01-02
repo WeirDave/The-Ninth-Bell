@@ -80,13 +80,13 @@ export function drawCharacter(G) {
     hp = Math.max(0, G.hpOf?.(m) ?? m.hp),
     { x, w } = LEFT;
   wash();
-  mid(W / 2, 12, 'Who they are, and what they wear', GOLD);
-  wideButton(W - 84, 5, 58, withKey('Esc', 'Back'), close, true, 19);
+  mid(W / 2 - 12, 12, 'Who they are, and what they wear', GOLD);
+  wideButton(W - 92, 5, 66, withKey('Esc', 'Back'), close, true, 19);
   // Something that is marked, or another person, takes the place of the question.
   if (leaving !== m.id || held.sel || !mayGo(S, m)) leaving = null;
   if (mayGo(S, m)) {
     wideButton(
-      W - 146,
+      W - 154,
       5,
       58,
       'Let go',

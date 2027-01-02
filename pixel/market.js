@@ -33,7 +33,7 @@ import {
   alone,
 } from './saga.js';
 export { alone };
-import { say, GOALS, arrive, talkOf, noNews } from './story.js';
+import { TALK, say, GOALS, arrive, talkOf, noNews } from './story.js';
 import { calls } from './lesson.js';
 
 export { maxOf, member, called, fits, topOf, packOf };
@@ -717,6 +717,24 @@ function untold(gains, words) {
 }
 /** What a natural 20 brings, as a list of words. Everything that is rolled on the large die uses this. */
 export const natural20 = (S, who) => effect(S, { xp: 100, ...(S.next.blessed ? { potion: 1 } : { blessed: 1 }) }, who);
+
+/** The lesson of Miss CJ, which can also be had without asking for it in the conversation with her. What it costs and does is written there. */
+const taught = () => TALK.perpetua.nodes.a.o.find(o => o.ok?.fx?.flag === 'lesson').ok.fx;
+export const LESSON = -taught().gold;
+/** Why there is no lesson now, or null. */
+export const whyLesson = S =>
+  !S.party.some(m => isA(m, 'mage'))
+    ? 'Only for a party with a mage in it.'
+    : S.flags.lesson
+      ? 'You have had one. The next one is after your next fight.'
+      : S.gold < LESSON
+        ? `Not enough gold. You have ${S.gold}.`
+        : null;
+export function lesson(S) {
+  if (whyLesson(S)) return false;
+  effect(S, taught(), leaderOf(S.party));
+  return true;
+}
 
 /** What has to be rolled for an answer by `who`, and `base`, which is what the die and `mod` have to come to together. A better score in what is checked makes it less, but a 1 always fails and a 20 always succeeds. */
 export function needFor(o, who) {
