@@ -1215,7 +1215,7 @@ At the bottom of the page:
 - **"Keys"** and **"Text size: Normal"** lead to [other keys](#changing-the-keys) and [larger letters](#large-text).
 - **"Backup"**, at the lower right, [saves your game to a file or loads one](#backup). The version of the game is below it.
 
-If you're looking for a way to delete a game, it's under ["Load game"](#saved-games) on the title screen.
+If you're looking for a way to delete a game, it's under ["Load game"](#saved-games), here and in the menu during a game.
 
 ---
 
@@ -1227,7 +1227,7 @@ If you're looking for a way to delete a game, it's under ["Load game"](#saved-ga
 - **Each game has an autosave and three saves of your own.** The autosave is the one the game writes by itself. For your own, choose "Save" in the menu during a game, and then "Save 1", "Save 2" or "Save 3". It asks before it replaces one. If you play with a lost fight as the end of the game, you only get the autosave.
 - **"Continue"** goes on with the game you played last. **"Load game"**, on the title screen and in the menu, shows the saves of all three.
 - **If you load an old save by mistake,** the autosave from before is kept as "Earlier autosave", also under "Load game". Only the last one is kept for each game.
-- **"Delete this game"**, under "Load game" on the title screen, removes a game with all of its saves. It asks first.
+- **"Delete this game"**, under "Load game" on the title screen and in the menu, removes a game with all of its saves. It asks first. If you delete the one you're playing, you're back at the title screen.
 - If your game is from before there were three, it's "Game 1".
 - The settings and "Earlier games" are the same for all three.
 - Saved games from earlier versions keep working.

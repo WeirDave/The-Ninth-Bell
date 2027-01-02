@@ -93,7 +93,7 @@ export const Panels = {
         p.append(r);
       }
     }
-    if (mode === 'load' && !g.playing && !Game.vacant(at)) p.append(this.deletingGame(at));
+    if (mode === 'load' && !Game.vacant(at)) p.append(this.deletingGame(at));
     this.files(p);
   },
   /** The save that stands for a game: the autosave, or else whatever there is. */
@@ -144,13 +144,24 @@ export const Panels = {
     );
     return e;
   },
-  /** Deletes the game that is shown, after a question. */
+  /** Deletes the game that is shown, after a question. If it is the one being played, the title is what remains. */
   deletingGame(n) {
+    const g = this.g,
+      playing = g.playing && n === Game.at;
     if (this.sure === 'delete')
-      return this.askFirst(`Delete Game ${n}?`, 'It is lost with all of its saves.', 'Yes, delete it', () => {
-        Game.erase(n);
-        this.draw();
-      });
+      return this.askFirst(
+        `Delete Game ${n}?`,
+        `${playing ? 'You are playing it now. ' : ''}It is lost with all of its saves.`,
+        'Yes, delete it',
+        () => {
+          // If it went on in another window, that is said instead.
+          if (g.playing && !g.mine()) return;
+          if (playing) g.playing = false; // or it would be saved again on the way out
+          Game.erase(n);
+          if (playing) location.reload();
+          else this.draw();
+        },
+      );
     const row = el('div', 'files');
     row.append(
       this.btn(

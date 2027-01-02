@@ -73,7 +73,6 @@ test('the player makes three saves of each game, and is asked before one is repl
 test('a save is loaded, and what was played since is kept as the earlier autosave', async () => {
   gold(30);
   ui.open('saves', 'load');
-  assert.ok(!btn('Delete this game'), 'nothing is deleted in the middle of a game');
   btn(/Save 1/).click();
   await run(3);
   assert.equal(g.goldN, 20);
@@ -126,6 +125,39 @@ test('a game is deleted with all of its saves and no other, and "Continue" goes 
   ui.open('title');
   assert.ok(btn(/^Continue/));
   assert.notEqual(Game.at, 2);
+});
+test('in the middle of a game another one is deleted without leaving it, and then the one that is played', async () => {
+  const was = Object.fromEntries(Game.names().map(k => [k, Game.raw(k)])),
+    at = Game.at,
+    other = [1, 2, 3].find(n => n !== at && !Game.vacant(n)),
+    real = globalThis.location;
+  ui.closeAll(true);
+  assert.ok(g.load(Game.name()));
+  await run(3);
+  ui.open('saves', 'load');
+  btn(new RegExp(`^Game ${other}`)).click();
+  btn('Delete this game').click();
+  btn('No').click();
+  assert.ok(!Game.vacant(other), 'a "No" deletes nothing');
+  btn('Delete this game').click();
+  btn('Yes, delete it').click();
+  assert.ok(Game.vacant(other) && !Game.vacant(at) && g.playing && Game.at === at, 'this one goes on');
+  btn(new RegExp(`^Game ${at}`)).click();
+  btn('Delete this game').click();
+  assert.match(says(), /You are playing it now/);
+  let again = 0;
+  globalThis.location = { ...real, reload: () => again++ };
+  try {
+    btn('Yes, delete it').click();
+    for (const f of U.win.pagehide || []) f({});
+  } finally {
+    globalThis.location = real;
+  }
+  assert.equal(again, 1, 'the title comes back');
+  assert.ok(Game.vacant(at), 'nothing writes it back on the way out');
+  for (const k in was) if (was[k]) localStorage.setItem('ninthbell.' + k, was[k]);
+  Game.choose(at);
+  title();
 });
 test('a file holds all three games, and one with a single game puts it beside the others', () => {
   const L = Game.fromFile(Game.toFile()).games;

@@ -106,7 +106,6 @@ test('a save is loaded from the menu, and what was played since is kept as the e
   gold(30);
   await menu('Load game');
   whole('Load in a game');
-  assert.ok(!button('Delete this game'), 'nothing is deleted in the middle of a game');
   await push('Save 1');
   await frame(2);
   assert.ok(!slots() && !paused() && !B.game.title, words().join(' | '));
@@ -176,6 +175,37 @@ test('a game is deleted with all of its saves and no other, and "Continue" goes 
   await key('Escape');
   assert.ok(button('Continue'));
   assert.equal(B.S.seed, old.seed);
+});
+test('in the middle of a game another one is deleted without leaving it, and then the one that is played', async () => {
+  const was = { ...saved },
+    at = B.game.slot,
+    other = [1, 2, 3].find(n => n !== at && seedIn(KEY + (n > 1 ? '.' + n : ''))),
+    mine = (n, k) => k.startsWith(KEY) && (/^\.(\d)/.exec(k.slice(KEY.length))?.[1] || '1') === String(n),
+    left = n => Object.keys(saved).filter(k => mine(n, k));
+  await menu('Load game');
+  await push(`Game ${other}`);
+  await push('Delete this game');
+  whole('the question about another game');
+  await push('No');
+  assert.ok(left(other).length, 'a "No" deletes nothing');
+  await push('Delete this game');
+  await push('Yes, delete it');
+  assert.deepEqual(left(other), []);
+  assert.ok(!B.game.title && B.game.slot === at && left(at).length, 'this one goes on');
+  await push(`Game ${at}`);
+  await push('Delete this game');
+  assert.ok(see('which you are playing now'));
+  whole('the question about this game');
+  await push('Yes, delete it');
+  await frame(3);
+  assert.ok(B.game.title && !slots() && !paused(), words().join(' | '));
+  assert.deepEqual([left(1), left(2), left(3)], [[], [], []], 'nothing writes it back');
+  assert.ok(button('New game') && !button('Continue'));
+  // The tests below go on with the games from before.
+  Object.assign(saved, was);
+  B.game.choose(at === 1 ? 2 : 1);
+  B.game.choose(at);
+  await frame(2);
 });
 test('a save that cannot be read is said to be there, and hides none of the others', async () => {
   saved[KEY + '.save.2'] = '{"broken';
