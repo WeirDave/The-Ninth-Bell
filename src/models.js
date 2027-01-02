@@ -1,7 +1,7 @@
 // Character and creature models, built in code: one skinned mesh per actor, posed procedurally.
 import * as THREE from 'three';
 import { propMaterial } from './gfx.js';
-import { BUILDS, dressOf } from './looks.js';
+import { BUILDS, GUISE, dressOf } from './looks.js';
 import { isA } from '../pixel/classes.js';
 import { wears } from '../pixel/party.js';
 import { clamp, lerp, smooth } from './util.js';
@@ -1591,7 +1591,8 @@ export function charSpec(ch) {
     // By the numbers of the pixel version, some of these leave a hand free, and `putOn` has seen to it.
     two = B(E.main)?.hands === 2 && !ch.measured;
   const race = BUILDS[ch.race] || {},
-    // Somebody of two classes looks like the half whose armour they wear, and carries the things of both.
+    // Somebody of two classes wears the armour of the lighter half, carries the things of both, and has a guise of their own.
+    guise = (!E.helm && GUISE[ch.cls]) || {},
     cls = wears(ch.cls),
     D = dressOf(ch.cls),
     own = L.cloak && L.cloak !== '#4a1f1c' ? L.cloak : D.cloak || '#4a1f1c',
@@ -1641,6 +1642,7 @@ export function charSpec(ch) {
     helm: B(E.helm)?.soft ? undefined : E.helm?.base,
     ...(E.helm?.base === 'hood' && { hood: 1 }),
     ...(E.helm?.base === 'circlet' && { circlet: 1 }),
+    ...guise,
     plus: E.helm?.plus || E.helm?.uniq,
     glove: E.gloves ? '#5a3a1e' : null,
     wpn: main,

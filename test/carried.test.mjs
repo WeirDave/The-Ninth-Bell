@@ -3,6 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { load } from './sim/load.mjs';
 import { GEAR } from '../pixel/rules.js';
+import { PAIRS } from '../pixel/classes.js';
+import { lookOf } from '../src/looks.js';
 const { THREE, itemIcon, charSpec, Rig, I, PX } = await load({ shapes: true });
 const NEW = Object.keys(I.BASES).filter(b => I.BASES[b].rare),
   sound = (g, why) => {
@@ -44,4 +46,17 @@ test('everything can be held or worn', () => {
     sound(who({ main: I.mk('spear'), [I.BASES[i.base].slot]: i }).mesh.geometry, k);
   }
   assert.ok(size(who({ off: PX.itemOf('parry') })) > bare, 'the knife in the left hand');
+});
+
+test('no pair of classes looks like another, or like one of its halves', () => {
+  const plain = cls => {
+    const look = lookOf(cls, 'human', 'f', {}),
+      q = charSpec({ name: 'Ada', cls, race: 'human', sex: 'f', look, equip: {} });
+    return JSON.stringify(['garb', 'cloth', 'cloak', 'hood', 'circlet', 'kerchief', 'bare'].map(k => q[k] ?? null));
+  };
+  const all = [...['fighter', 'paladin', 'ranger', 'cleric', 'thief', 'mage'], ...PAIRS];
+  assert.equal(new Set(all.map(plain)).size, all.length);
+  // What is worn on the head takes the place of the guise.
+  const q = charSpec({ name: 'Ada', cls: 'thief+mage', race: 'elf', sex: 'f', look: {}, equip: { helm: I.mk('circlet') } });
+  assert.ok(q.circlet && !q.hood && !q.bare);
 });

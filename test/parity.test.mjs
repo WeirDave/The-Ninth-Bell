@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { load, fakeUI } from './sim/load.mjs';
 import * as Story from '../pixel/story.js';
+import * as Party from '../pixel/party.js';
 const M = await load(),
   { R, NPCS, SG, FINDS } = M;
 /** A game whose conversations are really held: every text is read, and an answer is chosen by its words. */
@@ -711,4 +712,14 @@ test('Miss CJ knows what to do about trolls in both versions, once the party has
   pick(g, /flasks from Brother Anselm/);
   assert.match(g.ui.at.t, /hits most often/);
   assert.doesNotMatch(g.ui.at.t, /throw/);
+});
+
+test('the inn has as many names for women as for men, and a name that is in both versions is a woman or a man in both', () => {
+  const pixel = new Set(Object.values(Party.NAMES).flat());
+  for (const [race, { f, m }] of Object.entries(M.INN_NAMES)) {
+    assert.equal(f.length, m.length, race);
+    assert.ok(f.length >= 14, `${race} has only ${f.length} of each`);
+    assert.equal(new Set([...f, ...m]).size, f.length + m.length, race);
+    for (const [sex, L] of Object.entries({ f, m })) for (const n of L) if (pixel.has(n)) assert.equal(Party.sexOfName(n), sex, n);
+  }
 });
