@@ -32,7 +32,8 @@ export function pagesOf(lines, answers) {
     room = LH - 14 - 17,
     all = answers.reduce((n, a) => n + high(a), 0),
     last = P.at(-1);
-  if (all && last.L.length * 10 + 14 + all <= room) {
+  // A few words above answers still take the height of the picture beside them.
+  if (all && (last.L.length ? Math.max(last.L.length * 10 + 11, 52) + 3 : 0) + all <= room) {
     last.A = answers;
     return P;
   }

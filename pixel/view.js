@@ -3886,6 +3886,8 @@ addEventListener('keyup', raw => {
   if (!title && !making && S?.stage === 'walk') walkKey(e, false);
 });
 addEventListener('keydown', raw => {
+  // From now on, whatever the mouse says takes the cursor away.
+  rested = false;
   if (!raw.ctrlKey && !raw.metaKey && !raw.altKey && !elsewhere && takeKey(raw)) {
     raw.preventDefault();
     ui.typed = true;
