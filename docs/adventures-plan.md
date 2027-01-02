@@ -32,10 +32,12 @@ Audited against v4.148.0. Line numbers will drift, so search for the names.
 |---|---|
 | A series of adventures, each in a town of its own | Decided |
 | The same party goes from one adventure to the next. The party is the constant, as Poirot is in his mysteries. There is no travelling investigator who hires a new party | Decided |
+| Every adventure is made for a range of levels, like the modules for Dungeons & Dragons: "for levels 8 to 10". Everything in it is made for a party of those levels | Decided |
+| The point is the adventure and not the levels: a mystery, riddles and using your head, with great fights along the way | Decided |
 | Each title follows one pattern: "The Case of the ..." | Favoured |
 | A name for the series that fits any party. "The Brave Adventurer" was the first idea, but a [platformer on Steam](https://steambase.io/games/brave-adventurer) from 2023 has that name | Open |
 | The player names the party, and the titles use that name | Suggested, not decided |
-| Mysteries in the manner of Agatha Christie: a closed town, suspects with secrets, clues, and a scene where the party accuses somebody | Inspiration, not decided |
+| Mysteries in the manner of Agatha Christie: a closed town, suspects with secrets, clues, and a scene where the party accuses somebody | The mystery is decided, the accusation is not |
 
 ### The next town: witches, in summer
 
@@ -68,6 +70,7 @@ Suggestions that build on them, none of them decided:
 2. **A town is one folder.** Its street, people, story, levels and endings are in it, and the engine does not know its name.
 3. **Vessen does not change.** The same seed gives the same levels, every old save loads, and nobody who plays notices anything.
 4. **A party can go on** to the next adventure after an ending.
+5. **An adventure fits its levels**, and is won by thinking as much as by fighting.
 
 ---
 
@@ -150,7 +153,8 @@ About 45 files in `pixel/` mention Vessen or the abbey. Most of them only in com
 ### What a second adventure needs that does not exist
 
 - **A way on after an ending.** `mayLeave` in `journey.js` refuses a party whose story is over. That is right for the 3D version and wrong for a next town.
-- **Room to grow.** The highest level is 8 (`XP` in `party.js`), and a party may have it at the end of Vessen.
+- **Room to grow.** The highest level is 8 (`XP` in `party.js`), and a party has it at the end of Vessen. In 24 simulated games with two, three and four people, everybody finished at level 8. On average they came to the six levels of the abbey at about 1, 2.5, 4, 5.5, 7 and 8.
+- **Experience for thinking that counts at high levels.** Events already give 40 to 80 (`fx.xp` in `story.js` and `tales.js`), and locks and doors a little. But level 8 alone takes 1,200 more than level 7, so these sums mean little by then. Each adventure needs sums made for its own levels.
 - **Flags that do not collide.** `S.flags` is one flat list, and `prior` or `boss2` would mean something else in the next town.
 - **Which adventure a save belongs to.** No save says so.
 
@@ -206,13 +210,31 @@ Everything except `id`, `n`, `area` and `kind` can be left out. A special room a
 
 `themeOf` takes an id or an old name, so that old saves load.
 
+### The levels of an adventure
+
+- **Vessen is for levels 1 to 8.** It is the long first one, in which a party grows up. That does not change.
+- **Each later one covers two or three levels.** The witches are for levels 8 to 10. The 3D version already has levels 9 and 10, so their numbers are a place to start.
+- **The range is on the title and where the adventure is chosen**, such as "For levels 8 to 10".
+- **Enemies, treasure, locks and prices are made for the range**, and do not follow the party up or down. That is what makes an adventure for strong people feel like one.
+- **A party below the range** is told so, and can go back or go in all the same. **A party above it** is told that it will be easy.
+- **No need to fight for levels.** Solving a riddle, finding a clue and getting to the truth give experience like a fight does. Whoever follows the story has the right level for the end, and nobody has to look for more enemies.
+
+### Riddles and the mystery
+
+Each adventure after Vessen has:
+
+- **A question** that the party is there to answer, and that can be worked out from what it finds.
+- **Clues** in rooms and conversations, which the journal collects. An important one can be found in more than one way, so that a failed roll never ends the mystery.
+- **Rooms that are solved and not won.** They need a new kind of goal, `solve`, beside those in `goals.js`. The cistern and the locks are what there is of this so far.
+- **Help for whoever is stuck**, as "Suggest" does in a fight: a hint first, and the answer last.
+
 ### An adventure
 
 ```text
 pixel/adventures/
 ├── index.js          The list of adventures, and adventureOf(S)
 └── vessen/
-    ├── index.js      Title, first and last level, which level is in which area and has which boss
+    ├── index.js      Title, the levels of the party it is for, which level is in which area and has which boss
     ├── story.js      People, bosses, events, notes, endings
     ├── goals.js      What to do now, as { place, t }, so that nobody has to read the sentence
     ├── journal.js    Quests and history
@@ -276,6 +298,8 @@ One street with two houses, one level, three rooms, one boss and one ending. It 
 
 ### 6. Going on with the same party
 
+Raise the highest level from 8 to 10, with talents, spells and experience for it, and with the record of `journey.js` and the 3D version in agreement.
+
 After an ending, "Go on to the next town" makes a new game from the party's record. The choice of adventure is on the title. Needs answers to the [open questions](#open-questions).
 
 ### 7. The witches
@@ -320,12 +344,12 @@ Nobody commits the two built HTML files from a worktree. They are built once, wh
 
 None of these holds up steps 1 to 5.
 
-1. **Levels.** A party may finish Vessen at level 8 of 8. Raise the highest level, or make the enemies of each town fit the party? Recommended: raise it, because new talents and spells are a reason to go on.
-2. **Starting with the second town.** Recommended: a ready-made party of the right level, or a new hero who is raised to it.
-3. **What goes along.** Recommended: everything that is carried, and most of the gold. A very rich party has nothing left to buy.
-4. **The name of the series**, and whether the player names the party.
-5. **The 3D version.** Recommended: it stays with Vessen.
-6. **How much of a mystery.** Is there a scene where the party accuses somebody, and what happens if it is wrong?
+1. **Starting with the second town.** Recommended: a ready-made party of the right level, or a new hero who is raised to it.
+2. **What goes along.** Recommended: everything that is carried, and most of the gold. A very rich party has nothing left to buy.
+3. **The name of the series**, and whether the player names the party.
+4. **The 3D version.** Recommended: it stays with Vessen.
+5. **The accusation.** Is there a scene where the party accuses somebody, and what happens if it is wrong?
+6. **Short adventures for low levels.** Vessen covers levels 1 to 8, so one for levels 3 to 5 would only be for a new party. Is that wanted?
 
 ---
 
@@ -346,7 +370,7 @@ One sentence is enough. Whatever is missing gets a sensible answer, which is sho
 2. **What is the trick?** What is different here from every other room?
 3. **Who is in it?** Enemies, somebody to talk to, or nobody?
 4. **How is it over?** Defeat everybody, find something, solve something, or get out?
-5. **Where?** Which town, and early or late?
+5. **Where?** Which town, and early or late? That says which levels it is for.
 
 New ideas are added to [Rooms](#rooms) first, so that none is lost.
 
