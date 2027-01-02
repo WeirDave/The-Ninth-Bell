@@ -1764,6 +1764,8 @@ test('a long name can be typed, and is cut only where there is no room', async (
   draw();
   assert.equal(caption()[0], 'Andromolight');
   key('Enter');
+  draw();
+  key('Enter');
   assert.equal(G.m.name, 'Andromolight');
   assert.ok(tw(short('Andromolight', 45)) <= 45);
   assert.match(short('Andromolight', 45), /^Androm.*\.$/);
@@ -2220,6 +2222,8 @@ test('the setting on the title screen decides what happens when everybody falls 
       opt.grim = v;
       newCreate();
       draw();
+      draw();
+      createKey({ key: 'Enter' });
       draw();
       createKey({ key: 'Enter' });
       assert.equal(G.grim, v);
