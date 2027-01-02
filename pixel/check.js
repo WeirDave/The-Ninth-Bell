@@ -2,6 +2,7 @@
 import { CLASSES, RACES } from './party.js';
 import { FOES } from './foes.js';
 import { PIECES } from './fittings.js';
+import { STAND } from './goals.js';
 import { ABIL, GEAR, GW, GH } from './rules.js';
 import { BREWS, brewsIn } from './brews.js';
 import { TALES } from './tales.js';
@@ -129,6 +130,9 @@ function floor(q) {
   need(q, 'o', 'props', {});
   for (const k in q.props) if (!/^\d+,\d+$/.test(k) || !string(q.props[k])) put(q.props, k);
   if (q.bell && !(number(q.bell.x) && number(q.bell.y))) lost('bell');
+  // What the fight is about has a picture of its own, so it has to be a thing that there is.
+  const at = q.bell && `${q.bell.x},${q.bell.y}`;
+  if (q.props[at] && ![...Object.values(STAND), 'lit'].includes(q.props[at])) put(q.props, at);
 }
 const square = q => Array.isArray(q) && number(q[0]) && number(q[1]);
 function level(L) {
